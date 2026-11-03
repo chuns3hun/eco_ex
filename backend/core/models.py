@@ -14,6 +14,10 @@ class CompanyMember(models.Model):
     class Meta:
         db_table = 'company_member'
 
+    @property
+    def is_authenticated(self):
+        return True
+
     def __str__(self):
         return self.company_name
 
@@ -28,6 +32,10 @@ class IndividualMember(models.Model):
 
     class Meta:
         db_table = 'individual_member'
+
+    @property
+    def is_authenticated(self):
+        return True
 
     def __str__(self):
         return self.name
