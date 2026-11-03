@@ -1,0 +1,15 @@
+# 비밀 정보
+.env
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# 편집기
+.vscode/
+.idea/
+
+# Windows
+Thumbs.db
