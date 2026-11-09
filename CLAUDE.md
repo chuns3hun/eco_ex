@@ -58,5 +58,15 @@
   - POST /api/v1/auth/login/ : {member_type, email, password} → access, refresh 토큰
   - POST /api/v1/auth/token/refresh/ : 토큰 재발급
   - GET /api/v1/auth/me/ : 내 정보 (토큰 필요)
-- 다음: 자재 등록·조회 API, 로그인·회원가입 화면
+- 완료: 자재 API (feature/material 브랜치, main 병합 전)
+  - GET /api/v1/materials/ : 자재 목록 (누구나). 수량 0, 마감된 타임세일 제외. ?category=, ?sale_type= 필터
+  - GET /api/v1/materials/<id>/ : 자재 상세 (누구나). 모든 자재 + pickup_slots
+  - POST /api/v1/materials/ : 자재 등록 (기업 회원만, multipart). 사진은 backend/media/materials/에 저장, TIMESALE이면 타임세일 정보도 저장
+  - GET /api/v1/materials/<id>/pickup-slots/ : 수거 슬롯 조회 (누구나). 지난 시간 제외, 시간순, is_reserved
+  - POST /api/v1/materials/<id>/pickup-slots/ : 수거 슬롯 등록 (그 자재의 판매자만). {"pickup_times": [...]}
+  - 타임세일 현재 가격은 core/pricing.py에서 응답할 때 계산한다 (DB에 저장하지 않음)
+- 테스트 계정 (로컬 DB, 비밀번호 모두 test1234)
+  - 기업: company@example.com (테스트 자재 1·2번의 판매자), company2@example.com
+  - 개인: test@example.com
+- 다음: 로그인·회원가입 화면
 - 아직 안 한 것: 사업자등록번호 국세청 진위 확인, 서버 배포(AWS 또는 구글 클라우드 미정), Vision API 연동
