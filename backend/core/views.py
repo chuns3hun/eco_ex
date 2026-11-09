@@ -11,14 +11,25 @@ from rest_framework.views import APIView
 
 from .authentication import MEMBER_MODELS, create_tokens
 from .models import CompanyMember, Material
-from .permissions import IsCompanyMember
+from .permissions import IsCompanyMember, IsMaterialSeller
 from .serializers import (
     CompanySignupSerializer,
     IndividualSignupSerializer,
     LoginSerializer,
     MaterialCreateSerializer,
+    MaterialDetailSerializer,
     MaterialSerializer,
+    PickupSlotCreateSerializer,
+    PickupSlotSerializer,
+    get_upcoming_slots,
 )
+
+
+def material_not_found():
+    return Response(
+        {'detail': '자재를 찾을 수 없습니다.'},
+        status=status.HTTP_404_NOT_FOUND,
+    )
 
 
 def health(request):
@@ -158,10 +169,44 @@ class MaterialDetailView(APIView):
             .first()
         )
         if material is None:
-            return Response(
-                {'detail': '자재를 찾을 수 없습니다.'},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            return material_not_found()
 
-        serializer = MaterialSerializer(material, context={'request': request})
+        serializer = MaterialDetailSerializer(material, context={'request': request})
         return Response(serializer.data)
+
+
+class PickupSlotListCreateView(APIView):
+    """GET: 자재의 수거 슬롯 목록 (누구나, 지난 시간 제외, 시간순)
+    POST: 수거 슬롯 등록 (그 자재를 올린 판매자만)
+    """
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsAuthenticated(), IsMaterialSeller()]
+        return [AllowAny()]
+
+    def get(self, request, material_id):
+        material = Material.objects.filter(pk=material_id).first()
+        if material is None:
+            return material_not_found()
+
+        slots = get_upcoming_slots(material)
+        return Response(PickupSlotSerializer(slots, many=True).data)
+
+    def post(self, request, material_id):
+        material = Material.objects.filter(pk=material_id).first()
+        if material is None:
+            return material_not_found()
+
+        # IsMaterialSeller로 "이 자재의 판매자인지" 확인 (아니면 403)
+        self.check_object_permissions(request, material)
+
+        serializer = PickupSlotCreateSerializer(
+            data=request.data, context={'material': material}
+        )
+        serializer.is_valid(raise_exception=True)
+        slots = serializer.save()
+        return Response(
+            PickupSlotSerializer(slots, many=True).data,
+            status=status.HTTP_201_CREATED,
+        )

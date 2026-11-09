@@ -15,4 +15,8 @@ urlpatterns = [
 
     path('materials/', views.MaterialListCreateView.as_view()),
     path('materials/<int:material_id>/', views.MaterialDetailView.as_view()),
+    path(
+        'materials/<int:material_id>/pickup-slots/',
+        views.PickupSlotListCreateView.as_view(),
+    ),
 ]

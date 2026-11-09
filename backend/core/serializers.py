@@ -5,11 +5,11 @@ from decimal import Decimal
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.files.storage import default_storage
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import CompanyMember, IndividualMember, Material, TimeSale
+from .models import CompanyMember, IndividualMember, Material, PickupSlot, TimeSale
 from .pricing import get_current_price
 
 
@@ -120,6 +120,102 @@ class MaterialSerializer(serializers.ModelSerializer):
     def get_timesale(self, obj):
         timesale = get_timesale_or_none(obj)
         return TimeSaleSerializer(timesale).data if timesale else None
+
+
+def get_upcoming_slots(material):
+    """지난 시간을 뺀 수거 슬롯을 시간순으로 가져온다. (주문 정보도 같이)"""
+    return (
+        material.pickup_slots
+        .filter(pickup_time__gt=timezone.now())
+        .select_related('order')
+        .order_by('pickup_time')
+    )
+
+
+class PickupSlotSerializer(serializers.ModelSerializer):
+    is_reserved = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PickupSlot
+        fields = ['pickup_id', 'pickup_time', 'is_reserved']
+
+    def get_is_reserved(self, obj):
+        # 이 슬롯에 연결된 주문이 있으면 예약된 것이다.
+        try:
+            obj.order
+            return True
+        except ObjectDoesNotExist:
+            return False
+
+
+class MaterialDetailSerializer(MaterialSerializer):
+    """자재 상세 응답용: 목록 응답 + pickup_slots"""
+
+    pickup_slots = serializers.SerializerMethodField()
+
+    class Meta(MaterialSerializer.Meta):
+        fields = MaterialSerializer.Meta.fields + ['pickup_slots']
+
+    def get_pickup_slots(self, obj):
+        return PickupSlotSerializer(get_upcoming_slots(obj), many=True).data
+
+
+def format_time(dt):
+    return timezone.localtime(dt).strftime('%Y-%m-%d %H:%M')
+
+
+class PickupSlotCreateSerializer(serializers.Serializer):
+    """수거 슬롯 등록 요청용: {"pickup_times": ["...", "..."]}"""
+
+    pickup_times = serializers.ListField(
+        child=serializers.DateTimeField(), allow_empty=False
+    )
+
+    def validate_pickup_times(self, times):
+        material = self.context['material']
+        now = timezone.now()
+
+        past = [t for t in times if t <= now]
+        if past:
+            raise serializers.ValidationError(
+                f'지난 시간은 등록할 수 없습니다: {", ".join(format_time(t) for t in past)}'
+            )
+
+        seen, duplicated = set(), []
+        for t in times:
+            if t in seen:
+                duplicated.append(t)
+            seen.add(t)
+        if duplicated:
+            raise serializers.ValidationError(
+                f'요청 안에 같은 시간이 중복되어 있습니다: {", ".join(format_time(t) for t in duplicated)}'
+            )
+
+        existing = PickupSlot.objects.filter(
+            material=material, pickup_time__in=times
+        ).values_list('pickup_time', flat=True)
+        if existing:
+            raise serializers.ValidationError(
+                f'이미 등록된 수거 시간입니다: {", ".join(format_time(t) for t in existing)}'
+            )
+
+        return sorted(times)
+
+    def create(self, validated_data):
+        material = self.context['material']
+        try:
+            # 전부 저장하거나, 하나라도 실패하면 전부 취소한다.
+            with transaction.atomic():
+                return [
+                    PickupSlot.objects.create(material=material, pickup_time=t)
+                    for t in validated_data['pickup_times']
+                ]
+        except IntegrityError:
+            # 검사와 저장 사이에 다른 요청이 같은 시간을 먼저 넣은 경우
+            # (DB의 uq_slot_material_time 오류를 한국어로 바꿔 돌려준다)
+            raise serializers.ValidationError(
+                {'pickup_times': ['이미 등록된 수거 시간이 있습니다. 다시 확인해 주세요.']}
+            )
 
 
 PHOTO_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
