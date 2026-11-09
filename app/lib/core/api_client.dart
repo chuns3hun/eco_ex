@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'api_config.dart';
@@ -24,7 +25,9 @@ class ApiClient {
   /// 테스트에서 가짜 응답을 돌려주는 client로 바꿀 수 있다.
   static http.Client client = http.Client();
 
-  static const _timeout = Duration(seconds: 5);
+  // 로그인은 서버가 비밀번호를 해시로 확인하느라 1~2초 걸리고,
+  // 에뮬레이터를 같이 켠 PC에서는 6초 넘게 걸리기도 해서 넉넉히 둔다.
+  static const _timeout = Duration(seconds: 15);
 
   static Future<Map<String, dynamic>> get(String path, {String? token}) {
     return _send(
@@ -60,8 +63,11 @@ class ApiClient {
     try {
       response = await request().timeout(_timeout);
     } on TimeoutException {
+      debugPrint('ApiClient: 시간 초과');
       throw const ApiException('서버 응답이 없습니다. 잠시 후 다시 시도해 주세요.');
-    } catch (_) {
+    } catch (e) {
+      // 화면에는 쉬운 메시지를 보여 주고, 실제 오류는 개발용 로그에 남긴다.
+      debugPrint('ApiClient: 연결 오류 $e');
       throw const ApiException('서버에 연결할 수 없습니다. 서버가 켜져 있는지 확인해 주세요.');
     }
 
