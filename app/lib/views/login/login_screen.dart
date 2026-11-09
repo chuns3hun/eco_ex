@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
+import '../../features/auth/auth_provider.dart';
+import '../../models/member_type.dart';
+import '../temp_home_screen.dart';
 
-/// 로그인 화면 (1단계: 레이아웃 + 더미 데이터)
-/// - 개인 회원 / 기업 회원 토글로 입력칸 안내 문구가 바뀐다.
-/// - 버튼 동작과 서버 연결은 3단계에서 붙인다.
+/// 로그인 화면
+/// - 개인 회원 / 기업 회원 토글로 로그인할 회원 종류를 고른다.
+/// - 로그인 버튼 → AuthProvider.login → 성공하면 임시 홈, 실패하면 SnackBar
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -13,13 +17,66 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // 더미 데이터: 2단계에서 models/member_type.dart로 옮긴다.
-  static const _tabLabels = ['개인 회원', '기업 회원'];
-  int _selectedTab = 0; // 0: 개인 회원, 1: 기업 회원
+  MemberType _memberType = MemberType.individual;
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _changeMemberType(MemberType type) {
+    // 회원 종류를 바꾸면 입력한 내용을 비운다. (다른 계정 정보가 섞이지 않게)
+    setState(() {
+      _memberType = type;
+      _emailController.clear();
+      _passwordController.clear();
+    });
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _login() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (email.isEmpty || password.isEmpty) {
+      _showMessage('이메일과 비밀번호를 입력해 주세요.');
+      return;
+    }
+
+    FocusScope.of(context).unfocus(); // 키보드 내리기
+
+    final auth = context.read<AuthProvider>();
+    final success = await auth.login(
+      memberType: _memberType,
+      email: email,
+      password: password,
+    );
+    if (!mounted) return;
+
+    if (success) {
+      // pushReplacement: 뒤로 가기를 눌러도 로그인 화면으로 돌아오지 않는다.
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const TempHomeScreen()),
+      );
+    } else {
+      _showMessage(auth.errorMessage ?? '로그인에 실패했습니다.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final label = _tabLabels[_selectedTab];
+    final label = _memberType.label;
+    // isLoading이 바뀌면 이 화면이 다시 그려진다.
+    final isLoading = context.watch<AuthProvider>().isLoading;
 
     return Scaffold(
       // SafeArea: 상태바·하단 내비게이션 바(시스템 영역)를 피한다.
@@ -51,23 +108,26 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 64),
                       Center(
                         child: _MemberTypeToggle(
-                          labels: _tabLabels,
-                          selectedIndex: _selectedTab,
-                          onChanged: (index) =>
-                              setState(() => _selectedTab = index),
+                          selected: _memberType,
+                          onChanged: isLoading ? null : _changeMemberType,
                         ),
                       ),
                       const SizedBox(height: 64),
                       _LoginInput(
-                        key: ValueKey('email_$_selectedTab'),
+                        controller: _emailController,
                         hint: '$label 이메일',
                         keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        enabled: !isLoading,
                       ),
                       const SizedBox(height: 12),
                       _LoginInput(
-                        key: ValueKey('password_$_selectedTab'),
+                        controller: _passwordController,
                         hint: '$label 비밀번호',
                         obscureText: true,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _login(), // 키보드의 완료 버튼
+                        enabled: !isLoading,
                       ),
                       const SizedBox(height: 28),
                       Center(
@@ -75,9 +135,19 @@ class _LoginScreenState extends State<LoginScreen> {
                           width: 150,
                           height: 48,
                           child: FilledButton(
-                            onPressed: () {}, // 3단계에서 로그인 연결
+                            // 로딩 중에는 버튼을 막아 두 번 눌리지 않게 한다.
+                            onPressed: isLoading ? null : _login,
                             style: _buttonStyle,
-                            child: const Text('로그인'),
+                            child: isLoading
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text('로그인'),
                           ),
                         ),
                       ),
@@ -86,7 +156,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       SizedBox(
                         height: 52,
                         child: FilledButton(
-                          onPressed: () {}, // 회원가입 화면은 다음 작업
+                          onPressed: () =>
+                              _showMessage('회원가입 화면은 준비 중입니다.'),
                           style: _buttonStyle,
                           child: const Text('회원가입'),
                         ),
@@ -107,21 +178,19 @@ class _LoginScreenState extends State<LoginScreen> {
 final _buttonStyle = FilledButton.styleFrom(
   backgroundColor: AppColors.primary,
   foregroundColor: Colors.white,
+  // 로딩 중(버튼이 막혀 있을 때)에도 초록색을 유지한다.
+  disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.7),
+  disabledForegroundColor: Colors.white,
   textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
 );
 
 /// 개인 회원 / 기업 회원 선택 토글 (Figma의 알약 모양 버튼)
 class _MemberTypeToggle extends StatelessWidget {
-  const _MemberTypeToggle({
-    required this.labels,
-    required this.selectedIndex,
-    required this.onChanged,
-  });
+  const _MemberTypeToggle({required this.selected, required this.onChanged});
 
-  final List<String> labels;
-  final int selectedIndex;
-  final ValueChanged<int> onChanged;
+  final MemberType selected;
+  final ValueChanged<MemberType>? onChanged; // null이면 누를 수 없음
 
   @override
   Widget build(BuildContext context) {
@@ -135,25 +204,24 @@ class _MemberTypeToggle extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < labels.length; i++)
+          for (final type in MemberType.values)
             GestureDetector(
-              onTap: () => onChanged(i),
+              onTap: onChanged == null ? null : () => onChanged!(type),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                 decoration: BoxDecoration(
-                  color: i == selectedIndex
-                      ? AppColors.primary
-                      : Colors.transparent,
+                  color:
+                      type == selected ? AppColors.primary : Colors.transparent,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  labels[i],
+                  type.label,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: i == selectedIndex
+                    color: type == selected
                         ? Colors.white
                         : AppColors.textSecondary,
                   ),
@@ -169,15 +237,22 @@ class _MemberTypeToggle extends StatelessWidget {
 /// 가운데 정렬된 안내 문구가 있는 둥근 입력칸
 class _LoginInput extends StatelessWidget {
   const _LoginInput({
-    super.key,
+    required this.controller,
     required this.hint,
     this.keyboardType,
     this.obscureText = false,
+    this.textInputAction,
+    this.onSubmitted,
+    this.enabled = true,
   });
 
+  final TextEditingController controller;
   final String hint;
   final TextInputType? keyboardType;
   final bool obscureText;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -187,8 +262,13 @@ class _LoginInput extends StatelessWidget {
     );
 
     return TextField(
+      controller: controller,
       keyboardType: keyboardType,
       obscureText: obscureText,
+      textInputAction: textInputAction,
+      onSubmitted: onSubmitted,
+      enabled: enabled,
+      autocorrect: false,
       textAlign: TextAlign.center,
       style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
       decoration: InputDecoration(
@@ -202,6 +282,7 @@ class _LoginInput extends StatelessWidget {
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
         enabledBorder: border,
+        disabledBorder: border,
         focusedBorder: border.copyWith(
           borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),

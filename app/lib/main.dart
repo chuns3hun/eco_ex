@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'core/app_colors.dart';
+import 'features/auth/auth_provider.dart';
 import 'views/login/login_screen.dart';
 
 void main() {
-  runApp(const EcoExApp());
+  runApp(
+    // AuthProvider를 앱 전체에 연결한다. 어느 화면에서든
+    // context.read / context.watch<AuthProvider>()로 꺼내 쓸 수 있다.
+    ChangeNotifierProvider(
+      create: (_) => AuthProvider(),
+      child: const EcoExApp(),
+    ),
+  );
 }
 
 class EcoExApp extends StatelessWidget {
