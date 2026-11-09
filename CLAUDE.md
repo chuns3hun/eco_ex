@@ -7,15 +7,25 @@
 ## 폴더
 - app/ : Flutter 앱
 - backend/ : Django REST API 서버
+- 이 폴더(C:\eco_ex) 밖의 파일은 읽거나 수정하지 않는다. 특히 수업 과제 파일은 절대 건드리지 않는다.
 
-## 공통 작업 규칙
-- 한 번에 하나의 기능만 작업한다. 요청받지 않은 파일은 수정하지 않는다.
+## 작업 방식
+- 모든 답변은 한국어로 한다.
+- 한 번에 한 단계씩 진행한다. 한 단계가 끝나면 결과를 보여 주고, 다음 단계로 넘어가기 전에 확인을 받는다.
 - 코드를 바꾸기 전에 어떤 파일을 왜 바꾸는지 먼저 설명한다.
+- 바꾼 코드가 어떻게 동작하는지 쉽게 설명한다. 발표 때 직접 설명할 수 있어야 한다.
+- 한 번에 하나의 기능만 작업한다. 요청받지 않은 파일은 수정하지 않는다.
+- main 브랜치에서 직접 작업하지 않는다. 기능별 브랜치(feature/기능이름)에서 작업한다.
+- 커밋과 push는 확인을 받은 뒤에 한다.
+
+## 공통 규칙
 - 비밀번호, API 키는 코드에 직접 쓰지 않는다. backend/.env에서 읽는다.
 - 화면에 보이는 글자는 한국어로 쓴다.
 
 ## 백엔드 (backend/)
 - Python 3.12, Django 6.1, Django REST Framework, Simple JWT, MariaDB(PyMySQL)
+- 가상환경: C:\Users\a2738\venv (실행 전 venv\Scripts\activate)
+- 서버 실행: python manage.py runserver 0.0.0.0:8000
 - Django는 화면을 만들지 않는다. 앱 전용 JSON API만 만든다.
 - 모든 API 주소는 /api/v1/ 으로 시작한다.
 - 앱 코드는 core 앱에 둔다.
@@ -23,11 +33,13 @@
   - company_member, individual_member, material, timesale, pickup_slot, orders, payment, review
 - 모델을 바꿔야 하면 먼저 이유를 설명하고 허락을 받은 뒤 makemigrations, migrate를 한다.
 - 비밀번호는 Django의 make_password로 해시해서 password_hash에 저장한다.
+- 인증: core/authentication.py의 MemberJWTAuthentication을 쓴다. 토큰에는 member_type(company/individual)과 member_id가 들어 있다. 로그인한 회원은 request.user로 가져온다.
 
 ## 앱 (app/)
 - Flutter, Dart, Material 3
-- 상태 관리는 Provider를 쓴다.
+- 상태 관리는 Provider를 쓴다. (팀 확정 전 임시)
 - 서버 통신은 http 패키지를 쓰고, 서버 주소는 lib/core/api_config.dart의 ApiConfig.baseUrl만 사용한다.
+- 에뮬레이터에서 서버 주소는 http://10.0.2.2:8000/api/v1
 - lib 폴더 구조
   - core/ : 서버 주소, 공통 설정, 공통 함수
   - models/ : 서버 데이터를 담는 클래스
@@ -38,3 +50,23 @@
   1. 화면 레이아웃만 (더미 데이터)
   2. 데이터를 모델 클래스로 분리
   3. 버튼 동작, 로딩, 성공/실패 메시지 연결
+
+## 현재 진행 상황
+- 완료: 개발 환경, 테이블 8개 생성, 회원가입·로그인 API (feature/auth 브랜치, main 병합 전)
+  - POST /api/v1/auth/company/signup/ : 기업 회원가입
+  - POST /api/v1/auth/individual/signup/ : 개인 회원가입
+  - POST /api/v1/auth/login/ : {member_type, email, password} → access, refresh 토큰
+  - POST /api/v1/auth/token/refresh/ : 토큰 재발급
+  - GET /api/v1/auth/me/ : 내 정보 (토큰 필요)
+- 완료: 자재 API (feature/material 브랜치, main 병합 전)
+  - GET /api/v1/materials/ : 자재 목록 (누구나). 수량 0, 마감된 타임세일 제외. ?category=, ?sale_type= 필터
+  - GET /api/v1/materials/<id>/ : 자재 상세 (누구나). 모든 자재 + pickup_slots
+  - POST /api/v1/materials/ : 자재 등록 (기업 회원만, multipart). 사진은 backend/media/materials/에 저장, TIMESALE이면 타임세일 정보도 저장
+  - GET /api/v1/materials/<id>/pickup-slots/ : 수거 슬롯 조회 (누구나). 지난 시간 제외, 시간순, is_reserved
+  - POST /api/v1/materials/<id>/pickup-slots/ : 수거 슬롯 등록 (그 자재의 판매자만). {"pickup_times": [...]}
+  - 타임세일 현재 가격은 core/pricing.py에서 응답할 때 계산한다 (DB에 저장하지 않음)
+- 테스트 계정 (로컬 DB, 비밀번호 모두 test1234)
+  - 기업: company@example.com (테스트 자재 1·2번의 판매자), company2@example.com
+  - 개인: test@example.com
+- 다음: 로그인·회원가입 화면
+- 아직 안 한 것: 사업자등록번호 국세청 진위 확인, 서버 배포(AWS 또는 구글 클라우드 미정), Vision API 연동

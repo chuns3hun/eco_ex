@@ -1,12 +1,19 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
 
-import 'core/api_config.dart';
+import 'core/app_colors.dart';
+import 'features/auth/auth_provider.dart';
+import 'views/login/login_screen.dart';
 
 void main() {
-  runApp(const EcoExApp());
+  runApp(
+    // AuthProvider를 앱 전체에 연결한다. 어느 화면에서든
+    // context.read / context.watch<AuthProvider>()로 꺼내 쓸 수 있다.
+    ChangeNotifierProvider(
+      create: (_) => AuthProvider(),
+      child: const EcoExApp(),
+    ),
+  );
 }
 
 class EcoExApp extends StatelessWidget {
@@ -16,59 +23,16 @@ class EcoExApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: '에코엑스',
-      theme: ThemeData(colorSchemeSeed: Colors.green, useMaterial3: true),
-      home: const ServerCheckPage(),
-    );
-  }
-}
-
-class ServerCheckPage extends StatefulWidget {
-  const ServerCheckPage({super.key});
-
-  @override
-  State<ServerCheckPage> createState() => _ServerCheckPageState();
-}
-
-class _ServerCheckPageState extends State<ServerCheckPage> {
-  String _result = '버튼을 눌러 서버 연결을 확인하세요.';
-  bool _loading = false;
-
-  Future<void> _checkServer() async {
-    setState(() => _loading = true);
-    try {
-      final response = await http
-          .get(Uri.parse('${ApiConfig.baseUrl}/health/db/'))
-          .timeout(const Duration(seconds: 5));
-      final body = jsonDecode(utf8.decode(response.bodyBytes));
-      setState(() {
-        _result = '응답 코드: ${response.statusCode}\n\n'
-            '테이블:\n${(body['tables'] as List).join('\n')}';
-      });
-    } catch (e) {
-      setState(() => _result = '연결 실패\n$e');
-    } finally {
-      setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('서버 연결 확인')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FilledButton(
-              onPressed: _loading ? null : _checkServer,
-              child: Text(_loading ? '확인 중...' : '서버 연결 확인'),
-            ),
-            const SizedBox(height: 16),
-            Expanded(child: SingleChildScrollView(child: Text(_result))),
-          ],
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          primary: AppColors.primary,
         ),
+        scaffoldBackgroundColor: AppColors.background,
       ),
+      home: const LoginScreen(),
     );
   }
 }
