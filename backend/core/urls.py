@@ -12,4 +12,7 @@ urlpatterns = [
     path('auth/login/', views.login),
     path('auth/token/refresh/', TokenRefreshView.as_view()),
     path('auth/me/', views.me),
+
+    path('materials/', views.MaterialListCreateView.as_view()),
+    path('materials/<int:material_id>/', views.MaterialDetailView.as_view()),
 ]

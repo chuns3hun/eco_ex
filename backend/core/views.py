@@ -1,17 +1,21 @@
 from django.contrib.auth.hashers import check_password
 from django.db import connection
+from django.db.models import Q
 from django.http import JsonResponse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .authentication import MEMBER_MODELS, create_tokens
-from .models import CompanyMember
+from .models import CompanyMember, Material
 from .serializers import (
     CompanySignupSerializer,
     IndividualSignupSerializer,
     LoginSerializer,
+    MaterialSerializer,
 )
 
 
@@ -89,3 +93,58 @@ def me(request):
         'member_type': 'individual',
         **IndividualSignupSerializer(member).data,
     })
+
+
+class MaterialListCreateView(APIView):
+    """GET: 자재 목록 (누구나)
+    POST(자재 등록)는 다음 단계에서 추가한다.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        now = timezone.now()
+        materials = (
+            Material.objects
+            .select_related('seller_company', 'timesale')
+            # 수량이 남아 있고
+            .filter(quantity__gt=0)
+            # 정가 자재이거나, 마감 전인 타임세일 자재만
+            .filter(Q(sale_type='FIXED') | Q(timesale__deadline__gt=now))
+            .order_by('-material_id')
+        )
+
+        category = request.query_params.get('category')
+        if category:
+            materials = materials.filter(category=category)
+
+        sale_type = request.query_params.get('sale_type')
+        if sale_type:
+            materials = materials.filter(sale_type=sale_type)
+
+        serializer = MaterialSerializer(
+            materials, many=True, context={'request': request}
+        )
+        return Response(serializer.data)
+
+
+class MaterialDetailView(APIView):
+    """GET: 자재 상세 (누구나). 수량 0이나 마감된 자재도 보여 준다."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, material_id):
+        material = (
+            Material.objects
+            .select_related('seller_company', 'timesale')
+            .filter(pk=material_id)
+            .first()
+        )
+        if material is None:
+            return Response(
+                {'detail': '자재를 찾을 수 없습니다.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = MaterialSerializer(material, context={'request': request})
+        return Response(serializer.data)
