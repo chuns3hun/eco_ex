@@ -1,6 +1,11 @@
+import os
+import uuid
+from decimal import Decimal
+
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.files.storage import default_storage
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -115,3 +120,106 @@ class MaterialSerializer(serializers.ModelSerializer):
     def get_timesale(self, obj):
         timesale = get_timesale_or_none(obj)
         return TimeSaleSerializer(timesale).data if timesale else None
+
+
+PHOTO_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+PHOTO_MAX_SIZE = 10 * 1024 * 1024  # 10MB
+TIMESALE_FIELDS = ['start_price', 'min_price', 'drop_per_hour', 'start_at', 'deadline']
+
+
+class MaterialCreateSerializer(serializers.ModelSerializer):
+    """자재 등록 요청용 (multipart/form-data)
+
+    타임세일 정보는 multipart에서 다루기 쉽게 같은 단계(평평한 필드)로 받는다.
+    """
+
+    photo = serializers.ImageField(write_only=True)
+    quantity = serializers.IntegerField(min_value=1)
+    weight_kg = serializers.DecimalField(
+        max_digits=8, decimal_places=2, min_value=Decimal('0.01')
+    )
+    origin_price = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+    price = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+
+    # 타임세일 정보 (sale_type이 TIMESALE일 때만 필수)
+    start_price = serializers.IntegerField(required=False, min_value=0)
+    min_price = serializers.IntegerField(required=False, min_value=0)
+    drop_per_hour = serializers.IntegerField(required=False, min_value=1)
+    start_at = serializers.DateTimeField(required=False)
+    deadline = serializers.DateTimeField(required=False)
+
+    class Meta:
+        model = Material
+        fields = [
+            'name', 'category', 'sale_type', 'quantity', 'weight_kg',
+            'origin_price', 'price', 'photo', 'pickup_location',
+            *TIMESALE_FIELDS,
+        ]
+
+    def validate_photo(self, photo):
+        ext = os.path.splitext(photo.name)[1].lower()
+        if ext not in PHOTO_EXTENSIONS:
+            raise serializers.ValidationError('사진은 jpg, jpeg, png, webp 파일만 올릴 수 있습니다.')
+        if photo.size > PHOTO_MAX_SIZE:
+            raise serializers.ValidationError('사진은 10MB 이하만 올릴 수 있습니다.')
+        return photo
+
+    def validate(self, attrs):
+        if attrs['sale_type'] == 'FIXED':
+            if attrs.get('price') is None:
+                raise serializers.ValidationError({'price': ['정가 자재는 판매 가격이 필수입니다.']})
+            # 정가 자재는 타임세일 정보를 쓰지 않는다.
+            for field in TIMESALE_FIELDS:
+                attrs.pop(field, None)
+            return attrs
+
+        # TIMESALE: 가격은 timesale 테이블로 계산하므로 price는 비워 둔다.
+        attrs['price'] = None
+
+        missing = {
+            field: ['타임세일 자재는 필수입니다.']
+            for field in TIMESALE_FIELDS if attrs.get(field) is None
+        }
+        if missing:
+            raise serializers.ValidationError(missing)
+
+        errors = {}
+        if attrs['min_price'] > attrs['start_price']:
+            errors['min_price'] = ['최저가는 시작가보다 클 수 없습니다.']
+        if attrs['deadline'] <= attrs['start_at']:
+            errors['deadline'] = ['마감 시간은 시작 시간보다 뒤여야 합니다.']
+        elif attrs['deadline'] <= timezone.now():
+            errors['deadline'] = ['마감 시간은 지금보다 뒤여야 합니다.']
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
+    def create(self, validated_data):
+        photo = validated_data.pop('photo')
+        timesale_data = {
+            field: validated_data.pop(field)
+            for field in TIMESALE_FIELDS if field in validated_data
+        }
+        seller = self.context['request'].user
+
+        # 1) 사진 파일 저장 (이름은 겹치지 않게 uuid로 새로 만든다)
+        ext = os.path.splitext(photo.name)[1].lower()
+        photo_path = default_storage.save(f'materials/{uuid.uuid4().hex}{ext}', photo)
+
+        try:
+            # 2) material, timesale을 한 번에 저장 (하나라도 실패하면 둘 다 취소)
+            with transaction.atomic():
+                material = Material.objects.create(
+                    seller_company=seller,
+                    photo=photo_path,
+                    condition_grade=None,  # 나중에 Vision AI가 채운다
+                    **validated_data,
+                )
+                if timesale_data:
+                    TimeSale.objects.create(material=material, **timesale_data)
+        except Exception:
+            # DB 저장이 실패하면 이미 저장한 사진도 지운다.
+            default_storage.delete(photo_path)
+            raise
+
+        return material

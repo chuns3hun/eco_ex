@@ -11,10 +11,12 @@ from rest_framework.views import APIView
 
 from .authentication import MEMBER_MODELS, create_tokens
 from .models import CompanyMember, Material
+from .permissions import IsCompanyMember
 from .serializers import (
     CompanySignupSerializer,
     IndividualSignupSerializer,
     LoginSerializer,
+    MaterialCreateSerializer,
     MaterialSerializer,
 )
 
@@ -97,10 +99,25 @@ def me(request):
 
 class MaterialListCreateView(APIView):
     """GET: 자재 목록 (누구나)
-    POST(자재 등록)는 다음 단계에서 추가한다.
+    POST: 자재 등록 (기업 회원만, multipart/form-data)
     """
 
-    permission_classes = [AllowAny]
+    def get_permissions(self):
+        # 같은 주소라도 요청 방식에 따라 권한을 다르게 준다.
+        if self.request.method == 'POST':
+            return [IsAuthenticated(), IsCompanyMember()]
+        return [AllowAny()]
+
+    def post(self, request):
+        serializer = MaterialCreateSerializer(
+            data=request.data, context={'request': request}
+        )
+        serializer.is_valid(raise_exception=True)
+        material = serializer.save()
+
+        # 응답은 조회 API와 같은 모양으로 돌려준다.
+        response = MaterialSerializer(material, context={'request': request})
+        return Response(response.data, status=status.HTTP_201_CREATED)
 
     def get(self, request):
         now = timezone.now()
