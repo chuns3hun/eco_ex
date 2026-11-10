@@ -67,6 +67,49 @@ void main() {
     expect(buttonBottom, lessThanOrEqualTo(915 - 48 - 40));
   });
 
+  group('키보드가 올라와도 화면이 넘치지 않는다', () {
+    // 여러 폰 크기(논리 픽셀)와 키보드 높이를 섞어서 확인한다.
+    const screens = [Size(360, 640), Size(393, 852), Size(412, 915), Size(430, 932)];
+    const keyboards = [0.0, 260.0, 301.0, 333.5, 380.0];
+    const dpr = 2.625;
+
+    Future<void> setScreen(WidgetTester tester, Size size, double keyboard) async {
+      tester.view.devicePixelRatio = dpr;
+      tester.view.physicalSize = size * dpr;
+      tester.view.padding = const FakeViewPadding(top: 24 * dpr, bottom: 48 * dpr);
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard * dpr);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('로그인 화면', (tester) async {
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(buildApp());
+      for (final size in screens) {
+        for (final keyboard in keyboards) {
+          await setScreen(tester, size, keyboard);
+          expect(tester.takeException(), isNull, reason: '$size, 키보드 $keyboard');
+        }
+      }
+    });
+
+    testWidgets('회원가입 화면 (개인·기업)', (tester) async {
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(buildApp());
+      await tester.tap(find.text('회원가입'));
+      await tester.pumpAndSettle();
+      for (final tab in ['개인 회원', '기업 회원']) {
+        await setScreen(tester, const Size(412, 915), 0);
+        await tester.tap(find.text(tab));
+        for (final size in screens) {
+          for (final keyboard in keyboards) {
+            await setScreen(tester, size, keyboard);
+            expect(tester.takeException(), isNull, reason: '$tab $size, 키보드 $keyboard');
+          }
+        }
+      }
+    });
+  });
+
   testWidgets('빈 칸으로 로그인하면 안내 메시지가 나온다', (tester) async {
     await tester.pumpWidget(buildApp());
     await tester.tap(find.text('로그인'));
@@ -148,6 +191,252 @@ void main() {
 
     expect(find.text('이메일 또는 비밀번호가 올바르지 않습니다.'), findsOneWidget);
     expect(find.text('Login'), findsOneWidget);
+  });
+
+  group('회원가입 화면 (1단계 레이아웃)', () {
+    Future<void> openSignup(WidgetTester tester) async {
+      // 일반 안드로이드 폰 크기 (412 x 915)
+      tester.view.devicePixelRatio = 2.625;
+      tester.view.physicalSize = const Size(412 * 2.625, 915 * 2.625);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildApp());
+      await tester.tap(find.text('회원가입'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('로그인 화면의 회원가입 버튼으로 개인 회원가입 화면이 열린다', (tester) async {
+      await openSignup(tester);
+
+      expect(find.text('다음 전시를 더 가볍게'), findsOneWidget);
+      for (final label in ['이름', '관심 지역', '관심 품목', '이메일', '비밀번호']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      // 관심 품목은 자재 카테고리 5개
+      for (final c in ['#목재', '#금속', '#가전', '#가구', '#물류']) {
+        expect(find.text(c), findsOneWidget, reason: c);
+      }
+    });
+
+    testWidgets('관심 품목은 하나만 선택되고, 다시 누르면 해제된다', (tester) async {
+      await openSignup(tester);
+
+      // 선택된 칩에만 체크 아이콘이 붙는다.
+      Finder checkIn(String label) => find.descendant(
+            of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
+            matching: find.byIcon(Icons.check),
+          );
+
+      expect(find.byIcon(Icons.check), findsNothing); // 처음에는 아무것도 선택 안 됨
+
+      await tester.ensureVisible(find.text('#목재'));
+      await tester.tap(find.text('#목재'));
+      await tester.pumpAndSettle();
+      expect(checkIn('#목재'), findsOneWidget);
+
+      await tester.tap(find.text('#가구'));
+      await tester.pumpAndSettle();
+      expect(checkIn('#가구'), findsOneWidget);
+      expect(checkIn('#목재'), findsNothing);
+      expect(find.byIcon(Icons.check), findsOneWidget); // 전체에서 하나만
+
+      await tester.tap(find.text('#가구'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.check), findsNothing); // 해제
+    });
+
+    testWidgets('기업 회원 탭으로 바꾸면 기업 입력칸이 보인다', (tester) async {
+      await openSignup(tester);
+      await tester.tap(find.text('기업 회원'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('전시의 끝을, 새로운 시작으로'), findsOneWidget);
+      for (final label in [
+        '사업자등록번호', '상호명 / 법인명', '대표자 / 담당자명', '전시·인테리어 분야',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.text('확인'), findsOneWidget);
+      expect(find.text('기업 회원가입'), findsOneWidget);
+    });
+
+    testWidgets('기업 탭에서 회원가입을 열면 기업 회원 탭으로 시작한다', (tester) async {
+      tester.view.devicePixelRatio = 2.625;
+      tester.view.physicalSize = const Size(412 * 2.625, 915 * 2.625);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildApp());
+      await tester.tap(find.text('기업 회원'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('회원가입'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('전시의 끝을, 새로운 시작으로'), findsOneWidget);
+    });
+
+  });
+
+  group('회원가입 (3단계: 검사·서버 연결)', () {
+    Future<void> openSignup(WidgetTester tester, {bool company = false}) async {
+      tester.view.devicePixelRatio = 2.625;
+      tester.view.physicalSize = const Size(412 * 2.625, 915 * 2.625);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildApp());
+      await tester.tap(find.text('회원가입'));
+      await tester.pumpAndSettle();
+      if (company) {
+        await tester.tap(find.text('기업 회원'));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    /// 안내 문구(hint)로 입력칸을 찾아 글자를 넣는다.
+    Future<void> fill(WidgetTester tester, String hint, String text) async {
+      final field = find.widgetWithText(TextFormField, hint);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, text);
+      await tester.pump();
+    }
+
+    Future<void> submit(WidgetTester tester, String buttonText) async {
+      await tester.tap(find.widgetWithText(FilledButton, buttonText));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('빈 칸·잘못된 형식이면 서버에 보내지 않고 칸마다 안내한다', (tester) async {
+      var called = false;
+      ApiClient.client = MockClient((_) async {
+        called = true;
+        return jsonResponse({}, 201);
+      });
+
+      await openSignup(tester);
+      await fill(tester, 'example@email.com', 'not-an-email');
+      await fill(tester, '영문, 숫자 포함 8자 이상', 'abcdefgh'); // 숫자 없음
+      await submit(tester, '회원가입');
+
+      expect(called, isFalse);
+      expect(find.text('입력한 내용을 확인해 주세요.'), findsOneWidget);
+      expect(find.text('이름을 입력해 주세요.'), findsOneWidget);
+      expect(find.text('올바른 이메일 형식이 아닙니다.'), findsOneWidget);
+      expect(find.text('영문과 숫자를 포함해 8자 이상 입력해 주세요.'), findsOneWidget);
+    });
+
+    testWidgets('사업자번호 확인 버튼은 형식만 검사하고 하이픈을 정리한다', (tester) async {
+      await openSignup(tester, company: true);
+
+      await fill(tester, '000-00-00000', '12345');
+      await tester.tap(find.text('확인'));
+      await tester.pump();
+      expect(find.text('숫자 10자리로 입력해 주세요.'), findsOneWidget);
+
+      await fill(tester, '000-00-00000', '1234567890');
+      await tester.tap(find.text('확인'));
+      await tester.pump();
+      expect(find.text('123-45-67890'), findsOneWidget);
+      expect(find.text('형식이 올바릅니다. (국세청 진위 확인은 준비 중)'), findsOneWidget);
+    });
+
+    testWidgets('개인 가입 성공 → 완료 화면 → 로그인 화면에 탭·이메일이 채워진다', (tester) async {
+      Map<String, dynamic>? sent;
+      String? path;
+      ApiClient.client = MockClient((request) async {
+        path = request.url.path;
+        sent = jsonDecode(request.body) as Map<String, dynamic>;
+        return jsonResponse({'individual_id': 9, ...sent!}..remove('password'), 201);
+      });
+
+      await openSignup(tester);
+      await fill(tester, '이름을 입력해 주세요', '김에코');
+      await tester.ensureVisible(find.text('#가구'));
+      await tester.tap(find.text('#가구'));
+      await fill(tester, 'example@email.com', 'new_person@example.com');
+      await fill(tester, '영문, 숫자 포함 8자 이상', 'abcd1234');
+      await submit(tester, '회원가입');
+
+      expect(path, '/api/v1/auth/individual/signup/');
+      // 관심 지역은 고르지 않았으므로 보내지 않는다.
+      expect(sent, {
+        'name': '김에코',
+        'interest_category': '가구',
+        'email': 'new_person@example.com',
+        'password': 'abcd1234',
+      });
+      expect(find.text('EcoEx에 오신 것을\n환영합니다'), findsOneWidget);
+
+      await tester.tap(find.text('로그인하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('Login'), findsOneWidget);
+      expect(find.text('new_person@example.com'), findsOneWidget); // 이메일 채워짐
+      expect(find.text('개인 회원 비밀번호'), findsOneWidget); // 개인 탭
+    });
+
+    testWidgets('기업 가입 성공: 사업자번호는 숫자만 보내고, 로그인은 기업 탭으로', (tester) async {
+      Map<String, dynamic>? sent;
+      String? path;
+      ApiClient.client = MockClient((request) async {
+        path = request.url.path;
+        sent = jsonDecode(request.body) as Map<String, dynamic>;
+        return jsonResponse({'company_id': 9}, 201);
+      });
+
+      await openSignup(tester, company: true);
+      await fill(tester, '000-00-00000', '123-45-67890');
+      await fill(tester, '사업자등록증에 등록된 상호명', '새전시');
+      await fill(tester, '담당자 이름을 입력해 주세요', '박담당');
+      await fill(tester, 'business@company.com', 'new_company@example.com');
+      await fill(tester, '영문, 숫자 포함 8자 이상', 'abcd1234');
+      await submit(tester, '기업 회원가입');
+
+      expect(path, '/api/v1/auth/company/signup/');
+      expect(sent, {
+        'business_number': '1234567890',
+        'company_name': '새전시',
+        'manager_name': '박담당',
+        'email': 'new_company@example.com',
+        'password': 'abcd1234',
+      });
+
+      await tester.tap(find.text('로그인하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('new_company@example.com'), findsOneWidget);
+      expect(find.text('기업 회원 비밀번호'), findsOneWidget); // 기업 탭
+    });
+
+    testWidgets('이미 가입된 이메일이면 쉬운 한국어로 알려 주고 화면에 남는다', (tester) async {
+      // 실제 서버가 돌려주는 모양 그대로
+      ApiClient.client = MockClient((_) async => jsonResponse({
+            'email': ['이 email(을)를 가진 individual member이(가) 이미 존재합니다.'],
+          }, 400));
+
+      await openSignup(tester);
+      await fill(tester, '이름을 입력해 주세요', '테스트');
+      await fill(tester, 'example@email.com', 'test@example.com');
+      await fill(tester, '영문, 숫자 포함 8자 이상', 'abcd1234');
+      await submit(tester, '회원가입');
+
+      expect(find.text('이미 가입된 이메일입니다.'), findsOneWidget);
+      expect(find.text('다음 전시를 더 가볍게'), findsOneWidget);
+    });
+
+    testWidgets('기업: 서버 문구와 상관없이 칸 이름으로 중복을 판단한다', (tester) async {
+      // 서버 문구를 일부러 다르게 넣어도 칸 이름(business_number, email)만 보고 판단해야 한다.
+      ApiClient.client = MockClient((_) async => jsonResponse({
+            'business_number': ['duplicate'],
+            'email': ['duplicate'],
+          }, 400));
+
+      await openSignup(tester, company: true);
+      await fill(tester, '000-00-00000', '1234567890');
+      await fill(tester, '사업자등록증에 등록된 상호명', '새전시');
+      await fill(tester, '담당자 이름을 입력해 주세요', '박담당');
+      await fill(tester, 'business@company.com', 'company@example.com');
+      await fill(tester, '영문, 숫자 포함 8자 이상', 'abcd1234');
+      await submit(tester, '기업 회원가입');
+
+      expect(find.text('이미 가입된 사업자등록번호와 이메일입니다.'), findsOneWidget);
+    });
   });
 
   testWidgets('서버에 연결하지 못하면 안내 메시지를 보여 준다', (tester) async {

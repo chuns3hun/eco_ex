@@ -4,21 +4,32 @@ import 'package:provider/provider.dart';
 import '../../core/app_colors.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../models/member_type.dart';
+import '../signup/signup_screen.dart';
 import '../temp_home_screen.dart';
 
 /// 로그인 화면
 /// - 개인 회원 / 기업 회원 토글로 로그인할 회원 종류를 고른다.
 /// - 로그인 버튼 → AuthProvider.login → 성공하면 임시 홈, 실패하면 SnackBar
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.initialMemberType = MemberType.individual,
+    this.initialEmail,
+  });
+
+  /// 회원가입 직후에는 가입한 회원 종류 탭과 이메일을 미리 채워 둔다.
+  final MemberType initialMemberType;
+  final String? initialEmail;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  MemberType _memberType = MemberType.individual;
-  final _emailController = TextEditingController();
+  late MemberType _memberType = widget.initialMemberType;
+  late final _emailController = TextEditingController(
+    text: widget.initialEmail,
+  );
   final _passwordController = TextEditingController();
 
   @override
@@ -85,86 +96,107 @@ class _LoginScreenState extends State<LoginScreen> {
         minimum: const EdgeInsets.only(bottom: 16),
         // 키보드가 올라와도 화면이 넘치지 않게 스크롤을 넣고,
         // 내용이 짧을 때는 회원가입 버튼이 맨 아래에 붙게 한다.
+        //
+        // 구조: 스크롤 > 최소 높이 = 화면 높이 > Column(위쪽 묶음 ↕ 아래쪽 묶음)
+        // - spaceBetween: 남는 공간을 두 묶음 사이에 넣어 회원가입 버튼을 아래로 민다.
+        // - 화면보다 내용이 길면(키보드가 올라오면) Column이 그만큼 길어지고 스크롤된다.
+        // (IntrinsicHeight는 입력칸 높이를 미리 "추정"하다 실제 높이와 1px 어긋나
+        //  넘침 오류가 났기 때문에 쓰지 않는다.)
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 56),
-                      const Text(
-                        'Login',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 64),
-                      Center(
-                        child: _MemberTypeToggle(
-                          selected: _memberType,
-                          onChanged: isLoading ? null : _changeMemberType,
-                        ),
-                      ),
-                      const SizedBox(height: 64),
-                      _LoginInput(
-                        controller: _emailController,
-                        hint: '$label 이메일',
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        enabled: !isLoading,
-                      ),
-                      const SizedBox(height: 12),
-                      _LoginInput(
-                        controller: _passwordController,
-                        hint: '$label 비밀번호',
-                        obscureText: true,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _login(), // 키보드의 완료 버튼
-                        enabled: !isLoading,
-                      ),
-                      const SizedBox(height: 28),
-                      Center(
-                        child: SizedBox(
-                          width: 150,
-                          height: 48,
-                          child: FilledButton(
-                            // 로딩 중에는 버튼을 막아 두 번 눌리지 않게 한다.
-                            onPressed: isLoading ? null : _login,
-                            style: _buttonStyle,
-                            child: isLoading
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Text('로그인'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── 위쪽 묶음: 제목, 토글, 입력칸, 로그인 버튼
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 56),
+                        const Text(
+                          'Login',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
                           ),
                         ),
-                      ),
-                      const Spacer(),
-                      const SizedBox(height: 40),
-                      SizedBox(
-                        height: 52,
-                        child: FilledButton(
-                          onPressed: () =>
-                              _showMessage('회원가입 화면은 준비 중입니다.'),
-                          style: _buttonStyle,
-                          child: const Text('회원가입'),
+                        const SizedBox(height: 64),
+                        Center(
+                          child: _MemberTypeToggle(
+                            selected: _memberType,
+                            onChanged: isLoading ? null : _changeMemberType,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 40), // Figma처럼 버튼 아래 여백
-                    ],
-                  ),
+                        const SizedBox(height: 64),
+                        _LoginInput(
+                          controller: _emailController,
+                          hint: '$label 이메일',
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          enabled: !isLoading,
+                        ),
+                        const SizedBox(height: 12),
+                        _LoginInput(
+                          controller: _passwordController,
+                          hint: '$label 비밀번호',
+                          obscureText: true,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => _login(), // 키보드의 완료 버튼
+                          enabled: !isLoading,
+                        ),
+                        const SizedBox(height: 28),
+                        Center(
+                          child: SizedBox(
+                            width: 150,
+                            height: 48,
+                            child: FilledButton(
+                              // 로딩 중에는 버튼을 막아 두 번 눌리지 않게 한다.
+                              onPressed: isLoading ? null : _login,
+                              style: _buttonStyle,
+                              child: isLoading
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text('로그인'),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    // ── 아래쪽 묶음: 회원가입 버튼
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 40),
+                        SizedBox(
+                          height: 52,
+                          child: FilledButton(
+                            // 지금 고른 회원 종류 탭으로 회원가입 화면을 연다.
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    SignupScreen(initialType: _memberType),
+                              ),
+                            ),
+                            style: _buttonStyle,
+                            child: const Text('회원가입'),
+                          ),
+                        ),
+                        const SizedBox(height: 40), // Figma처럼 버튼 아래 여백
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -209,11 +241,14 @@ class _MemberTypeToggle extends StatelessWidget {
               onTap: onChanged == null ? null : () => onChanged!(type),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  color:
-                      type == selected ? AppColors.primary : Colors.transparent,
+                  color: type == selected
+                      ? AppColors.primary
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
