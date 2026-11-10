@@ -4,6 +4,7 @@ import 'package:app/core/api_client.dart';
 import 'package:app/features/auth/auth_provider.dart';
 import 'package:app/main.dart';
 import 'package:app/models/picked_photo.dart';
+import 'package:app/views/home/home_widgets.dart';
 import 'package:app/views/sell/sell_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -185,10 +186,15 @@ void main() {
       'email': 'company@example.com',
       'password': 'test1234',
     });
-    // 임시 홈으로 이동
+    // 로그인 후에는 새 홈(아래 탭 화면)으로 이동
+    expect(find.text('전시 자재'), findsOneWidget);
+    expect(find.text('마이페이지'), findsOneWidget);
+
+    // 마이페이지 탭: 임시로 예전 임시 홈 내용(인사말, 내 정보 확인, 로그아웃)
+    await tester.tap(find.text('마이페이지'));
+    await tester.pumpAndSettle();
     expect(find.text('테스트전시님, 로그인되었습니다'), findsOneWidget);
     expect(find.text('회원 종류: 기업 회원'), findsOneWidget);
-    expect(find.text('판매 등록'), findsOneWidget); // 기업 회원에게만 보이는 버튼
 
     // 토큰이 저장되었는지
     const storage = FlutterSecureStorage();
@@ -537,15 +543,19 @@ void main() {
       await enterLogin(tester, 'a@example.com', 'test1234');
     }
 
-    testWidgets('개인 회원 임시 홈에는 판매 등록 버튼이 없다', (tester) async {
+    testWidgets('개인 회원이 아래 "등록" 탭을 누르면 안내만 하고 판매 등록 화면은 열리지 않는다', (
+      tester,
+    ) async {
       await loginAs(tester, 'individual');
-      expect(find.text('회원 종류: 개인 회원'), findsOneWidget);
-      expect(find.text('판매 등록'), findsNothing);
+      await tester.tap(find.text('등록'));
+      await tester.pumpAndSettle();
+      expect(find.text('판매 등록은 기업 회원만 할 수 있어요.'), findsOneWidget);
+      expect(find.text('판매 상품 등록'), findsNothing);
     });
 
     testWidgets('기업 회원은 판매 등록 화면으로 들어가고, 탭에 따라 칸이 바뀐다', (tester) async {
       await loginAs(tester, 'company');
-      await tester.tap(find.text('판매 등록'));
+      await tester.tap(find.text('등록'));
       await tester.pumpAndSettle();
 
       expect(find.text('판매 상품 등록'), findsOneWidget);
@@ -596,7 +606,7 @@ void main() {
 
     testWidgets('수거 시간 슬롯은 여러 개 고르고 다시 누르면 해제된다', (tester) async {
       await loginAs(tester, 'company');
-      await tester.tap(find.text('판매 등록'));
+      await tester.tap(find.text('등록'));
       await tester.pumpAndSettle();
 
       Color chipBorder(String label) {
@@ -629,7 +639,7 @@ void main() {
 
     testWidgets('키보드가 올라와도 판매 등록 화면이 넘치지 않는다', (tester) async {
       await loginAs(tester, 'company');
-      await tester.tap(find.text('판매 등록'));
+      await tester.tap(find.text('등록'));
       await tester.pumpAndSettle();
       for (final tab in ['전시 소품', '전시 자재']) {
         tester.view.viewInsets = FakeViewPadding.zero;
@@ -668,7 +678,7 @@ void main() {
       Future<http.Response> Function(http.Request request)? onOther,
     }) async {
       await loginAs(tester, 'company', onOther: onOther);
-      await tester.tap(find.text('판매 등록'));
+      await tester.tap(find.text('등록'));
       await tester.pumpAndSettle();
     }
 
@@ -923,7 +933,7 @@ void main() {
       expect(checkTop - appBarBottom, greaterThanOrEqualTo(40));
 
       await tapText(tester, '홈으로');
-      expect(find.text('판매 등록'), findsOneWidget); // 임시 홈
+      expect(find.text('전시 자재'), findsOneWidget); // 새 홈 (아래 탭 화면)
     });
 
     testWidgets('타임세일 소품 등록: 시작가·최저가·하락폭과 +09:00 시각을 보낸다', (tester) async {
@@ -1014,6 +1024,129 @@ void main() {
       expect(slotPosts, 2);
       expect(find.text('자재가 등록되었어요'), findsOneWidget);
     });
+  });
+
+  group('앱 홈 (1단계 레이아웃)', () {
+    /// 가짜 서버로 로그인해서 새 홈까지 간다.
+    Future<void> openHome(
+      WidgetTester tester, {
+      String memberType = 'company',
+      Size size = const Size(412, 915),
+    }) async {
+      tester.view.devicePixelRatio = 2.625;
+      tester.view.physicalSize = size * 2.625;
+      tester.view.padding = const FakeViewPadding(
+        top: 24 * 2.625,
+        bottom: 48 * 2.625,
+      );
+      addTearDown(tester.view.reset);
+
+      ApiClient.client = MockClient(
+        (_) async => jsonResponse({
+          'access': 'A',
+          'refresh': 'R',
+          'member_type': memberType,
+          'member_id': 1,
+          'name': '테스트',
+        }, 200),
+      );
+      await tester.pumpWidget(buildApp());
+      await enterLogin(tester, 'a@example.com', 'test1234');
+    }
+
+    testWidgets('Figma 구역이 보이고, 데이터가 없는 항목은 빠져 있다', (tester) async {
+      await openHome(tester);
+
+      for (final text in [
+        '전시 자재', '고정가 자재', '전시장 소품', 'D-Day 타임세일', '자재 카테고리', '전체보기',
+        '자재명 검색', // "부스 번호" 문구는 뺐다
+        '목재', '금속', '가전', '가구', '물류',
+      ]) {
+        expect(find.text(text), findsWidgets, reason: text);
+      }
+      expect(find.textContaining('부스 번호'), findsNothing);
+      // 데이터가 없어 뺀 Figma 항목
+      expect(find.textContaining('KINTEX 제1전시장'), findsNothing);
+      expect(find.textContaining('검수 완료'), findsNothing);
+      expect(find.byIcon(Icons.notifications_none), findsNothing);
+    });
+
+    testWidgets('정가·타임세일 카드: 등급 분석 전, 고정가 칩, 남은 시간(24시간 미만·이상)', (
+      tester,
+    ) async {
+      await openHome(tester);
+
+      expect(find.text('726,000원'), findsOneWidget);
+      expect(find.text('980,000원'), findsOneWidget); // 취소선 가격
+      expect(find.textContaining('등급 분석 전'), findsWidgets);
+      expect(find.text('고정가'), findsWidgets);
+      expect(find.text('05:12:40'), findsOneWidget); // 24시간 미만
+      expect(find.text('D-20'), findsOneWidget); // 24시간 이상
+
+      // 취소선 가격에는 줄이 그어져 있다.
+      final strike = tester.widget<Text>(find.text('980,000원'));
+      expect(strike.style!.decoration, TextDecoration.lineThrough);
+    });
+
+    testWidgets('구역은 옆으로 밀어 나머지 카드를 본다', (tester) async {
+      await openHome(tester);
+      // 가로 목록은 화면 밖 카드도 미리 만들어 두므로, "있는지"가 아니라 "어디 있는지"를 본다.
+      double leftOf(String text) => tester.getTopLeft(find.text(text)).dx;
+      expect(leftOf('플라스틱 팔레트'), greaterThan(412)); // 세 번째 카드는 처음에 화면 오른쪽 밖
+
+      await tester.drag(find.text('알루미늄 트러스 300각'), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(leftOf('플라스틱 팔레트'), lessThan(412)); // 밀고 나면 화면 안
+    });
+
+    testWidgets('검색창·카테고리·지도·에코봇은 "준비 중" 안내', (tester) async {
+      await openHome(tester);
+
+      Future<void> expectMessage(Finder target, String message) async {
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pump();
+        expect(find.text(message), findsOneWidget, reason: message);
+        ScaffoldMessenger.of(tester.element(target)).hideCurrentSnackBar();
+        await tester.pumpAndSettle();
+      }
+
+      await expectMessage(find.text('자재명 검색'), '검색 화면은 준비 중이에요.');
+      // "물류"는 카드 배지에도 있으므로 맨 아래 카테고리 아이콘 줄 안에서만 찾는다.
+      await expectMessage(
+        find.descendant(
+          of: find.byType(HomeCategoryShortcuts),
+          matching: find.text('물류'),
+        ),
+        '검색 화면은 준비 중이에요.',
+      );
+      await expectMessage(find.text('지도'), '지도는 준비 중이에요.');
+      await expectMessage(find.text('에코봇'), '에코봇은 준비 중이에요.');
+    });
+
+    testWidgets('마이페이지 탭과 홈 탭을 오간다', (tester) async {
+      await openHome(tester);
+      await tester.tap(find.text('마이페이지'));
+      await tester.pumpAndSettle();
+      expect(find.text('마이페이지 (임시)'), findsOneWidget);
+      expect(find.text('로그아웃'), findsOneWidget);
+      expect(find.text('판매 등록'), findsNothing); // 등록 탭으로 옮겼다
+
+      await tester.tap(find.text('홈'));
+      await tester.pumpAndSettle();
+      expect(find.text('전시 자재'), findsOneWidget);
+    });
+
+    for (final size in const [Size(360, 640), Size(412, 915), Size(430, 932)]) {
+      testWidgets('홈 화면이 넘치지 않는다 ($size)', (tester) async {
+        await openHome(tester, size: size);
+        expect(tester.takeException(), isNull);
+        // 맨 아래(카테고리)까지 스크롤해도 넘치지 않는다.
+        await tester.drag(find.text('전시장 소품'), const Offset(0, -600));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   testWidgets('서버에 연결하지 못하면 안내 메시지를 보여 준다', (tester) async {
