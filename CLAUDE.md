@@ -1,5 +1,7 @@
 # 에코엑스 (EcoEx) 프로젝트 규칙
 
+모든 작업은 docs/구현가이드라인_1102.md(교수님 구현 가이드라인)를 기준으로 한다.
+
 전시장에서 버려지는 자재·소품을 거래하는 앱이다.
 전시 자재는 정가로, 전시 소품은 마감에 맞춰 시간마다 가격이 내려가는 타임세일로 판매한다.
 판매는 기업 회원만 하고, 구매는 기업·개인 회원 모두 한다.
@@ -36,8 +38,9 @@
 - 인증: core/authentication.py의 MemberJWTAuthentication을 쓴다. 토큰에는 member_type(company/individual)과 member_id가 들어 있다. 로그인한 회원은 request.user로 가져온다.
 
 ## 앱 (app/)
+- 가이드라인 4장 1단계 규칙: 너는 시니어 Flutter 개발자다. 상태 관리는 Provider를 쓰고, UI는 Material 3 디자인 가이드를 준수한다. 중간에 코딩 스타일을 바꾸지 않는다.
 - Flutter, Dart, Material 3
-- 상태 관리는 Provider를 쓴다. (팀 확정 전 임시)
+- 상태 관리는 Provider를 쓴다. (가이드라인은 Provider 또는 Bloc. 팀 확정 전 임시로 Provider)
 - 서버 통신은 http 패키지를 쓰고, 서버 주소는 lib/core/api_config.dart의 ApiConfig.baseUrl만 사용한다.
 - 에뮬레이터에서 서버 주소는 http://10.0.2.2:8000/api/v1
 - 에뮬레이터 실행(PowerShell): & "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone -gpu swiftshader_indirect
