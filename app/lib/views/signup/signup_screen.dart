@@ -33,10 +33,17 @@ class _SignupScreenState extends State<SignupScreen> {
 
   bool get _isCompany => _type == MemberType.company;
 
+  /// 아래 고정 "회원가입" 버튼을 가리지 않게, 버튼 위에 떠 있는(floating) 안내를 보여 준다.
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 80),
+        ),
+      );
   }
 
   Future<void> _submit() async {

@@ -336,6 +336,31 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    for (final company in [false, true]) {
+      final button = company ? '기업 회원가입' : '회원가입';
+      testWidgets('안내 메시지가 떠 있어도 아래 "$button" 버튼을 가리지 않는다', (tester) async {
+        await openSignup(tester, company: company);
+        await submit(tester, button);
+        expect(find.text('입력한 내용을 확인해 주세요.'), findsOneWidget);
+
+        // 실제로 보이는 안내 상자(Material)의 아래 끝이 버튼 위쪽보다 위에 있어야 한다.
+        final snackBottom = tester
+            .getBottomLeft(
+              find
+                  .descendant(
+                    of: find.byType(SnackBar),
+                    matching: find.byType(Material),
+                  )
+                  .first,
+            )
+            .dy;
+        final buttonTop = tester
+            .getTopLeft(find.widgetWithText(FilledButton, button))
+            .dy;
+        expect(snackBottom, lessThanOrEqualTo(buttonTop));
+      });
+    }
+
     testWidgets('빈 칸·잘못된 형식이면 서버에 보내지 않고 칸마다 안내한다', (tester) async {
       var called = false;
       ApiClient.client = MockClient((_) async {
