@@ -150,6 +150,96 @@ void main() {
     expect(find.text('Login'), findsOneWidget);
   });
 
+  group('회원가입 화면 (1단계 레이아웃)', () {
+    Future<void> openSignup(WidgetTester tester) async {
+      // 일반 안드로이드 폰 크기 (412 x 915)
+      tester.view.devicePixelRatio = 2.625;
+      tester.view.physicalSize = const Size(412 * 2.625, 915 * 2.625);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildApp());
+      await tester.tap(find.text('회원가입'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('로그인 화면의 회원가입 버튼으로 개인 회원가입 화면이 열린다', (tester) async {
+      await openSignup(tester);
+
+      expect(find.text('다음 전시를 더 가볍게'), findsOneWidget);
+      for (final label in ['이름', '관심 지역', '관심 품목', '이메일', '비밀번호']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      // 관심 품목은 자재 카테고리 5개
+      for (final c in ['#목재', '#금속', '#가전', '#가구', '#물류']) {
+        expect(find.text(c), findsOneWidget, reason: c);
+      }
+    });
+
+    testWidgets('관심 품목은 하나만 선택되고, 다시 누르면 해제된다', (tester) async {
+      await openSignup(tester);
+
+      // 선택된 칩에만 체크 아이콘이 붙는다.
+      Finder checkIn(String label) => find.descendant(
+            of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
+            matching: find.byIcon(Icons.check),
+          );
+
+      expect(checkIn('#가구'), findsOneWidget); // 처음 더미 선택값
+
+      await tester.tap(find.text('#목재'));
+      await tester.pumpAndSettle();
+      expect(checkIn('#목재'), findsOneWidget);
+      expect(checkIn('#가구'), findsNothing);
+      expect(find.byIcon(Icons.check), findsOneWidget); // 전체에서 하나만
+
+      await tester.tap(find.text('#목재'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.check), findsNothing); // 해제
+    });
+
+    testWidgets('기업 회원 탭으로 바꾸면 기업 입력칸이 보인다', (tester) async {
+      await openSignup(tester);
+      await tester.tap(find.text('기업 회원'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('전시의 끝을, 새로운 시작으로'), findsOneWidget);
+      for (final label in [
+        '사업자등록번호', '상호명 / 법인명', '대표자 / 담당자명', '전시·인테리어 분야',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.text('확인'), findsOneWidget);
+      expect(find.text('기업 회원가입'), findsOneWidget);
+    });
+
+    testWidgets('기업 탭에서 회원가입을 열면 기업 회원 탭으로 시작한다', (tester) async {
+      tester.view.devicePixelRatio = 2.625;
+      tester.view.physicalSize = const Size(412 * 2.625, 915 * 2.625);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildApp());
+      await tester.tap(find.text('기업 회원'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('회원가입'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('전시의 끝을, 새로운 시작으로'), findsOneWidget);
+    });
+
+    testWidgets('가입 버튼 → 가입 완료 화면 → 로그인하기 → 로그인 화면', (tester) async {
+      await openSignup(tester);
+      await tester.tap(find.widgetWithText(FilledButton, '회원가입'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('EcoEx에 오신 것을\n환영합니다'), findsOneWidget);
+      expect(find.text('개인 회원'), findsOneWidget);
+
+      await tester.tap(find.text('로그인하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('Login'), findsOneWidget);
+    });
+  });
+
   testWidgets('서버에 연결하지 못하면 안내 메시지를 보여 준다', (tester) async {
     ApiClient.client = MockClient((request) async {
       throw http.ClientException('Connection refused');

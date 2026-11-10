@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_colors.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../models/member_type.dart';
+import '../signup/signup_screen.dart';
 import '../temp_home_screen.dart';
 
 /// 로그인 화면
@@ -156,8 +157,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       SizedBox(
                         height: 52,
                         child: FilledButton(
-                          onPressed: () =>
-                              _showMessage('회원가입 화면은 준비 중입니다.'),
+                          // 지금 고른 회원 종류 탭으로 회원가입 화면을 연다.
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  SignupScreen(initialType: _memberType),
+                            ),
+                          ),
                           style: _buttonStyle,
                           child: const Text('회원가입'),
                         ),
