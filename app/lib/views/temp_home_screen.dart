@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
 import '../features/auth/auth_provider.dart';
+import '../features/sell/sell_provider.dart';
 import '../models/member_info.dart';
 import '../models/member_type.dart';
 import 'login/login_screen.dart';
@@ -71,9 +72,15 @@ class _TempHomeScreenState extends State<TempHomeScreen> {
             // 판매는 기업 회원만 할 수 있으므로 기업 회원에게만 보여 준다.
             if (member?.memberType == MemberType.company) ...[
               FilledButton.icon(
-                onPressed: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const SellScreen())),
+                // 판매 등록 화면마다 새 SellProvider를 붙인다. (화면을 나가면 상태도 사라짐)
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ChangeNotifierProvider(
+                      create: (_) => SellProvider(),
+                      child: const SellScreen(),
+                    ),
+                  ),
+                ),
                 icon: const Icon(Icons.add_box_outlined),
                 label: const Text('판매 등록'),
               ),

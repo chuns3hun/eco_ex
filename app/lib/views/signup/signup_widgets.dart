@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/app_colors.dart';
 
@@ -125,6 +126,7 @@ class SignupTextField extends StatefulWidget {
     this.suffixIcon,
     this.readOnly = false,
     this.onTap,
+    this.inputFormatters,
   });
 
   final String hint;
@@ -139,6 +141,7 @@ class SignupTextField extends StatefulWidget {
   final Widget? suffixIcon; // 칸 오른쪽 아이콘 (예: 달력)
   final bool readOnly; // 글자를 직접 못 치고 onTap으로만 값을 바꾸는 칸
   final VoidCallback? onTap;
+  final List<TextInputFormatter>? inputFormatters; // 예) 숫자만 입력
 
   @override
   State<SignupTextField> createState() => _SignupTextFieldState();
@@ -160,6 +163,7 @@ class _SignupTextFieldState extends State<SignupTextField> {
       maxLines: widget.isPassword ? 1 : widget.maxLines,
       readOnly: widget.readOnly,
       onTap: widget.onTap,
+      inputFormatters: widget.inputFormatters,
       textInputAction: widget.maxLines > 1
           ? TextInputAction.newline
           : TextInputAction.next,

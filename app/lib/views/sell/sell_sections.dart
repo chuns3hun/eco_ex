@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/formatters.dart';
 import '../signup/signup_widgets.dart';
 
-/// 판매 등록 화면을 이루는 부분들 (1단계: 레이아웃 + 더미 데이터)
+/// 판매 등록 화면을 이루는 부분들
 
 /// 흰색 둥근 카드
 class SellCard extends StatelessWidget {
-  const SellCard({super.key, required this.child});
+  const SellCard({super.key, required this.child, this.borderColor});
 
   final Widget child;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -18,9 +21,28 @@ class SellCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: borderColor ?? AppColors.border),
       ),
       child: child,
+    );
+  }
+}
+
+/// 칸 아래 빨간 안내 글씨 (TextFormField가 아닌 사진·카테고리·슬롯용)
+class SellErrorText extends StatelessWidget {
+  const SellErrorText(this.text, {super.key});
+
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) {
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, left: 4),
+      child: Text(
+        text!,
+        style: TextStyle(fontSize: 12, color: Colors.red.shade400),
+      ),
     );
   }
 }
@@ -82,22 +104,25 @@ class SellTypeTabs extends StatelessWidget {
   }
 }
 
-/// Vision AI 사진 업로드 카드
+/// Vision AI 이미지 업로드 카드
 /// - 사진 1장 (API의 photo가 1장만 받는다)
-/// - 상태 등급(Vision AI)은 아직 연결 전이라 "분석 준비 중"으로 보여 준다.
+/// - Vision AI(카테고리·상품명 추천, 상태 등급)는 아직 연결 전이라 "준비 중"으로 보여 준다.
 class PhotoUploadCard extends StatelessWidget {
   const PhotoUploadCard({
     super.key,
-    required this.hasPhoto,
+    required this.photoBytes,
     required this.onPick,
+    this.errorText,
   });
 
-  final bool hasPhoto; // 1단계: 더미 (사진이 있는 것처럼 회색 상자를 보여 줌)
-  final VoidCallback onPick; // 3단계: 카메라/갤러리 고르기
+  final Uint8List? photoBytes; // 고른 사진 (없으면 null)
+  final VoidCallback? onPick; // 카메라/갤러리 고르기 (null이면 누를 수 없음)
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
     return SellCard(
+      borderColor: errorText == null ? null : Colors.red.shade400,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -135,17 +160,21 @@ class PhotoUploadCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              if (hasPhoto) ...[
-                Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.image_outlined,
-                    color: AppColors.textSecondary,
+              if (photoBytes != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.memory(
+                    photoBytes!,
+                    width: 76,
+                    height: 76,
+                    fit: BoxFit.cover,
+                    // 사진을 읽지 못하면 오류 대신 회색 상자를 보여 준다.
+                    errorBuilder: (_, _, _) => Container(
+                      width: 76,
+                      height: 76,
+                      color: AppColors.border,
+                      child: const Icon(Icons.image_outlined),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -170,7 +199,7 @@ class PhotoUploadCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       // Figma는 "3 / 10"이지만 API가 사진 1장만 받으므로 최대 1장
                       Text(
-                        '${hasPhoto ? 1 : 0} / 1',
+                        '${photoBytes == null ? 0 : 1} / 1',
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppColors.primary,
@@ -208,6 +237,7 @@ class PhotoUploadCard extends StatelessWidget {
               ),
             ],
           ),
+          SellErrorText(errorText),
         ],
       ),
     );
@@ -215,28 +245,38 @@ class PhotoUploadCard extends StatelessWidget {
 }
 
 /// D-Day 타임세일 카드
-/// - 전시 소품(타임세일): 켜짐. 마감 일시와 시작가·최저가·시간당 하락폭을 입력
-/// - 전시 자재(정가): 꺼짐. 칸이 모두 막힌다.
+/// - 전시 소품(타임세일): 켜짐. 마감 일시, 최저 가격, 시간당 하락폭을 입력
+///   (시작 가격은 위쪽 "판매가 / 시작가" 칸 값을 그대로 보여 준다)
+/// - 전시 자재(정가): 꺼짐. "설정 불가"로 막힌다.
 class TimeSaleCard extends StatelessWidget {
   const TimeSaleCard({
     super.key,
+    required this.isTimesale,
     required this.enabled,
     required this.deadlineController,
     required this.startPriceController,
     required this.minPriceController,
     required this.dropPerHourController,
     required this.onPickDeadline,
+    this.deadlineValidator,
+    this.minPriceValidator,
+    this.dropPerHourValidator,
   });
 
-  final bool enabled;
+  final bool isTimesale; // 전시 소품 탭인지
+  final bool enabled; // 등록 중이거나 자재 칸이 잠겼으면 false
   final TextEditingController deadlineController;
   final TextEditingController startPriceController;
   final TextEditingController minPriceController;
   final TextEditingController dropPerHourController;
   final VoidCallback onPickDeadline;
+  final FormFieldValidator<String>? deadlineValidator;
+  final FormFieldValidator<String>? minPriceValidator;
+  final FormFieldValidator<String>? dropPerHourValidator;
 
   @override
   Widget build(BuildContext context) {
+    final active = isTimesale && enabled;
     return SellCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -248,39 +288,40 @@ class TimeSaleCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: enabled
+                  color: isTimesale
                       ? AppColors.textPrimary
                       : AppColors.textSecondary,
                 ),
               ),
               const Spacer(),
               // 탭(소품/자재)으로 정해지므로 스위치는 상태만 보여 준다.
-              Switch(value: enabled, onChanged: null),
+              Switch(value: isTimesale, onChanged: null),
             ],
           ),
           Text(
-            enabled
+            isTimesale
                 ? '소품은 시간에 따라 가격을 자동으로 낮출 수 있어요.'
                 : '전시 자재는 고정가 상품으로 타임세일을 사용할 수 없어요.',
             style: TextStyle(
               fontSize: 11,
-              color: enabled ? AppColors.primary : AppColors.textSecondary,
+              color: isTimesale ? AppColors.primary : AppColors.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
           const SignupLabel('마감 D-Day'),
           SignupTextField(
-            hint: enabled ? '마감 일시를 골라 주세요' : '설정 불가',
-            controller: enabled ? deadlineController : null,
-            enabled: enabled,
+            hint: isTimesale ? '마감 일시를 골라 주세요' : '설정 불가',
+            controller: isTimesale ? deadlineController : null,
+            enabled: active,
             readOnly: true,
             onTap: onPickDeadline,
+            validator: isTimesale ? deadlineValidator : null,
             suffixIcon: Icon(
-              enabled ? Icons.calendar_today_outlined : Icons.lock_outline,
+              isTimesale ? Icons.calendar_today_outlined : Icons.lock_outline,
               size: 18,
             ),
           ),
-          if (enabled)
+          if (isTimesale)
             // Figma에는 없지만 API의 start_at(시작 시각)을 "등록 순간"으로 정했음을 알려 준다.
             const Padding(
               padding: EdgeInsets.only(top: 6, left: 4),
@@ -290,7 +331,7 @@ class TimeSaleCard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 12),
-          if (enabled)
+          if (isTimesale)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -300,6 +341,7 @@ class TimeSaleCard extends StatelessWidget {
                     label: '시작 가격',
                     controller: startPriceController,
                     suffix: '원',
+                    enabled: active,
                     readOnly: true,
                   ),
                 ),
@@ -309,6 +351,8 @@ class TimeSaleCard extends StatelessWidget {
                     label: '최저 가격',
                     controller: minPriceController,
                     suffix: '원',
+                    enabled: active,
+                    validator: minPriceValidator,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -317,6 +361,8 @@ class TimeSaleCard extends StatelessWidget {
                     label: '시간당 가격 하락폭',
                     controller: dropPerHourController,
                     suffix: '원/시간',
+                    enabled: active,
+                    validator: dropPerHourValidator,
                   ),
                 ),
               ],
@@ -346,6 +392,7 @@ class _LabeledField extends StatelessWidget {
     this.suffix,
     this.enabled = true,
     this.readOnly = false,
+    this.validator,
   });
 
   final String label;
@@ -353,6 +400,7 @@ class _LabeledField extends StatelessWidget {
   final String? suffix;
   final bool enabled;
   final bool readOnly;
+  final FormFieldValidator<String>? validator;
 
   @override
   Widget build(BuildContext context) {
@@ -361,12 +409,14 @@ class _LabeledField extends StatelessWidget {
       children: [
         SignupLabel(label),
         SignupTextField(
-          hint: enabled ? '0' : '—',
+          hint: controller == null ? '—' : '0',
           controller: controller,
           enabled: enabled,
           readOnly: readOnly,
           keyboardType: TextInputType.number,
-          suffixText: enabled ? suffix : null,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          suffixText: controller == null ? null : suffix,
+          validator: validator,
         ),
       ],
     );
@@ -382,7 +432,13 @@ class PickupSection extends StatelessWidget {
     required this.onPickDate,
     required this.slotHours,
     required this.selectedHours,
+    required this.disabledHours,
     required this.onToggleHour,
+    this.locationEnabled = true,
+    this.scheduleEnabled = true,
+    this.locationValidator,
+    this.dateValidator,
+    this.slotErrorText,
   });
 
   final TextEditingController locationController;
@@ -390,10 +446,13 @@ class PickupSection extends StatelessWidget {
   final VoidCallback onPickDate;
   final List<int> slotHours; // 슬롯 시작 시각 (예: 9 → 09:00~10:00)
   final Set<int> selectedHours;
+  final Set<int> disabledHours; // 오늘 이미 지난 시각
   final ValueChanged<int> onToggleHour;
-
-  static String slotLabel(int hour) =>
-      '${hour.toString().padLeft(2, '0')}:00~${(hour + 1).toString().padLeft(2, '0')}:00';
+  final bool locationEnabled; // 자재 등록 후 슬롯만 다시 등록할 때는 장소를 못 바꾼다
+  final bool scheduleEnabled;
+  final FormFieldValidator<String>? locationValidator;
+  final FormFieldValidator<String>? dateValidator;
+  final String? slotErrorText;
 
   @override
   Widget build(BuildContext context) {
@@ -404,14 +463,18 @@ class PickupSection extends StatelessWidget {
         SignupTextField(
           hint: '예) KINTEX 제2전시장 4홀 하역장',
           controller: locationController,
+          enabled: locationEnabled,
+          validator: locationValidator,
         ),
         const SizedBox(height: 16),
         const SignupLabel('수거 날짜'),
         SignupTextField(
           hint: '수거 날짜를 골라 주세요',
           controller: dateController,
+          enabled: scheduleEnabled,
           readOnly: true,
           onTap: onPickDate,
+          validator: dateValidator,
           suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
         ),
         const SizedBox(height: 16),
@@ -429,8 +492,9 @@ class PickupSection extends StatelessWidget {
                   SizedBox(
                     width: width,
                     child: _SlotChip(
-                      label: slotLabel(hour),
+                      label: Formatters.hourSlot(hour),
                       selected: selectedHours.contains(hour),
+                      enabled: scheduleEnabled && !disabledHours.contains(hour),
                       onTap: () => onToggleHour(hour),
                     ),
                   ),
@@ -438,35 +502,42 @@ class PickupSection extends StatelessWidget {
             );
           },
         ),
+        SellErrorText(slotErrorText),
       ],
     );
   }
 }
 
-/// 수거 시간 슬롯 칩: 선택되면 연초록 배경 + 초록 테두리
+/// 수거 시간 슬롯 칩: 선택되면 연초록 배경 + 초록 테두리, 지난 시각은 흐리게
 class _SlotChip extends StatelessWidget {
   const _SlotChip({
     required this.label,
     required this.selected,
+    required this.enabled,
     required this.onTap,
   });
 
   final String label;
   final bool selected;
+  final bool enabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: enabled ? onTap : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryLight : Colors.white,
+          color: !enabled
+              ? AppColors.surface
+              : selected
+              ? AppColors.primaryLight
+              : Colors.white,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected && enabled ? AppColors.primary : AppColors.border,
           ),
         ),
         child: Text(
@@ -477,7 +548,11 @@ class _SlotChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: selected ? AppColors.primary : AppColors.textSecondary,
+            color: !enabled
+                ? AppColors.border
+                : selected
+                ? AppColors.primary
+                : AppColors.textSecondary,
           ),
         ),
       ),
