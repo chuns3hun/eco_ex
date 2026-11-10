@@ -19,8 +19,14 @@ class EcoExLogo extends StatelessWidget {
           TextSpan(
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             children: [
-              TextSpan(text: 'Eco', style: TextStyle(color: AppColors.textPrimary)),
-              TextSpan(text: 'Ex', style: TextStyle(color: AppColors.primary)),
+              TextSpan(
+                text: 'Eco',
+                style: TextStyle(color: AppColors.textPrimary),
+              ),
+              TextSpan(
+                text: 'Ex',
+                style: TextStyle(color: AppColors.primary),
+              ),
             ],
           ),
         ),
@@ -42,19 +48,24 @@ class SignupLabel extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          Text(
-            text,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+          // 좁은 칸(예: 판매 등록의 "판매가 / 시작가")에서는 넘치지 않고 줄바꿈된다.
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
-          const Spacer(),
           if (trailing != null)
             Text(
               trailing!,
-              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppColors.textSecondary,
+              ),
             ),
         ],
       ),
@@ -62,7 +73,12 @@ class SignupLabel extends StatelessWidget {
   }
 }
 
-InputDecoration _decoration(String hint, {Widget? suffixIcon}) {
+InputDecoration _decoration(
+  String hint, {
+  Widget? suffixIcon,
+  String? suffixText,
+  bool enabled = true,
+}) {
   final border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(12),
     borderSide: const BorderSide(color: AppColors.border),
@@ -74,7 +90,8 @@ InputDecoration _decoration(String hint, {Widget? suffixIcon}) {
     hintText: hint,
     hintStyle: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
     filled: true,
-    fillColor: Colors.white,
+    // 막힌 칸(예: 전시 자재의 타임세일 칸)은 연회색으로 보여 준다.
+    fillColor: enabled ? Colors.white : AppColors.surface,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     enabledBorder: border,
     disabledBorder: border,
@@ -85,11 +102,14 @@ InputDecoration _decoration(String hint, {Widget? suffixIcon}) {
     focusedErrorBorder: errorBorder,
     errorMaxLines: 2,
     suffixIcon: suffixIcon,
+    suffixText: suffixText,
+    suffixStyle: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
   );
 }
 
 /// 둥근 흰색 입력칸. isPassword면 눈 아이콘으로 글자를 보이거나 가린다.
 /// validator가 메시지를 돌려주면 칸 아래에 빨간 글씨로 보여 준다.
+/// (판매 등록에서도 쓴다: 여러 줄 입력, 단위 표시, 누르면 날짜를 고르는 읽기 전용 칸)
 class SignupTextField extends StatefulWidget {
   const SignupTextField({
     super.key,
@@ -100,6 +120,11 @@ class SignupTextField extends StatefulWidget {
     this.keyboardType,
     this.isPassword = false,
     this.enabled = true,
+    this.maxLines = 1,
+    this.suffixText,
+    this.suffixIcon,
+    this.readOnly = false,
+    this.onTap,
   });
 
   final String hint;
@@ -109,6 +134,11 @@ class SignupTextField extends StatefulWidget {
   final TextInputType? keyboardType;
   final bool isPassword;
   final bool enabled;
+  final int maxLines; // 2 이상이면 여러 줄 입력
+  final String? suffixText; // 칸 오른쪽 단위 (예: 원, kg)
+  final Widget? suffixIcon; // 칸 오른쪽 아이콘 (예: 달력)
+  final bool readOnly; // 글자를 직접 못 치고 onTap으로만 값을 바꾸는 칸
+  final VoidCallback? onTap;
 
   @override
   State<SignupTextField> createState() => _SignupTextFieldState();
@@ -127,21 +157,30 @@ class _SignupTextFieldState extends State<SignupTextField> {
       keyboardType: widget.keyboardType,
       obscureText: widget.isPassword && _obscure,
       autocorrect: !widget.isPassword,
-      textInputAction: TextInputAction.next,
+      maxLines: widget.isPassword ? 1 : widget.maxLines,
+      readOnly: widget.readOnly,
+      onTap: widget.onTap,
+      textInputAction: widget.maxLines > 1
+          ? TextInputAction.newline
+          : TextInputAction.next,
       style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
       decoration: _decoration(
         widget.hint,
+        enabled: widget.enabled,
+        suffixText: widget.suffixText,
         suffixIcon: widget.isPassword
             ? IconButton(
                 tooltip: _obscure ? '비밀번호 보기' : '비밀번호 가리기',
                 icon: Icon(
-                  _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  _obscure
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
                   color: AppColors.textSecondary,
                   size: 20,
                 ),
                 onPressed: () => setState(() => _obscure = !_obscure),
               )
-            : null,
+            : widget.suffixIcon,
       ),
     );
   }
@@ -167,12 +206,16 @@ class SignupDropdown extends StatelessWidget {
     return DropdownButtonFormField<String>(
       initialValue: value,
       isExpanded: true,
-      icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textSecondary),
+      icon: const Icon(
+        Icons.keyboard_arrow_down,
+        color: AppColors.textSecondary,
+      ),
       decoration: _decoration(hint),
       style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
       borderRadius: BorderRadius.circular(12),
       items: [
-        for (final item in items) DropdownMenuItem(value: item, child: Text(item)),
+        for (final item in items)
+          DropdownMenuItem(value: item, child: Text(item)),
       ],
       onChanged: onChanged,
     );
@@ -202,7 +245,9 @@ class CategoryChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? AppColors.primary : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? AppColors.primary : AppColors.border),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
