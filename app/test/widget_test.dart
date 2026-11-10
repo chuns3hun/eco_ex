@@ -67,6 +67,49 @@ void main() {
     expect(buttonBottom, lessThanOrEqualTo(915 - 48 - 40));
   });
 
+  group('키보드가 올라와도 화면이 넘치지 않는다', () {
+    // 여러 폰 크기(논리 픽셀)와 키보드 높이를 섞어서 확인한다.
+    const screens = [Size(360, 640), Size(393, 852), Size(412, 915), Size(430, 932)];
+    const keyboards = [0.0, 260.0, 301.0, 333.5, 380.0];
+    const dpr = 2.625;
+
+    Future<void> setScreen(WidgetTester tester, Size size, double keyboard) async {
+      tester.view.devicePixelRatio = dpr;
+      tester.view.physicalSize = size * dpr;
+      tester.view.padding = const FakeViewPadding(top: 24 * dpr, bottom: 48 * dpr);
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard * dpr);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('로그인 화면', (tester) async {
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(buildApp());
+      for (final size in screens) {
+        for (final keyboard in keyboards) {
+          await setScreen(tester, size, keyboard);
+          expect(tester.takeException(), isNull, reason: '$size, 키보드 $keyboard');
+        }
+      }
+    });
+
+    testWidgets('회원가입 화면 (개인·기업)', (tester) async {
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(buildApp());
+      await tester.tap(find.text('회원가입'));
+      await tester.pumpAndSettle();
+      for (final tab in ['개인 회원', '기업 회원']) {
+        await setScreen(tester, const Size(412, 915), 0);
+        await tester.tap(find.text(tab));
+        for (final size in screens) {
+          for (final keyboard in keyboards) {
+            await setScreen(tester, size, keyboard);
+            expect(tester.takeException(), isNull, reason: '$tab $size, 키보드 $keyboard');
+          }
+        }
+      }
+    });
+  });
+
   testWidgets('빈 칸으로 로그인하면 안내 메시지가 나온다', (tester) async {
     await tester.pumpWidget(buildApp());
     await tester.tap(find.text('로그인'));
