@@ -46,14 +46,17 @@
 - 에뮬레이터 실행(PowerShell): & "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone -gpu swiftshader_indirect
 - lib 폴더 구조
   - core/ : 서버 주소, 공통 설정, 공통 함수
-  - models/ : 서버 데이터를 담는 클래스
+  - models/ : 서버 데이터, 화면의 정적 텍스트·이벤트를 담는 클래스
   - views/ : 화면
   - features/ : 기능별 코드
 - 화면은 Figma 디자인을 기준으로 만든다.
-- 화면을 만들 때는 순서대로 한다.
+- 화면을 만들 때는 가이드라인 4장 2단계 순서대로 한다.
   1. 화면 레이아웃만 (더미 데이터)
-  2. 데이터를 모델 클래스로 분리
-  3. 버튼 동작, 로딩, 성공/실패 메시지 연결
+  2. 화면의 정적 텍스트와 이벤트를 Dart 클래스(모델)로 분리
+  3. 로딩·성공/실패 메시지 로직 연결 (API 연결)
+- 2단계와 3단계는 따로 진행하고, 단계마다 결과를 보고한 뒤 다음으로 넘어간다.
+- Figma 모양과 같게 나오면 Material 3 기본 부품(NavigationBar, SegmentedButton, ChoiceChip 등)을 쓴다.
+- 기존 화면의 글자 분리·M3 부품·중복 정리는 가이드라인 5단계(리팩토링)에서 한다.
 
 ## 현재 진행 상황
 - 완료: 개발 환경, 테이블 8개 생성, 회원가입·로그인 API (main 병합 완료)
@@ -70,24 +73,36 @@
   - POST /api/v1/materials/<id>/pickup-slots/ : 수거 슬롯 등록 (그 자재의 판매자만). {"pickup_times": [...]}
   - 타임세일 현재 가격은 core/pricing.py에서 응답할 때 계산한다 (DB에 저장하지 않음)
 - 완료: 로그인·회원가입 화면 (앱, main 병합 완료)
-  - 로그인: 개인/기업 토글, 토큰은 flutter_secure_storage에 저장, 로그인 후 임시 홈(views/temp_home_screen.dart)
+  - 로그인: 개인/기업 토글, 토큰은 flutter_secure_storage에 저장, 로그인 후 아래 탭 화면(views/main/main_tab_screen.dart)
   - 회원가입: 개인/기업 폼, 앱에서 입력 검사(비밀번호 영문+숫자 8자 이상, 사업자번호 숫자 10자리 형식만), 가입 완료 → 로그인 화면에 회원 종류·이메일 미리 채움
   - 관심 품목은 자재 카테고리 5개 중 하나(models/material_category.dart), 관심 지역은 17개 시·도
 - 완료: 판매 등록 화면 (앱, main 병합 완료)
-  - 임시 홈에서 기업 회원에게만 "판매 등록" 버튼. 전시 소품 탭 = TIMESALE, 전시 자재 탭 = FIXED
+  - 아래 탭의 "등록"으로 들어간다(기업 회원만, 개인 회원은 안내만). 전시 소품 탭 = TIMESALE, 전시 자재 탭 = FIXED
   - 사진 1장(image_picker, 카메라/갤러리), multipart 업로드는 core/api_client.dart의 postMultipart
   - 등록 순서: ① POST /materials/ → ② POST /materials/<id>/pickup-slots/. ②만 실패하면 자재는 다시 만들지 않고 슬롯만 재시도(features/sell/sell_provider.dart)
   - 시각은 한국 시각으로 보고 +09:00을 붙여 보낸다(core/formatters.dart). 타임세일 start_at = 등록하는 순간
   - 상품 설명 칸은 ERD에 컬럼이 없어 뺐다. 상태 등급(Vision AI)은 "등급 분석 전"으로 표시
   - 등록 완료 화면(views/sell/sell_complete_screen.dart). "등록 자재 확인"은 상품 상세 화면이 생기면 연결
   - Figma 화면 PNG는 docs/figma/에 있다
+- 완료: 앱 홈 화면(자재 목록) (feature/app-home 브랜치, main 병합 전)
+  - 로그인 후 아래 탭 화면: 홈 / 지도 / 등록 / 에코봇 / 마이페이지
+    - 홈: GET /materials/ 목록을 전시 자재(정가)·전시장 소품(타임세일) 구역으로 나눠 가로 스크롤 카드로 보여 줌
+    - 지도·에코봇: 화면이 없어 "준비 중" 안내
+    - 등록: 판매 등록 화면 (기업 회원만)
+    - 마이페이지: 임시로 views/temp_home_screen.dart (내 정보 확인, 로그아웃). Figma 마이페이지는 나중에
+  - 카드: photo_url 사진(못 불러오면 회색 상자), 등급 null이면 "등급 분석 전", 취소선 가격(원가, 없으면 타임세일 시작가)
+  - 타임세일 남은 시간: 24시간 미만 00:45:12 / 이상 D-20 / 지나면 "마감" (core/formatters.dart), 1초 타이머로 갱신
+  - 로딩·빈 목록·실패("다시 시도")·당겨서 새로고침 (features/home/home_provider.dart)
+  - 검색창·카테고리 아이콘은 검색 화면이 없어 "준비 중" 안내. Figma의 장소 선택·알림·전시 배너·검수 배너는 데이터가 없어 뺐다
 - 테스트 계정 (로컬 DB, 비밀번호 모두 test1234)
-  - 기업: company@example.com (테스트 자재 1·2·5·6번의 판매자), company2@example.com, signup_company@example.com
+  - 기업: company@example.com (테스트 자재 1·2·5·6·7·8번의 판매자), company2@example.com, signup_company@example.com
   - 개인: test@example.com, signup_person@example.com
 - 테스트 자재 (로컬 DB)
-  - 1번: 원목 합판 (정가), 2번: 전시용 조명 스탠드 (타임세일, 마감 지나 목록에서 빠짐)
+  - 1번: 원목 합판 (정가), 2번: 전시용 조명 스탠드 (타임세일, 마감이 지나 목록에서 빠짐)
   - 5번: [실서버 확인] 알루미늄 트러스 300각 (정가 726,000원, 사진, 수거 슬롯 2개)
   - 6번: [실서버 확인] 화이트 라운지 체어 4개 (타임세일 160,000 → 최저 88,000, 시간당 10,000원, 사진, 수거 슬롯 2개)
-  - 5·6번의 수거 슬롯은 2026-11-11이고, 6번은 2026-11-11 18:00에 마감되어 그 뒤로는 목록에서 빠진다
-- 다음: 자재 목록(앱 홈) 화면, 그다음 상품 상세 화면
+  - 7번: 이름·수거 장소가 "1"인 타임세일 (에뮬레이터에서 직접 등록한 테스트)
+  - 8번: 테스트 원목 의자 (타임세일 150,000 → 최저 60,000, 시간당 200원, 사진, 수거 슬롯 2개)
+  - 타임세일 자재는 마감이 지나면 목록에서 빠진다
+- 다음: 상품 상세 화면
 - 아직 안 한 것: 사업자등록번호 국세청 진위 확인, 서버 배포(AWS 또는 구글 클라우드 미정), Vision API 연동
