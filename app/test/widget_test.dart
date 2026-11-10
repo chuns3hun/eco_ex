@@ -769,6 +769,56 @@ void main() {
       }
     });
 
+    testWidgets('사진을 불러오다 오류가 나면 안내하고 화면은 그대로다', (tester) async {
+      SellScreen.testPhotoPicker = (_) async =>
+          throw Exception('camera_access_denied');
+      await openSell(tester);
+      await tapText(tester, '0 / 1');
+
+      expect(find.text('사진을 불러오지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      expect(find.text('0 / 1'), findsOneWidget); // 사진은 그대로 없음
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('안내 메시지가 떠 있어도 아래 등록 버튼을 가리지 않는다', (tester) async {
+      await openSell(tester);
+      await tester.tap(find.text('상품 등록하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('입력한 내용을 확인해 주세요.'), findsOneWidget);
+
+      // SnackBar 위젯은 바깥 여백까지 포함하므로, 실제로 보이는 상자(Material)의 아래 끝을 잰다.
+      final snackBottom = tester
+          .getBottomLeft(
+            find
+                .descendant(
+                  of: find.byType(SnackBar),
+                  matching: find.byType(Material),
+                )
+                .first,
+          )
+          .dy;
+      final buttonTop = tester
+          .getTopLeft(find.widgetWithText(FilledButton, '상품 등록하기'))
+          .dy;
+      expect(snackBottom, lessThanOrEqualTo(buttonTop));
+    });
+
+    testWidgets('시간당 하락폭이 (시작가 − 최저가)보다 크면 막는다', (tester) async {
+      await openSell(tester);
+      await fillLabeled(tester, '판매가 / 시작가', '100000');
+      await fillLabeled(tester, '최저 가격', '80000');
+      await fillLabeled(tester, '시간당 가격 하락폭', '20001'); // 차이는 20000
+      await tester.tap(find.text('상품 등록하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('(시작가 − 최저가) 이하로'), findsOneWidget);
+
+      // 딱 차이만큼은 허용
+      await fillLabeled(tester, '시간당 가격 하락폭', '20000');
+      await tester.tap(find.text('상품 등록하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('(시작가 − 최저가) 이하로'), findsNothing);
+    });
+
     testWidgets('최저 가격이 시작가보다 크면 막는다', (tester) async {
       await openSell(tester);
       await fillLabeled(tester, '판매가 / 시작가', '50000');
@@ -839,6 +889,13 @@ void main() {
       expect(find.text('726,000원'), findsOneWidget);
       expect(find.text('14:00~15:00'), findsOneWidget);
       expect(find.text('15:00~16:00'), findsOneWidget);
+
+      // 체크 아이콘이 머리말(AppBar) 아래로 충분히 떨어져 있다.
+      final appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
+      final checkTop = tester
+          .getTopLeft(find.byKey(const ValueKey('sell-complete-check')))
+          .dy;
+      expect(checkTop - appBarBottom, greaterThanOrEqualTo(40));
 
       await tapText(tester, '홈으로');
       expect(find.text('판매 등록'), findsOneWidget); // 임시 홈

@@ -84,17 +84,33 @@ class _SellScreenState extends State<SellScreen> {
     super.dispose();
   }
 
+  /// 아래 고정 버튼을 가리지 않게, 버튼 위에 떠 있는(floating) 안내를 보여 준다.
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 80),
+        ),
+      );
   }
 
   // ───────────────────────── 사진 ─────────────────────────
 
   Future<void> _pickPhoto() async {
     final picker = SellScreen.testPhotoPicker ?? _pickWithImagePicker;
-    final photo = await picker(context);
+    final PickedPhoto? photo;
+    try {
+      photo = await picker(context);
+    } catch (e) {
+      // 카메라·갤러리 권한 거부, 파일 읽기 실패 등.
+      // 화면에는 쉬운 안내를 보여 주고, 실제 오류는 개발용 로그에 남긴다.
+      debugPrint('사진 선택 오류: $e');
+      if (mounted) _showMessage('사진을 불러오지 못했어요. 다시 시도해 주세요.');
+      return;
+    }
     if (photo == null || !mounted) return;
 
     if (!photo.hasAllowedExtension) {
@@ -253,9 +269,17 @@ class _SellScreenState extends State<SellScreen> {
     return null;
   }
 
+  /// 시간당 하락폭: 1원 이상, 그리고 (시작가 − 최저가) 이하
+  /// (한 시간 만에 최저가 아래로 떨어질 만큼 크면 타임세일 의미가 없으므로 막는다)
   String? _validateDropPerHour(String? v) {
-    final n = _int(v ?? '');
-    return (n == null || n < 1) ? '1원 이상' : null;
+    final drop = _int(v ?? '');
+    if (drop == null || drop < 1) return '1원 이상';
+    final start = _int(_startPrice.text);
+    final min = _int(_minPrice.text);
+    if (start != null && min != null && drop > start - min) {
+      return '(시작가 − 최저가) 이하로';
+    }
+    return null;
   }
 
   String? _validateDeadline(String? _) {

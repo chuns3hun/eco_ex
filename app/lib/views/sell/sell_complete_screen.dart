@@ -69,16 +69,27 @@ class SellCompleteScreen extends StatelessWidget {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                // 체크 아이콘이 머리말(AppBar)에 붙어 잘려 보이지 않게 위쪽 여백을 넉넉히 둔다.
+                padding: const EdgeInsets.fromLTRB(20, 48, 20, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      Icons.check_circle,
-                      color: AppColors.primary,
-                      size: 44,
+                    Center(
+                      key: const ValueKey('sell-complete-check'),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: const BoxDecoration(
+                          color: AppColors.primaryLight,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.check_circle,
+                          color: AppColors.primary,
+                          size: 44,
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     const Text(
                       '자재가 등록되었어요',
                       textAlign: TextAlign.center,
