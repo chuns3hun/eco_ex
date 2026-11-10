@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
+import '../../features/auth/auth_provider.dart';
 import '../../models/member_type.dart';
+import '../../models/signup_request.dart';
 import 'company_signup_form.dart';
 import 'individual_signup_form.dart';
 import 'signup_complete_screen.dart';
 import 'signup_widgets.dart';
 
-/// 회원가입 화면 (1단계: 레이아웃 + 더미 데이터)
+/// 회원가입 화면
 /// - 위쪽 탭으로 개인 회원 / 기업 회원 폼을 바꾼다.
 /// - 맨 아래 가입 버튼은 화면에 고정되어 있고, 폼만 스크롤된다.
+/// - 가입 버튼 → 폼 검사 → AuthProvider.signup → 성공하면 가입 완료 화면, 실패하면 SnackBar
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key, this.initialType = MemberType.individual});
 
@@ -23,10 +27,54 @@ class SignupScreen extends StatefulWidget {
 class _SignupScreenState extends State<SignupScreen> {
   late MemberType _type = widget.initialType;
 
+  // 폼 안의 buildRequest()를 부르기 위한 열쇠
+  final _individualFormKey = GlobalKey<IndividualSignupFormState>();
+  final _companyFormKey = GlobalKey<CompanySignupFormState>();
+
   bool get _isCompany => _type == MemberType.company;
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus(); // 키보드 내리기
+
+    // 1) 입력값 검사. 문제가 있으면 칸 아래에 빨간 글씨가 나오고 null이 돌아온다.
+    final SignupRequest? request = _isCompany
+        ? _companyFormKey.currentState?.buildRequest()
+        : _individualFormKey.currentState?.buildRequest();
+    if (request == null) {
+      _showMessage('입력한 내용을 확인해 주세요.');
+      return;
+    }
+
+    // 2) 서버에 가입 요청
+    final auth = context.read<AuthProvider>();
+    final success = await auth.signup(request);
+    if (!mounted) return;
+
+    // 3) 결과에 따라 이동 또는 메시지
+    if (success) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => SignupCompleteScreen(
+            memberType: request.memberType,
+            email: request.email,
+          ),
+        ),
+      );
+    } else {
+      _showMessage(auth.errorMessage ?? '회원가입에 실패했습니다.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final isLoading = context.watch<AuthProvider>().isLoading;
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -52,7 +100,9 @@ class _SignupScreenState extends State<SignupScreen> {
                     const SizedBox(height: 16),
                     _SignupTypeTabs(
                       selected: _type,
-                      onChanged: (type) => setState(() => _type = type),
+                      onChanged: isLoading
+                          ? null
+                          : (type) => setState(() => _type = type),
                     ),
                     const SizedBox(height: 24),
                     Text(
@@ -72,7 +122,12 @@ class _SignupScreenState extends State<SignupScreen> {
                     ),
                     const SizedBox(height: 20),
                     // 탭이 바뀌면 다른 폼을 보여 준다.
-                    _isCompany ? const CompanySignupForm() : const IndividualSignupForm(),
+                    _isCompany
+                        ? CompanySignupForm(key: _companyFormKey, enabled: !isLoading)
+                        : IndividualSignupForm(
+                            key: _individualFormKey,
+                            enabled: !isLoading,
+                          ),
                   ],
                 ),
               ),
@@ -83,18 +138,25 @@ class _SignupScreenState extends State<SignupScreen> {
                 width: double.infinity,
                 height: 52,
                 child: FilledButton(
-                  // 1단계: API 없이 가입 완료 화면만 보여 준다. (3단계에서 서버 연결)
-                  onPressed: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(
-                      builder: (_) => SignupCompleteScreen(memberType: _type),
-                    ),
-                  ),
+                  // 요청 중에는 버튼을 막아 두 번 가입되지 않게 한다.
+                  onPressed: isLoading ? null : _submit,
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.primary,
+                    disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.7),
+                    disabledForegroundColor: Colors.white,
                     textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: Text(_isCompany ? '기업 회원가입' : '회원가입'),
+                  child: isLoading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(_isCompany ? '기업 회원가입' : '회원가입'),
                 ),
               ),
             ),
@@ -110,7 +172,7 @@ class _SignupTypeTabs extends StatelessWidget {
   const _SignupTypeTabs({required this.selected, required this.onChanged});
 
   final MemberType selected;
-  final ValueChanged<MemberType> onChanged;
+  final ValueChanged<MemberType>? onChanged; // null이면 누를 수 없음
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +188,7 @@ class _SignupTypeTabs extends StatelessWidget {
           for (final type in MemberType.values)
             Expanded(
               child: GestureDetector(
-                onTap: () => onChanged(type),
+                onTap: onChanged == null ? null : () => onChanged!(type),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   padding: const EdgeInsets.symmetric(vertical: 10),

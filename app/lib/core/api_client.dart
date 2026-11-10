@@ -8,10 +8,14 @@ import 'api_config.dart';
 
 /// 서버 요청이 실패했을 때 화면에 보여 줄 한국어 메시지를 담는다.
 class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode});
+  const ApiException(this.message, {this.statusCode, this.fieldErrors = const {}});
 
   final String message;
   final int? statusCode; // 서버에 연결하지 못했으면 null
+
+  /// 필드별 서버 오류. 예) {"email": ["... 이미 존재합니다."]}
+  /// 화면에서 어떤 칸이 문제인지 알고 싶을 때 쓴다.
+  final Map<String, List<String>> fieldErrors;
 
   @override
   String toString() => message;
@@ -78,7 +82,20 @@ class ApiClient {
     throw ApiException(
       _errorMessage(body) ?? '요청에 실패했습니다. (오류 코드 ${response.statusCode})',
       statusCode: response.statusCode,
+      fieldErrors: _fieldErrors(body),
     );
+  }
+
+  /// {"email": ["..."], "business_number": ["..."]} → 필드별 메시지 목록
+  static Map<String, List<String>> _fieldErrors(dynamic body) {
+    if (body is! Map) return const {};
+    return {
+      for (final entry in body.entries)
+        if (entry.value is List)
+          entry.key.toString(): [
+            for (final message in entry.value as List) message.toString(),
+          ],
+    };
   }
 
   static dynamic _decode(http.Response response) {

@@ -67,6 +67,9 @@ InputDecoration _decoration(String hint, {Widget? suffixIcon}) {
     borderRadius: BorderRadius.circular(12),
     borderSide: const BorderSide(color: AppColors.border),
   );
+  final errorBorder = border.copyWith(
+    borderSide: BorderSide(color: Colors.red.shade400),
+  );
   return InputDecoration(
     hintText: hint,
     hintStyle: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
@@ -74,25 +77,38 @@ InputDecoration _decoration(String hint, {Widget? suffixIcon}) {
     fillColor: Colors.white,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     enabledBorder: border,
+    disabledBorder: border,
     focusedBorder: border.copyWith(
       borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
     ),
+    errorBorder: errorBorder,
+    focusedErrorBorder: errorBorder,
+    errorMaxLines: 2,
     suffixIcon: suffixIcon,
   );
 }
 
 /// 둥근 흰색 입력칸. isPassword면 눈 아이콘으로 글자를 보이거나 가린다.
+/// validator가 메시지를 돌려주면 칸 아래에 빨간 글씨로 보여 준다.
 class SignupTextField extends StatefulWidget {
   const SignupTextField({
     super.key,
     required this.hint,
+    this.controller,
+    this.validator,
+    this.onChanged,
     this.keyboardType,
     this.isPassword = false,
+    this.enabled = true,
   });
 
   final String hint;
+  final TextEditingController? controller;
+  final FormFieldValidator<String>? validator;
+  final ValueChanged<String>? onChanged;
   final TextInputType? keyboardType;
   final bool isPassword;
+  final bool enabled;
 
   @override
   State<SignupTextField> createState() => _SignupTextFieldState();
@@ -103,10 +119,15 @@ class _SignupTextFieldState extends State<SignupTextField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return TextFormField(
+      controller: widget.controller,
+      validator: widget.validator,
+      onChanged: widget.onChanged,
+      enabled: widget.enabled,
       keyboardType: widget.keyboardType,
       obscureText: widget.isPassword && _obscure,
       autocorrect: !widget.isPassword,
+      textInputAction: TextInputAction.next,
       style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
       decoration: _decoration(
         widget.hint,

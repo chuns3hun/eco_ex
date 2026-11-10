@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_colors.dart';
 import '../../models/member_type.dart';
+import '../login/login_screen.dart';
 
 /// 회원가입 완료 화면
-/// "로그인하기"를 누르면 맨 처음 화면(로그인)으로 돌아간다.
+/// "로그인하기"를 누르면 가입한 회원 종류와 이메일이 채워진 로그인 화면으로 간다.
 class SignupCompleteScreen extends StatelessWidget {
-  const SignupCompleteScreen({super.key, required this.memberType});
+  const SignupCompleteScreen({
+    super.key,
+    required this.memberType,
+    required this.email,
+  });
 
   final MemberType memberType;
+  final String email; // 로그인 화면에 미리 채울 이메일
 
   @override
   Widget build(BuildContext context) {
@@ -172,9 +178,16 @@ class SignupCompleteScreen extends StatelessWidget {
                 width: double.infinity,
                 height: 52,
                 child: FilledButton.icon(
-                  // 맨 처음 화면(로그인)까지 돌아간다.
-                  onPressed: () =>
-                      Navigator.of(context).popUntil((route) => route.isFirst),
+                  // 쌓여 있던 화면을 모두 지우고, 회원 종류·이메일이 채워진 로그인 화면을 연다.
+                  onPressed: () => Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (_) => LoginScreen(
+                        initialMemberType: memberType,
+                        initialEmail: email,
+                      ),
+                    ),
+                    (_) => false,
+                  ),
                   iconAlignment: IconAlignment.end,
                   icon: const Icon(Icons.arrow_forward, size: 18),
                   label: const Text('로그인하기'),

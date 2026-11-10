@@ -11,15 +11,23 @@ import '../temp_home_screen.dart';
 /// - 개인 회원 / 기업 회원 토글로 로그인할 회원 종류를 고른다.
 /// - 로그인 버튼 → AuthProvider.login → 성공하면 임시 홈, 실패하면 SnackBar
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.initialMemberType = MemberType.individual,
+    this.initialEmail,
+  });
+
+  /// 회원가입 직후에는 가입한 회원 종류 탭과 이메일을 미리 채워 둔다.
+  final MemberType initialMemberType;
+  final String? initialEmail;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  MemberType _memberType = MemberType.individual;
-  final _emailController = TextEditingController();
+  late MemberType _memberType = widget.initialMemberType;
+  late final _emailController = TextEditingController(text: widget.initialEmail);
   final _passwordController = TextEditingController();
 
   @override
