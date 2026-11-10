@@ -40,6 +40,7 @@
 - 상태 관리는 Provider를 쓴다. (팀 확정 전 임시)
 - 서버 통신은 http 패키지를 쓰고, 서버 주소는 lib/core/api_config.dart의 ApiConfig.baseUrl만 사용한다.
 - 에뮬레이터에서 서버 주소는 http://10.0.2.2:8000/api/v1
+- 에뮬레이터 실행(PowerShell): & "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone -gpu swiftshader_indirect
 - lib 폴더 구조
   - core/ : 서버 주소, 공통 설정, 공통 함수
   - models/ : 서버 데이터를 담는 클래스
@@ -52,21 +53,25 @@
   3. 버튼 동작, 로딩, 성공/실패 메시지 연결
 
 ## 현재 진행 상황
-- 완료: 개발 환경, 테이블 8개 생성, 회원가입·로그인 API (feature/auth 브랜치, main 병합 전)
+- 완료: 개발 환경, 테이블 8개 생성, 회원가입·로그인 API (main 병합 완료)
   - POST /api/v1/auth/company/signup/ : 기업 회원가입
   - POST /api/v1/auth/individual/signup/ : 개인 회원가입
   - POST /api/v1/auth/login/ : {member_type, email, password} → access, refresh 토큰
   - POST /api/v1/auth/token/refresh/ : 토큰 재발급
   - GET /api/v1/auth/me/ : 내 정보 (토큰 필요)
-- 완료: 자재 API (feature/material 브랜치, main 병합 전)
+- 완료: 자재 API (main 병합 완료)
   - GET /api/v1/materials/ : 자재 목록 (누구나). 수량 0, 마감된 타임세일 제외. ?category=, ?sale_type= 필터
   - GET /api/v1/materials/<id>/ : 자재 상세 (누구나). 모든 자재 + pickup_slots
   - POST /api/v1/materials/ : 자재 등록 (기업 회원만, multipart). 사진은 backend/media/materials/에 저장, TIMESALE이면 타임세일 정보도 저장
   - GET /api/v1/materials/<id>/pickup-slots/ : 수거 슬롯 조회 (누구나). 지난 시간 제외, 시간순, is_reserved
   - POST /api/v1/materials/<id>/pickup-slots/ : 수거 슬롯 등록 (그 자재의 판매자만). {"pickup_times": [...]}
   - 타임세일 현재 가격은 core/pricing.py에서 응답할 때 계산한다 (DB에 저장하지 않음)
+- 완료: 로그인·회원가입 화면 (앱, main 병합 완료)
+  - 로그인: 개인/기업 토글, 토큰은 flutter_secure_storage에 저장, 로그인 후 임시 홈(views/temp_home_screen.dart)
+  - 회원가입: 개인/기업 폼, 앱에서 입력 검사(비밀번호 영문+숫자 8자 이상, 사업자번호 숫자 10자리 형식만), 가입 완료 → 로그인 화면에 회원 종류·이메일 미리 채움
+  - 관심 품목은 자재 카테고리 5개 중 하나(models/material_category.dart), 관심 지역은 17개 시·도
 - 테스트 계정 (로컬 DB, 비밀번호 모두 test1234)
-  - 기업: company@example.com (테스트 자재 1·2번의 판매자), company2@example.com
-  - 개인: test@example.com
-- 다음: 로그인·회원가입 화면
+  - 기업: company@example.com (테스트 자재 1·2번의 판매자), company2@example.com, signup_company@example.com
+  - 개인: test@example.com, signup_person@example.com
+- 다음: 판매 등록 화면, 그다음 자재 목록(앱 홈) 화면
 - 아직 안 한 것: 사업자등록번호 국세청 진위 확인, 서버 배포(AWS 또는 구글 클라우드 미정), Vision API 연동

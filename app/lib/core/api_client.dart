@@ -8,7 +8,11 @@ import 'api_config.dart';
 
 /// 서버 요청이 실패했을 때 화면에 보여 줄 한국어 메시지를 담는다.
 class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode, this.fieldErrors = const {}});
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.fieldErrors = const {},
+  });
 
   final String message;
   final int? statusCode; // 서버에 연결하지 못했으면 null
@@ -33,39 +37,85 @@ class ApiClient {
   // 에뮬레이터를 같이 켠 PC에서는 6초 넘게 걸리기도 해서 넉넉히 둔다.
   static const _timeout = Duration(seconds: 15);
 
-  static Future<Map<String, dynamic>> get(String path, {String? token}) {
-    return _send(
-      () => client.get(_uri(path), headers: _headers(token)),
-    );
+  // 사진 업로드는 파일 크기만큼 더 걸리므로 넉넉히 둔다.
+  static const _uploadTimeout = Duration(seconds: 30);
+
+  static Future<Map<String, dynamic>> get(String path, {String? token}) async {
+    return await _send(() => client.get(_uri(path), headers: _headers(token)))
+        as Map<String, dynamic>;
   }
 
   static Future<Map<String, dynamic>> post(
     String path,
     Map<String, dynamic> body, {
     String? token,
-  }) {
-    return _send(
+  }) async {
+    return await _send(
       () => client.post(
         _uri(path),
         headers: _headers(token),
         body: jsonEncode(body),
       ),
-    );
+    ) as Map<String, dynamic>;
+  }
+
+  /// 응답이 JSON 목록([...])인 POST. 예) 수거 슬롯 등록
+  static Future<List<dynamic>> postForList(
+    String path,
+    Map<String, dynamic> body, {
+    String? token,
+  }) async {
+    return await _send(
+      () => client.post(
+        _uri(path),
+        headers: _headers(token),
+        body: jsonEncode(body),
+      ),
+    ) as List<dynamic>;
+  }
+
+  /// 파일을 함께 보내는 POST (multipart/form-data). 예) 자재 등록 + 사진
+  /// - fields: 글자 필드
+  /// - fileField, fileName, fileBytes: 파일 하나
+  static Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required Map<String, String> fields,
+    required String fileField,
+    required String fileName,
+    required List<int> fileBytes,
+    String? token,
+  }) async {
+    return await _send(() async {
+      final request = http.MultipartRequest('POST', _uri(path))
+        ..fields.addAll(fields)
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            fileField,
+            fileBytes,
+            filename: fileName,
+          ),
+        );
+      if (token != null) request.headers['Authorization'] = 'Bearer $token';
+      // send()는 응답을 조금씩 받는 StreamedResponse를 주므로, 한 번에 모아 Response로 바꾼다.
+      return http.Response.fromStream(await client.send(request));
+    }, timeout: _uploadTimeout) as Map<String, dynamic>;
   }
 
   static Uri _uri(String path) => Uri.parse('${ApiConfig.baseUrl}$path');
 
   static Map<String, String> _headers(String? token) => {
-        'Content-Type': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
-      };
+    'Content-Type': 'application/json',
+    if (token != null) 'Authorization': 'Bearer $token',
+  };
 
-  static Future<Map<String, dynamic>> _send(
-    Future<http.Response> Function() request,
-  ) async {
+  /// 요청을 보내고, 성공하면 JSON(Map 또는 List)을 돌려준다.
+  static Future<dynamic> _send(
+    Future<http.Response> Function() request, {
+    Duration timeout = _timeout,
+  }) async {
     final http.Response response;
     try {
-      response = await request().timeout(_timeout);
+      response = await request().timeout(timeout);
     } on TimeoutException {
       debugPrint('ApiClient: 시간 초과');
       throw const ApiException('서버 응답이 없습니다. 잠시 후 다시 시도해 주세요.');
@@ -77,7 +127,7 @@ class ApiClient {
 
     final dynamic body = _decode(response);
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      return body as Map<String, dynamic>;
+      return body;
     }
     throw ApiException(
       _errorMessage(body) ?? '요청에 실패했습니다. (오류 코드 ${response.statusCode})',

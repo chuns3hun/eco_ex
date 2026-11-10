@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'core/app_colors.dart';
@@ -32,6 +33,14 @@ class EcoExApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: AppColors.background,
       ),
+      // 달력·시계 선택창, 기본 버튼 글자(확인/취소 등)를 한국어로 보여 준다.
+      locale: const Locale('ko'),
+      supportedLocales: const [Locale('ko')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: const LoginScreen(),
     );
   }

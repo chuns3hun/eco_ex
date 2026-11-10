@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:app/core/api_client.dart';
 import 'package:app/features/auth/auth_provider.dart';
 import 'package:app/main.dart';
+import 'package:app/models/picked_photo.dart';
+import 'package:app/views/sell/sell_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,17 +14,21 @@ import 'package:provider/provider.dart';
 
 /// 실제 앱과 같이 AuthProvider로 감싼 앱
 Widget buildApp() => ChangeNotifierProvider(
-      create: (_) => AuthProvider(),
-      child: const EcoExApp(),
-    );
+  create: (_) => AuthProvider(),
+  child: const EcoExApp(),
+);
 
 http.Response jsonResponse(Object body, int status) => http.Response.bytes(
-      utf8.encode(jsonEncode(body)),
-      status,
-      headers: {'content-type': 'application/json'},
-    );
+  utf8.encode(jsonEncode(body)),
+  status,
+  headers: {'content-type': 'application/json'},
+);
 
-Future<void> enterLogin(WidgetTester tester, String email, String password) async {
+Future<void> enterLogin(
+  WidgetTester tester,
+  String email,
+  String password,
+) async {
   await tester.enterText(find.byType(TextField).at(0), email);
   await tester.enterText(find.byType(TextField).at(1), password);
   await tester.tap(find.text('로그인'));
@@ -59,24 +65,37 @@ void main() {
     await tester.pumpWidget(buildApp());
 
     final buttonBottom = tester
-        .getBottomLeft(find.ancestor(
-          of: find.text('회원가입'),
-          matching: find.byType(SizedBox),
-        ).first)
+        .getBottomLeft(
+          find
+              .ancestor(of: find.text('회원가입'), matching: find.byType(SizedBox))
+              .first,
+        )
         .dy;
     expect(buttonBottom, lessThanOrEqualTo(915 - 48 - 40));
   });
 
   group('키보드가 올라와도 화면이 넘치지 않는다', () {
     // 여러 폰 크기(논리 픽셀)와 키보드 높이를 섞어서 확인한다.
-    const screens = [Size(360, 640), Size(393, 852), Size(412, 915), Size(430, 932)];
+    const screens = [
+      Size(360, 640),
+      Size(393, 852),
+      Size(412, 915),
+      Size(430, 932),
+    ];
     const keyboards = [0.0, 260.0, 301.0, 333.5, 380.0];
     const dpr = 2.625;
 
-    Future<void> setScreen(WidgetTester tester, Size size, double keyboard) async {
+    Future<void> setScreen(
+      WidgetTester tester,
+      Size size,
+      double keyboard,
+    ) async {
       tester.view.devicePixelRatio = dpr;
       tester.view.physicalSize = size * dpr;
-      tester.view.padding = const FakeViewPadding(top: 24 * dpr, bottom: 48 * dpr);
+      tester.view.padding = const FakeViewPadding(
+        top: 24 * dpr,
+        bottom: 48 * dpr,
+      );
       tester.view.viewInsets = FakeViewPadding(bottom: keyboard * dpr);
       await tester.pumpAndSettle();
     }
@@ -87,7 +106,11 @@ void main() {
       for (final size in screens) {
         for (final keyboard in keyboards) {
           await setScreen(tester, size, keyboard);
-          expect(tester.takeException(), isNull, reason: '$size, 키보드 $keyboard');
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '$size, 키보드 $keyboard',
+          );
         }
       }
     });
@@ -103,7 +126,11 @@ void main() {
         for (final size in screens) {
           for (final keyboard in keyboards) {
             await setScreen(tester, size, keyboard);
-            expect(tester.takeException(), isNull, reason: '$tab $size, 키보드 $keyboard');
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: '$tab $size, 키보드 $keyboard',
+            );
           }
         }
       }
@@ -161,6 +188,7 @@ void main() {
     // 임시 홈으로 이동
     expect(find.text('테스트전시님, 로그인되었습니다'), findsOneWidget);
     expect(find.text('회원 종류: 기업 회원'), findsOneWidget);
+    expect(find.text('판매 등록'), findsOneWidget); // 기업 회원에게만 보이는 버튼
 
     // 토큰이 저장되었는지
     const storage = FlutterSecureStorage();
@@ -181,10 +209,10 @@ void main() {
   });
 
   testWidgets('비밀번호가 틀리면 서버 메시지를 보여 주고 화면에 남는다', (tester) async {
-    ApiClient.client = MockClient((request) async => jsonResponse(
-          {'detail': '이메일 또는 비밀번호가 올바르지 않습니다.'},
-          401,
-        ));
+    ApiClient.client = MockClient(
+      (request) async =>
+          jsonResponse({'detail': '이메일 또는 비밀번호가 올바르지 않습니다.'}, 401),
+    );
 
     await tester.pumpWidget(buildApp());
     await enterLogin(tester, 'test@example.com', 'wrong');
@@ -223,9 +251,11 @@ void main() {
 
       // 선택된 칩에만 체크 아이콘이 붙는다.
       Finder checkIn(String label) => find.descendant(
-            of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
-            matching: find.byIcon(Icons.check),
-          );
+        of: find
+            .ancestor(of: find.text(label), matching: find.byType(Row))
+            .first,
+        matching: find.byIcon(Icons.check),
+      );
 
       expect(find.byIcon(Icons.check), findsNothing); // 처음에는 아무것도 선택 안 됨
 
@@ -252,7 +282,10 @@ void main() {
 
       expect(find.text('전시의 끝을, 새로운 시작으로'), findsOneWidget);
       for (final label in [
-        '사업자등록번호', '상호명 / 법인명', '대표자 / 담당자명', '전시·인테리어 분야',
+        '사업자등록번호',
+        '상호명 / 법인명',
+        '대표자 / 담당자명',
+        '전시·인테리어 분야',
       ]) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
@@ -273,7 +306,6 @@ void main() {
 
       expect(find.text('전시의 끝을, 새로운 시작으로'), findsOneWidget);
     });
-
   });
 
   group('회원가입 (3단계: 검사·서버 연결)', () {
@@ -302,6 +334,31 @@ void main() {
     Future<void> submit(WidgetTester tester, String buttonText) async {
       await tester.tap(find.widgetWithText(FilledButton, buttonText));
       await tester.pumpAndSettle();
+    }
+
+    for (final company in [false, true]) {
+      final button = company ? '기업 회원가입' : '회원가입';
+      testWidgets('안내 메시지가 떠 있어도 아래 "$button" 버튼을 가리지 않는다', (tester) async {
+        await openSignup(tester, company: company);
+        await submit(tester, button);
+        expect(find.text('입력한 내용을 확인해 주세요.'), findsOneWidget);
+
+        // 실제로 보이는 안내 상자(Material)의 아래 끝이 버튼 위쪽보다 위에 있어야 한다.
+        final snackBottom = tester
+            .getBottomLeft(
+              find
+                  .descendant(
+                    of: find.byType(SnackBar),
+                    matching: find.byType(Material),
+                  )
+                  .first,
+            )
+            .dy;
+        final buttonTop = tester
+            .getTopLeft(find.widgetWithText(FilledButton, button))
+            .dy;
+        expect(snackBottom, lessThanOrEqualTo(buttonTop));
+      });
     }
 
     testWidgets('빈 칸·잘못된 형식이면 서버에 보내지 않고 칸마다 안내한다', (tester) async {
@@ -344,7 +401,10 @@ void main() {
       ApiClient.client = MockClient((request) async {
         path = request.url.path;
         sent = jsonDecode(request.body) as Map<String, dynamic>;
-        return jsonResponse({'individual_id': 9, ...sent!}..remove('password'), 201);
+        return jsonResponse(
+          {'individual_id': 9, ...sent!}..remove('password'),
+          201,
+        );
       });
 
       await openSignup(tester);
@@ -406,9 +466,11 @@ void main() {
 
     testWidgets('이미 가입된 이메일이면 쉬운 한국어로 알려 주고 화면에 남는다', (tester) async {
       // 실제 서버가 돌려주는 모양 그대로
-      ApiClient.client = MockClient((_) async => jsonResponse({
-            'email': ['이 email(을)를 가진 individual member이(가) 이미 존재합니다.'],
-          }, 400));
+      ApiClient.client = MockClient(
+        (_) async => jsonResponse({
+          'email': ['이 email(을)를 가진 individual member이(가) 이미 존재합니다.'],
+        }, 400),
+      );
 
       await openSignup(tester);
       await fill(tester, '이름을 입력해 주세요', '테스트');
@@ -422,10 +484,12 @@ void main() {
 
     testWidgets('기업: 서버 문구와 상관없이 칸 이름으로 중복을 판단한다', (tester) async {
       // 서버 문구를 일부러 다르게 넣어도 칸 이름(business_number, email)만 보고 판단해야 한다.
-      ApiClient.client = MockClient((_) async => jsonResponse({
-            'business_number': ['duplicate'],
-            'email': ['duplicate'],
-          }, 400));
+      ApiClient.client = MockClient(
+        (_) async => jsonResponse({
+          'business_number': ['duplicate'],
+          'email': ['duplicate'],
+        }, 400),
+      );
 
       await openSignup(tester, company: true);
       await fill(tester, '000-00-00000', '1234567890');
@@ -439,6 +503,519 @@ void main() {
     });
   });
 
+  group('판매 등록 화면', () {
+    /// 가짜 서버로 로그인해서 임시 홈까지 간다.
+    /// onOther: 로그인이 아닌 요청(자재 등록, 수거 슬롯 등록)에 대한 가짜 응답
+    Future<void> loginAs(
+      WidgetTester tester,
+      String memberType, {
+      Future<http.Response> Function(http.Request request)? onOther,
+    }) async {
+      tester.view.devicePixelRatio = 2.625;
+      tester.view.physicalSize = const Size(412 * 2.625, 915 * 2.625);
+      addTearDown(tester.view.reset);
+
+      ApiClient.client = MockClient((request) async {
+        if (request.url.path.endsWith('/auth/login/')) {
+          return jsonResponse({
+            'access': 'A',
+            'refresh': 'R',
+            'member_type': memberType,
+            'member_id': 1,
+            'name': '테스트',
+          }, 200);
+        }
+        if (onOther != null) return onOther(request);
+        return http.Response('not found', 404);
+      });
+
+      await tester.pumpWidget(buildApp());
+      if (memberType == 'company') {
+        await tester.tap(find.text('기업 회원'));
+        await tester.pumpAndSettle();
+      }
+      await enterLogin(tester, 'a@example.com', 'test1234');
+    }
+
+    testWidgets('개인 회원 임시 홈에는 판매 등록 버튼이 없다', (tester) async {
+      await loginAs(tester, 'individual');
+      expect(find.text('회원 종류: 개인 회원'), findsOneWidget);
+      expect(find.text('판매 등록'), findsNothing);
+    });
+
+    testWidgets('기업 회원은 판매 등록 화면으로 들어가고, 탭에 따라 칸이 바뀐다', (tester) async {
+      await loginAs(tester, 'company');
+      await tester.tap(find.text('판매 등록'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('판매 상품 등록'), findsOneWidget);
+      expect(find.text('Vision AI 이미지 업로드'), findsOneWidget);
+      expect(find.text('AI 분석 준비 중'), findsOneWidget);
+
+      // 전시 소품(타임세일): "판매가 / 시작가" 칸, 타임세일 칸 열림
+      expect(find.text('판매가 / 시작가'), findsOneWidget);
+      expect(find.text('판매가 (고정가)'), findsNothing);
+      TextFormField field(String label) => tester.widget<TextFormField>(
+        find
+            .descendant(
+              of: find
+                  .ancestor(of: find.text(label), matching: find.byType(Column))
+                  .first,
+              matching: find.byType(TextFormField),
+            )
+            .first,
+      );
+      expect(field('최저 가격').enabled, isTrue);
+
+      // 위쪽 "판매가 / 시작가"를 바꾸면 타임세일 카드의 "시작 가격"도 같은 값이 된다.
+      await tester.enterText(
+        find.descendant(
+          of: find
+              .ancestor(
+                of: find.text('판매가 / 시작가'),
+                matching: find.byType(Column),
+              )
+              .first,
+          matching: find.byType(TextFormField),
+        ),
+        '123000',
+      );
+      await tester.pump();
+      expect(field('시작 가격').controller!.text, '123000');
+
+      // 전시 자재(정가): 판매가(고정가) 칸, 타임세일 칸 막힘
+      await tester.tap(find.text('전시 자재'));
+      await tester.pumpAndSettle();
+      expect(find.text('판매가 (고정가)'), findsOneWidget);
+      expect(find.text('판매가 / 시작가'), findsNothing);
+      expect(field('시작 가격').enabled, isFalse);
+      expect(find.text('설정 불가'), findsOneWidget);
+      expect(find.text('최저 가격'), findsNothing); // Figma처럼 두 칸만
+      expect(find.text('전시 자재는 고정가 상품으로 타임세일을 사용할 수 없어요.'), findsOneWidget);
+    });
+
+    testWidgets('수거 시간 슬롯은 여러 개 고르고 다시 누르면 해제된다', (tester) async {
+      await loginAs(tester, 'company');
+      await tester.tap(find.text('판매 등록'));
+      await tester.pumpAndSettle();
+
+      Color chipBorder(String label) {
+        final box = tester.widget<AnimatedContainer>(
+          find
+              .ancestor(
+                of: find.text(label),
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        );
+        return ((box.decoration as BoxDecoration).border as Border).top.color;
+      }
+
+      const primary = Color(0xFF16B57A);
+      await tester.ensureVisible(find.text('09:00~10:00'));
+      expect(chipBorder('14:00~15:00'), isNot(primary)); // 처음에는 아무것도 선택 안 됨
+      expect(chipBorder('09:00~10:00'), isNot(primary));
+
+      await tester.tap(find.text('09:00~10:00'));
+      await tester.tap(find.text('14:00~15:00'));
+      await tester.pumpAndSettle();
+      expect(chipBorder('09:00~10:00'), primary);
+      expect(chipBorder('14:00~15:00'), primary); // 여러 개 선택 유지
+
+      await tester.tap(find.text('14:00~15:00'));
+      await tester.pumpAndSettle();
+      expect(chipBorder('14:00~15:00'), isNot(primary));
+    });
+
+    testWidgets('키보드가 올라와도 판매 등록 화면이 넘치지 않는다', (tester) async {
+      await loginAs(tester, 'company');
+      await tester.tap(find.text('판매 등록'));
+      await tester.pumpAndSettle();
+      for (final tab in ['전시 소품', '전시 자재']) {
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(tab));
+        for (final size in const [Size(360, 640), Size(412, 915)]) {
+          for (final keyboard in const [0.0, 301.0, 380.0]) {
+            tester.view.physicalSize = size * 2.625;
+            tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 2.625);
+            await tester.pumpAndSettle();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: '$tab $size $keyboard',
+            );
+          }
+        }
+      }
+    });
+
+    // ───────── 3단계: 입력 검사·등록 ─────────
+
+    // 1×1 PNG (진짜 이미지 데이터)
+    final pngBytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    );
+
+    setUp(() {
+      SellScreen.testPhotoPicker = (_) async =>
+          PickedPhoto(fileName: 'truss.png', bytes: pngBytes);
+    });
+    tearDown(() => SellScreen.testPhotoPicker = null);
+
+    Future<void> openSell(
+      WidgetTester tester, {
+      Future<http.Response> Function(http.Request request)? onOther,
+    }) async {
+      await loginAs(tester, 'company', onOther: onOther);
+      await tester.tap(find.text('판매 등록'));
+      await tester.pumpAndSettle();
+    }
+
+    /// 칸 제목(label)으로 입력칸을 찾아 글자를 넣는다.
+    Future<void> fillLabeled(
+      WidgetTester tester,
+      String label,
+      String text,
+    ) async {
+      final field = find
+          .descendant(
+            of: find
+                .ancestor(of: find.text(label), matching: find.byType(Column))
+                .first,
+            matching: find.byType(TextFormField),
+          )
+          .first;
+      await tester.ensureVisible(field);
+      await tester.enterText(field, text);
+      await tester.pump();
+    }
+
+    /// 달력(과 시계)에서 기본값 그대로 "확인"을 누른다. (기본값: 내일, 18:00)
+    Future<void> pickDefaultDate(
+      WidgetTester tester,
+      String hint, {
+      bool withTime = false,
+    }) async {
+      final field = find.widgetWithText(TextFormField, hint);
+      await tester.ensureVisible(field);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('확인'));
+      await tester.pumpAndSettle();
+      if (withTime) {
+        await tester.tap(find.text('확인'));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    Future<void> tapText(WidgetTester tester, String text) async {
+      await tester.ensureVisible(find.text(text).first);
+      await tester.tap(find.text(text).first);
+      await tester.pumpAndSettle();
+    }
+
+    /// 사진·상품명·수량·중량·카테고리·수거 장소·날짜·슬롯 2개를 채운다.
+    Future<void> fillCommon(
+      WidgetTester tester, {
+      required String category,
+    }) async {
+      await tapText(tester, '0 / 1'); // 사진 추가 → 가짜 사진
+      await fillLabeled(tester, '상품명', '알루미늄 트러스');
+      await fillLabeled(tester, '수량', '12');
+      await fillLabeled(tester, '중량(kg)', '84.5');
+      await tapText(tester, '#$category');
+      await fillLabeled(tester, '수거 장소', 'KINTEX 제2전시장 4홀');
+      await pickDefaultDate(tester, '수거 날짜를 골라 주세요');
+      await tapText(tester, '14:00~15:00');
+      await tapText(tester, '15:00~16:00');
+    }
+
+    Map<String, dynamic> materialJson(String saleType) => {
+      'material_id': 7,
+      'name': '알루미늄 트러스',
+      'category': '금속',
+      'condition_grade': null,
+      'sale_type': saleType,
+      'quantity': 12,
+      'weight_kg': '84.50',
+      'origin_price': null,
+      'price': saleType == 'FIXED' ? 726000 : null,
+      'current_price': saleType == 'FIXED' ? 726000 : 160000,
+      'photo_url': 'http://10.0.2.2:8000/media/materials/a.png',
+      'pickup_location': 'KINTEX 제2전시장 4홀',
+      'seller': {'company_id': 1, 'company_name': '테스트'},
+      'timesale': saleType == 'FIXED'
+          ? null
+          : {
+              'start_price': 160000,
+              'min_price': 88000,
+              'drop_per_hour': 10000,
+              'start_at': '2026-11-10T10:00:00+09:00',
+              'deadline': '2026-11-11T18:00:00+09:00',
+              'is_ended': false,
+            },
+    };
+
+    /// 보낸 pickup_times를 그대로 슬롯으로 돌려주는 가짜 응답
+    http.Response slotsResponse(http.Request request) {
+      final times = (jsonDecode(request.body)['pickup_times'] as List)
+          .cast<String>();
+      return jsonResponse([
+        for (var i = 0; i < times.length; i++)
+          {'pickup_id': i + 1, 'pickup_time': times[i], 'is_reserved': false},
+      ], 201);
+    }
+
+    testWidgets('빈 칸으로 등록하면 서버에 보내지 않고 칸마다 안내한다', (tester) async {
+      var called = false;
+      await openSell(
+        tester,
+        onOther: (_) async {
+          called = true;
+          return jsonResponse({}, 201);
+        },
+      );
+
+      await tester.tap(find.text('상품 등록하기'));
+      await tester.pumpAndSettle();
+
+      expect(called, isFalse);
+      expect(find.text('입력한 내용을 확인해 주세요.'), findsOneWidget);
+      for (final message in [
+        '사진을 1장 올려 주세요.',
+        '카테고리를 골라 주세요.',
+        '마감 일시를 골라 주세요.',
+        '수거 장소를 입력해 주세요.',
+        '수거 날짜를 골라 주세요.',
+        '수거 시간을 1개 이상 골라 주세요.',
+      ]) {
+        expect(find.text(message), findsOneWidget, reason: message);
+      }
+    });
+
+    testWidgets('사진을 불러오다 오류가 나면 안내하고 화면은 그대로다', (tester) async {
+      SellScreen.testPhotoPicker = (_) async =>
+          throw Exception('camera_access_denied');
+      await openSell(tester);
+      await tapText(tester, '0 / 1');
+
+      expect(find.text('사진을 불러오지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      expect(find.text('0 / 1'), findsOneWidget); // 사진은 그대로 없음
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('안내 메시지가 떠 있어도 아래 등록 버튼을 가리지 않는다', (tester) async {
+      await openSell(tester);
+      await tester.tap(find.text('상품 등록하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('입력한 내용을 확인해 주세요.'), findsOneWidget);
+
+      // SnackBar 위젯은 바깥 여백까지 포함하므로, 실제로 보이는 상자(Material)의 아래 끝을 잰다.
+      final snackBottom = tester
+          .getBottomLeft(
+            find
+                .descendant(
+                  of: find.byType(SnackBar),
+                  matching: find.byType(Material),
+                )
+                .first,
+          )
+          .dy;
+      final buttonTop = tester
+          .getTopLeft(find.widgetWithText(FilledButton, '상품 등록하기'))
+          .dy;
+      expect(snackBottom, lessThanOrEqualTo(buttonTop));
+    });
+
+    testWidgets('시간당 하락폭이 (시작가 − 최저가)보다 크면 막는다', (tester) async {
+      await openSell(tester);
+      await fillLabeled(tester, '판매가 / 시작가', '100000');
+      await fillLabeled(tester, '최저 가격', '80000');
+      await fillLabeled(tester, '시간당 가격 하락폭', '20001'); // 차이는 20000
+      await tester.tap(find.text('상품 등록하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('(시작가 − 최저가) 이하로'), findsOneWidget);
+
+      // 딱 차이만큼은 허용
+      await fillLabeled(tester, '시간당 가격 하락폭', '20000');
+      await tester.tap(find.text('상품 등록하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('(시작가 − 최저가) 이하로'), findsNothing);
+    });
+
+    testWidgets('최저 가격이 시작가보다 크면 막는다', (tester) async {
+      await openSell(tester);
+      await fillLabeled(tester, '판매가 / 시작가', '50000');
+      await fillLabeled(tester, '최저 가격', '90000');
+      await tester.tap(find.text('상품 등록하기'));
+      await tester.pumpAndSettle();
+      expect(find.text('시작가 이하로'), findsOneWidget);
+    });
+
+    testWidgets('정가 자재 등록: 사진+필드를 multipart로 보내고, 슬롯 등록 후 완료 화면', (
+      tester,
+    ) async {
+      String? materialBody;
+      String? contentType;
+      List<String>? sentTimes;
+
+      await openSell(
+        tester,
+        onOther: (request) async {
+          if (request.url.path.endsWith('/materials/')) {
+            materialBody = utf8.decode(request.bodyBytes, allowMalformed: true);
+            contentType = request.headers['content-type'];
+            return jsonResponse(materialJson('FIXED'), 201);
+          }
+          if (request.url.path.endsWith('/materials/7/pickup-slots/')) {
+            sentTimes = (jsonDecode(request.body)['pickup_times'] as List)
+                .cast<String>();
+            return slotsResponse(request);
+          }
+          return http.Response('not found', 404);
+        },
+      );
+
+      await tapText(tester, '전시 자재');
+      await fillCommon(tester, category: '금속');
+      await fillLabeled(tester, '판매가 (고정가)', '726000');
+      await tapText(tester, '상품 등록하기');
+
+      // ① 자재 등록: multipart + 사진 + 정가 필드 (타임세일 필드 없음)
+      expect(contentType, startsWith('multipart/form-data'));
+      // 한글 값은 http 패키지가 "content-type: text/plain; charset=utf-8" 줄을 붙여 보낸다.
+      expect(
+        materialBody,
+        matches(
+          RegExp(r'name="category"\r\n[^\r]*charset=utf-8[\s\S]*?\r\n\r\n금속'),
+        ),
+      );
+      for (final part in [
+        'name="sale_type"\r\n\r\nFIXED',
+        'name="quantity"\r\n\r\n12',
+        'name="weight_kg"\r\n\r\n84.5',
+        'name="price"\r\n\r\n726000',
+        'name="photo"; filename="truss.png"',
+      ]) {
+        expect(materialBody, contains(part), reason: part);
+      }
+      expect(materialBody, isNot(contains('name="start_price"')));
+      expect(materialBody, isNot(contains('name="origin_price"'))); // 원가 비움
+
+      // ② 수거 슬롯: 한국 시각(+09:00) 14시, 15시
+      expect(sentTimes, hasLength(2));
+      expect(sentTimes![0], endsWith('T14:00:00+09:00'));
+      expect(sentTimes![1], endsWith('T15:00:00+09:00'));
+
+      // 완료 화면
+      expect(find.text('자재가 등록되었어요'), findsOneWidget);
+      expect(find.text('등급 분석 전'), findsOneWidget);
+      expect(find.text('726,000원'), findsOneWidget);
+      expect(find.text('14:00~15:00'), findsOneWidget);
+      expect(find.text('15:00~16:00'), findsOneWidget);
+
+      // 체크 아이콘이 머리말(AppBar) 아래로 충분히 떨어져 있다.
+      final appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
+      final checkTop = tester
+          .getTopLeft(find.byKey(const ValueKey('sell-complete-check')))
+          .dy;
+      expect(checkTop - appBarBottom, greaterThanOrEqualTo(40));
+
+      await tapText(tester, '홈으로');
+      expect(find.text('판매 등록'), findsOneWidget); // 임시 홈
+    });
+
+    testWidgets('타임세일 소품 등록: 시작가·최저가·하락폭과 +09:00 시각을 보낸다', (tester) async {
+      String? materialBody;
+      await openSell(
+        tester,
+        onOther: (request) async {
+          if (request.url.path.endsWith('/materials/')) {
+            materialBody = utf8.decode(request.bodyBytes, allowMalformed: true);
+            return jsonResponse(materialJson('TIMESALE'), 201);
+          }
+          return slotsResponse(request);
+        },
+      );
+
+      await fillCommon(tester, category: '가구');
+      await fillLabeled(tester, '판매가 / 시작가', '160000');
+      await fillLabeled(tester, '최저 가격', '88000');
+      await fillLabeled(tester, '시간당 가격 하락폭', '10000');
+      await pickDefaultDate(tester, '마감 일시를 골라 주세요', withTime: true);
+      await tapText(tester, '상품 등록하기');
+
+      for (final part in [
+        'name="sale_type"\r\n\r\nTIMESALE',
+        'name="start_price"\r\n\r\n160000',
+        'name="min_price"\r\n\r\n88000',
+        'name="drop_per_hour"\r\n\r\n10000',
+      ]) {
+        expect(materialBody, contains(part), reason: part);
+      }
+      expect(
+        materialBody,
+        matches(
+          RegExp(
+            r'name="start_at"\r\n\r\n\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+09:00',
+          ),
+        ),
+      );
+      expect(
+        materialBody,
+        matches(
+          RegExp(r'name="deadline"\r\n\r\n\d{4}-\d\d-\d\dT18:00:00\+09:00'),
+        ),
+      );
+      expect(materialBody, isNot(contains('name="price"')));
+
+      expect(find.text('시작가'), findsOneWidget);
+      expect(find.text('최저판매가'), findsOneWidget);
+      expect(find.text('160,000원'), findsOneWidget);
+      expect(find.text('88,000원'), findsOneWidget);
+    });
+
+    testWidgets('수거 슬롯만 실패하면 자재는 다시 만들지 않고 슬롯만 다시 등록한다', (tester) async {
+      var materialPosts = 0;
+      var slotPosts = 0;
+      await openSell(
+        tester,
+        onOther: (request) async {
+          if (request.url.path.endsWith('/materials/')) {
+            materialPosts++;
+            return jsonResponse(materialJson('FIXED'), 201);
+          }
+          slotPosts++;
+          if (slotPosts == 1) {
+            return jsonResponse({
+              'pickup_times': ['이미 등록된 수거 시간입니다: 2026-11-11 14:00'],
+            }, 400);
+          }
+          return slotsResponse(request);
+        },
+      );
+
+      await tapText(tester, '전시 자재');
+      await fillCommon(tester, category: '금속');
+      await fillLabeled(tester, '판매가 (고정가)', '726000');
+      await tapText(tester, '상품 등록하기');
+
+      // 첫 시도: 자재는 등록, 슬롯 실패 → 위쪽 안내 상자(실패 이유 포함) + 버튼이 "수거 시간 다시 등록"으로
+      expect(materialPosts, 1);
+      expect(find.text('자재는 등록됐지만 수거 시간 등록에 실패했어요.'), findsOneWidget);
+      expect(find.text('이미 등록된 수거 시간입니다: 2026-11-11 14:00'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing); // 아래 버튼을 가리지 않는다
+      expect(find.text('수거 시간 다시 등록'), findsOneWidget);
+
+      // 다시 등록: 자재 POST는 늘지 않고 슬롯만 다시 보낸다.
+      await tapText(tester, '수거 시간 다시 등록');
+      expect(materialPosts, 1);
+      expect(slotPosts, 2);
+      expect(find.text('자재가 등록되었어요'), findsOneWidget);
+    });
+  });
+
   testWidgets('서버에 연결하지 못하면 안내 메시지를 보여 준다', (tester) async {
     ApiClient.client = MockClient((request) async {
       throw http.ClientException('Connection refused');
@@ -447,7 +1024,6 @@ void main() {
     await tester.pumpWidget(buildApp());
     await enterLogin(tester, 'test@example.com', 'test1234');
 
-    expect(find.text('서버에 연결할 수 없습니다. 서버가 켜져 있는지 확인해 주세요.'),
-        findsOneWidget);
+    expect(find.text('서버에 연결할 수 없습니다. 서버가 켜져 있는지 확인해 주세요.'), findsOneWidget);
   });
 }
