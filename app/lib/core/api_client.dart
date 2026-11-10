@@ -59,6 +59,17 @@ class ApiClient {
     ) as Map<String, dynamic>;
   }
 
+  /// 응답이 JSON 목록([...])인 GET. 예) 자재 목록
+  static Future<List<dynamic>> getForList(String path, {String? token}) async {
+    final body = await _send(
+      () => client.get(_uri(path), headers: _headers(token)),
+    );
+    if (body is! List) {
+      throw const ApiException('서버 응답 형식이 올바르지 않습니다.');
+    }
+    return body;
+  }
+
   /// 응답이 JSON 목록([...])인 POST. 예) 수거 슬롯 등록
   static Future<List<dynamic>> postForList(
     String path,

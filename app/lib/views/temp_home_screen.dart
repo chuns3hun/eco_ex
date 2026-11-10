@@ -3,15 +3,13 @@ import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
 import '../features/auth/auth_provider.dart';
-import '../features/sell/sell_provider.dart';
 import '../models/member_info.dart';
-import '../models/member_type.dart';
 import 'login/login_screen.dart';
-import 'sell/sell_screen.dart';
 
-/// 로그인 성공 후 보여 주는 임시 화면. 홈 화면을 만들면 바꾼다.
+/// 마이페이지 탭에 임시로 보여 주는 화면. Figma 마이페이지(docs/figma/mypage.png)를 만들면 바꾼다.
 /// - 내 정보 확인: 저장된 토큰으로 GET /auth/me/ 를 불러 토큰이 제대로 쓰이는지 확인
 /// - 로그아웃: 저장된 토큰을 지우고 로그인 화면으로
+/// (예전 "판매 등록" 버튼은 아래 탭의 "등록"으로 옮겼다)
 class TempHomeScreen extends StatefulWidget {
   const TempHomeScreen({super.key});
 
@@ -53,7 +51,7 @@ class _TempHomeScreenState extends State<TempHomeScreen> {
     final member = context.watch<AuthProvider>().currentMember;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('임시 홈')),
+      appBar: AppBar(title: const Text('마이페이지 (임시)')),
       body: SafeArea(
         minimum: const EdgeInsets.all(24),
         child: Column(
@@ -69,23 +67,6 @@ class _TempHomeScreenState extends State<TempHomeScreen> {
               style: const TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 32),
-            // 판매는 기업 회원만 할 수 있으므로 기업 회원에게만 보여 준다.
-            if (member?.memberType == MemberType.company) ...[
-              FilledButton.icon(
-                // 판매 등록 화면마다 새 SellProvider를 붙인다. (화면을 나가면 상태도 사라짐)
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ChangeNotifierProvider(
-                      create: (_) => SellProvider(),
-                      child: const SellScreen(),
-                    ),
-                  ),
-                ),
-                icon: const Icon(Icons.add_box_outlined),
-                label: const Text('판매 등록'),
-              ),
-              const SizedBox(height: 12),
-            ],
             OutlinedButton(
               onPressed: _loadingMe ? null : _checkMe,
               child: Text(_loadingMe ? '확인 중...' : '내 정보 확인'),

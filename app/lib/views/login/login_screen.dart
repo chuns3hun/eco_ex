@@ -5,7 +5,7 @@ import '../../core/app_colors.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../models/member_type.dart';
 import '../signup/signup_screen.dart';
-import '../temp_home_screen.dart';
+import '../main/main_tab_screen.dart';
 
 /// 로그인 화면
 /// - 개인 회원 / 기업 회원 토글로 로그인할 회원 종류를 고른다.
@@ -76,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (success) {
       // pushReplacement: 뒤로 가기를 눌러도 로그인 화면으로 돌아오지 않는다.
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const TempHomeScreen()),
+        MaterialPageRoute(builder: (_) => const MainTabScreen()),
       );
     } else {
       _showMessage(auth.errorMessage ?? '로그인에 실패했습니다.');
