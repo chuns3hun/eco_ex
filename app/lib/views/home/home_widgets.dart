@@ -1,9 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/formatters.dart';
 import '../../models/material_category.dart';
+import '../../models/material_item.dart';
+import '../../models/sale_type.dart';
 
-/// 홈 화면을 이루는 작은 위젯들 (1단계: 레이아웃)
+/// 홈 화면을 이루는 작은 위젯들
+
+/// 사진이 없거나 못 불러올 때 보여 주는 회색 상자
+class _PhotoPlaceholder extends StatelessWidget {
+  const _PhotoPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: AppColors.border,
+      child: const Icon(Icons.image_outlined, color: AppColors.textSecondary),
+    );
+  }
+}
 
 /// 타임세일 색 (Figma의 빨간 배지·남은 시간 칩)
 const _timesaleRed = Color(0xFFE5484D);
@@ -88,40 +104,83 @@ class HomeSectionHeader extends StatelessWidget {
   }
 }
 
-/// 카드에 보여 줄 값 (1단계: 더미. 2단계에서 서버 모델로 바꾼다)
+/// 카드에 보여 줄 값. 서버 모델(MaterialItem)에서 fromMaterial()로 만든다.
 class HomeCardData {
   const HomeCardData({
+    required this.materialId,
     required this.name,
     required this.categoryLabel,
     required this.spec,
     required this.price,
     required this.isTimesale,
     this.strikePrice,
-    this.remainingText,
+    this.deadline,
+    this.photoUrl,
   });
 
+  final int materialId;
   final String name;
   final String categoryLabel;
   final String spec; // 예) "12개 · 84.5kg · 등급 분석 전"
   final String price; // 예) "726,000원"
   final String? strikePrice; // 취소선 가격 (없으면 표시 안 함)
   final bool isTimesale;
-  final String? remainingText; // 타임세일 남은 시간 (예: "05:12:40", "D-20")
+  final DateTime? deadline; // 타임세일 마감 (한국 시각). 남은 시간은 화면에서 매초 계산
+  final String? photoUrl;
+
+  /// 서버 자재 → 카드 값
+  factory HomeCardData.fromMaterial(MaterialItem m) {
+    final isTimesale = m.saleType == SaleType.timesale;
+    final strike = Formatters.strikePrice(
+      originPrice: m.originPrice,
+      currentPrice: m.currentPrice,
+      startPrice: isTimesale ? m.timesale?.startPrice : null,
+    );
+    return HomeCardData(
+      materialId: m.materialId,
+      name: m.name,
+      categoryLabel: m.category?.label ?? '기타',
+      spec:
+          '${m.quantity}개 · ${Formatters.weightKg(m.weightKg)}kg · '
+          '${Formatters.gradeLabel(m.conditionGrade)}',
+      price: Formatters.won(m.currentPrice ?? 0),
+      strikePrice: strike == null ? null : Formatters.won(strike),
+      isTimesale: isTimesale,
+      deadline: isTimesale ? m.timesale?.deadline : null,
+      photoUrl: m.photoUrl,
+    );
+  }
 }
 
 /// 자재 카드 (Figma 홈의 카드 모양)
 /// - 정가: 초록 카테고리 배지 + 초록 "고정가" 칩
-/// - 타임세일: 빨간 카테고리 배지 + 빨간 남은 시간 칩
+/// - 타임세일: 빨간 카테고리 배지 + 빨간 남은 시간 칩 (마감이 지나면 회색 "마감")
 class HomeMaterialCard extends StatelessWidget {
-  const HomeMaterialCard({super.key, required this.data, this.onTap});
+  const HomeMaterialCard({
+    super.key,
+    required this.data,
+    required this.now,
+    this.onTap,
+  });
 
   final HomeCardData data;
+  final DateTime now; // 지금 한국 시각 (화면의 1초 타이머가 바꿔 준다)
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final accent = data.isTimesale ? _timesaleRed : AppColors.primary;
-    final accentLight = data.isTimesale
+    final remaining = data.deadline == null
+        ? null
+        : Formatters.remaining(data.deadline!, now);
+    final ended = remaining == '마감';
+    final accent = ended
+        ? AppColors.textSecondary
+        : data.isTimesale
+        ? _timesaleRed
+        : AppColors.primary;
+    final accentLight = ended
+        ? AppColors.surface
+        : data.isTimesale
         ? _timesaleRedLight
         : AppColors.primaryLight;
 
@@ -143,14 +202,17 @@ class HomeMaterialCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // 1단계: 사진 대신 회색 상자 (3단계에서 photo_url 사진)
-                  Container(
-                    color: AppColors.border,
-                    child: const Icon(
-                      Icons.image_outlined,
-                      color: AppColors.textSecondary,
+                  // photo_url 사진. 없거나 못 불러오면 회색 상자
+                  if (data.photoUrl == null)
+                    const _PhotoPlaceholder()
+                  else
+                    Image.network(
+                      data.photoUrl!,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, progress) =>
+                          progress == null ? child : const _PhotoPlaceholder(),
+                      errorBuilder: (_, _, _) => const _PhotoPlaceholder(),
                     ),
-                  ),
                   Positioned(
                     top: 8,
                     right: 8,
@@ -249,9 +311,7 @@ class HomeMaterialCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            data.isTimesale
-                                ? (data.remainingText ?? '')
-                                : '고정가',
+                            data.isTimesale ? (remaining ?? '') : '고정가',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -276,9 +336,15 @@ class HomeMaterialCard extends StatelessWidget {
 
 /// 한 구역의 카드 목록: 카드 2개 너비로 보이고 옆으로 밀어 나머지를 본다.
 class HomeCardRow extends StatelessWidget {
-  const HomeCardRow({super.key, required this.items, this.onTapItem});
+  const HomeCardRow({
+    super.key,
+    required this.items,
+    required this.now,
+    this.onTapItem,
+  });
 
   final List<HomeCardData> items;
+  final DateTime now; // 남은 시간 계산용 지금 한국 시각
   final ValueChanged<HomeCardData>? onTapItem;
 
   static const cardHeight = 244.0;
@@ -302,6 +368,7 @@ class HomeCardRow extends StatelessWidget {
               width: cardWidth,
               child: HomeMaterialCard(
                 data: items[index],
+                now: now,
                 onTap: onTapItem == null
                     ? null
                     : () => onTapItem!(items[index]),

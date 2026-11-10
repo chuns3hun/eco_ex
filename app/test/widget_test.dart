@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:app/core/api_client.dart';
+import 'package:app/core/formatters.dart';
 import 'package:app/features/auth/auth_provider.dart';
 import 'package:app/main.dart';
 import 'package:app/models/picked_photo.dart';
@@ -187,7 +188,8 @@ void main() {
       'password': 'test1234',
     });
     // 로그인 후에는 새 홈(아래 탭 화면)으로 이동
-    expect(find.text('전시 자재'), findsOneWidget);
+    // (이 테스트의 가짜 서버는 자재 목록을 주지 않으므로, 항상 보이는 검색창으로 확인)
+    expect(find.text('자재명 검색'), findsOneWidget);
     expect(find.text('마이페이지'), findsOneWidget);
 
     // 마이페이지 탭: 임시로 예전 임시 홈 내용(인사말, 내 정보 확인, 로그아웃)
@@ -781,8 +783,8 @@ void main() {
       var called = false;
       await openSell(
         tester,
-        onOther: (_) async {
-          called = true;
+        onOther: (request) async {
+          if (request.method == 'POST') called = true; // 홈의 목록 GET은 세지 않는다
           return jsonResponse({}, 201);
         },
       );
@@ -873,7 +875,8 @@ void main() {
       await openSell(
         tester,
         onOther: (request) async {
-          if (request.url.path.endsWith('/materials/')) {
+          if (request.method == 'POST' &&
+              request.url.path.endsWith('/materials/')) {
             materialBody = utf8.decode(request.bodyBytes, allowMalformed: true);
             contentType = request.headers['content-type'];
             return jsonResponse(materialJson('FIXED'), 201);
@@ -933,7 +936,7 @@ void main() {
       expect(checkTop - appBarBottom, greaterThanOrEqualTo(40));
 
       await tapText(tester, '홈으로');
-      expect(find.text('전시 자재'), findsOneWidget); // 새 홈 (아래 탭 화면)
+      expect(find.text('자재명 검색'), findsOneWidget); // 새 홈 (아래 탭 화면)
     });
 
     testWidgets('타임세일 소품 등록: 시작가·최저가·하락폭과 +09:00 시각을 보낸다', (tester) async {
@@ -941,9 +944,14 @@ void main() {
       await openSell(
         tester,
         onOther: (request) async {
-          if (request.url.path.endsWith('/materials/')) {
+          if (request.method == 'POST' &&
+              request.url.path.endsWith('/materials/')) {
             materialBody = utf8.decode(request.bodyBytes, allowMalformed: true);
             return jsonResponse(materialJson('TIMESALE'), 201);
+          }
+          // 홈의 목록 GET 같은 다른 요청에는 슬롯 응답을 만들지 않는다.
+          if (!request.url.path.endsWith('/pickup-slots/')) {
+            return http.Response('not found', 404);
           }
           return slotsResponse(request);
         },
@@ -992,9 +1000,14 @@ void main() {
       await openSell(
         tester,
         onOther: (request) async {
-          if (request.url.path.endsWith('/materials/')) {
+          if (request.method == 'POST' &&
+              request.url.path.endsWith('/materials/')) {
             materialPosts++;
             return jsonResponse(materialJson('FIXED'), 201);
+          }
+          // 홈의 목록 GET은 슬롯 등록이 아니므로 세지 않는다.
+          if (!request.url.path.endsWith('/pickup-slots/')) {
+            return http.Response('not found', 404);
           }
           slotPosts++;
           if (slotPosts == 1) {
@@ -1026,12 +1039,127 @@ void main() {
     });
   });
 
-  group('앱 홈 (1단계 레이아웃)', () {
+  group('앱 홈', () {
+    // 테스트 안의 "지금"을 고정한다. (남은 시간 글자가 정확히 나오고, 타이머로 바꿔 볼 수 있게)
+    var testNow = DateTime(2026, 11, 10, 14, 0, 0);
+    setUp(() {
+      testNow = DateTime(2026, 11, 10, 14, 0, 0);
+      Formatters.nowForTest = () => testNow;
+    });
+    tearDown(() => Formatters.nowForTest = null);
+
+    /// 서버 GET /materials/ 응답과 같은 모양의 자재 하나
+    Map<String, dynamic> mat({
+      required int id,
+      required String name,
+      required String category,
+      required int current,
+      String weight = '10.00',
+      int quantity = 1,
+      String? grade,
+      int? origin,
+      int? startPrice, // 있으면 타임세일
+      Duration? left, // 타임세일 마감까지 남은 시간
+      String? photo,
+    }) {
+      final timesale = startPrice != null;
+      return {
+        'material_id': id,
+        'name': name,
+        'category': category,
+        'condition_grade': grade,
+        'sale_type': timesale ? 'TIMESALE' : 'FIXED',
+        'quantity': quantity,
+        'weight_kg': weight,
+        'origin_price': origin,
+        'price': timesale ? null : current,
+        'current_price': current,
+        'photo_url': photo,
+        'pickup_location': 'KINTEX 제1전시장 2홀',
+        'seller': {'company_id': 1, 'company_name': '테스트전시'},
+        'timesale': timesale
+            ? {
+                'start_price': startPrice,
+                'min_price': 10000,
+                'drop_per_hour': 1000,
+                'start_at': Formatters.toServer(testNow),
+                'deadline': Formatters.toServer(testNow.add(left!)),
+                'is_ended': false,
+              }
+            : null,
+      };
+    }
+
+    /// 실제 DB처럼: 등급 null 많음, 타임세일 남은 시간 24시간 미만·이상 섞임
+    List<Map<String, dynamic>> sampleList() => [
+      mat(
+        id: 6,
+        name: '화이트 라운지 체어 4개',
+        category: '가구',
+        current: 120000,
+        quantity: 4,
+        weight: '12.00',
+        startPrice: 160000,
+        left: const Duration(hours: 5, minutes: 12, seconds: 40),
+      ),
+      mat(
+        id: 8,
+        name: '테스트 원목 의자',
+        category: '가구',
+        current: 150000,
+        weight: '5.00',
+        startPrice: 150000,
+        left: const Duration(days: 20, hours: 4),
+      ),
+      mat(
+        id: 7,
+        name: 'LED 스포트라이트',
+        category: '가전',
+        current: 85000,
+        quantity: 12,
+        weight: '6.00',
+        grade: 'A',
+        origin: 180000,
+        startPrice: 120000,
+        left: const Duration(minutes: 45, seconds: 12),
+      ),
+      mat(
+        id: 5,
+        name: '알루미늄 트러스 300각',
+        category: '금속',
+        current: 726000,
+        quantity: 12,
+        weight: '84.50',
+        origin: 980000,
+        photo: 'http://10.0.2.2:8000/media/materials/a.png',
+      ),
+      mat(
+        id: 1,
+        name: '원목 합판',
+        category: '목재',
+        current: 120000,
+        quantity: 20,
+        weight: '150.00',
+        grade: 'B',
+        origin: 300000,
+      ),
+      mat(
+        id: 9,
+        name: '플라스틱 팔레트',
+        category: '물류',
+        current: 45000,
+        quantity: 30,
+        weight: '300.00',
+      ),
+    ];
+
     /// 가짜 서버로 로그인해서 새 홈까지 간다.
+    /// materials: GET /materials/ 를 부를 때마다 응답을 만드는 함수 (몇 번째 호출인지 받는다)
     Future<void> openHome(
       WidgetTester tester, {
       String memberType = 'company',
       Size size = const Size(412, 915),
+      Future<http.Response> Function(int call)? materials,
     }) async {
       tester.view.devicePixelRatio = 2.625;
       tester.view.physicalSize = size * 2.625;
@@ -1041,18 +1169,97 @@ void main() {
       );
       addTearDown(tester.view.reset);
 
-      ApiClient.client = MockClient(
-        (_) async => jsonResponse({
-          'access': 'A',
-          'refresh': 'R',
-          'member_type': memberType,
-          'member_id': 1,
-          'name': '테스트',
-        }, 200),
-      );
+      var calls = 0;
+      ApiClient.client = MockClient((request) async {
+        if (request.url.path.endsWith('/auth/login/')) {
+          return jsonResponse({
+            'access': 'A',
+            'refresh': 'R',
+            'member_type': memberType,
+            'member_id': 1,
+            'name': '테스트',
+          }, 200);
+        }
+        if (request.method == 'GET' &&
+            request.url.path.endsWith('/materials/')) {
+          calls++;
+          return materials != null
+              ? materials(calls)
+              : jsonResponse(sampleList(), 200);
+        }
+        return http.Response('not found', 404);
+      });
       await tester.pumpWidget(buildApp());
       await enterLogin(tester, 'a@example.com', 'test1234');
+      await tester.pumpAndSettle();
     }
+
+    // ───────── 2단계: 글자 만드는 함수 ─────────
+
+    test('남은 시간: 마감 / 24시간 미만 시:분:초 / 24시간 이상 D-n', () {
+      final now = DateTime(2026, 11, 10, 14, 0, 0);
+      String left(Duration d) => Formatters.remaining(now.add(d), now);
+
+      expect(left(Duration.zero), '마감');
+      expect(left(const Duration(seconds: -5)), '마감');
+      expect(left(const Duration(seconds: 1)), '00:00:01');
+      expect(left(const Duration(minutes: 45, seconds: 12)), '00:45:12');
+      expect(
+        left(const Duration(hours: 23, minutes: 59, seconds: 59)),
+        '23:59:59',
+      );
+      expect(left(const Duration(hours: 24)), 'D-1');
+      expect(left(const Duration(days: 1, hours: 23)), 'D-1'); // 하루 미만은 버림
+      expect(left(const Duration(days: 20, hours: 4)), 'D-20');
+    });
+
+    test('취소선 가격: 원가 > 시작가(타임세일) > 없음', () {
+      // 원가가 있고 더 비싸면 원가
+      expect(
+        Formatters.strikePrice(originPrice: 980000, currentPrice: 726000),
+        980000,
+      );
+      // 원가가 지금 가격보다 싸거나 같으면 원가는 쓰지 않는다
+      expect(
+        Formatters.strikePrice(originPrice: 1, currentPrice: 0, startPrice: 1),
+        1,
+      );
+      expect(
+        Formatters.strikePrice(originPrice: 500, currentPrice: 500),
+        isNull,
+      );
+      // 원가가 없는 타임세일: 가격이 내려갔으면 시작가
+      expect(
+        Formatters.strikePrice(
+          originPrice: null,
+          currentPrice: 120000,
+          startPrice: 160000,
+        ),
+        160000,
+      );
+      // 아직 시작가 그대로면 없음
+      expect(
+        Formatters.strikePrice(
+          originPrice: null,
+          currentPrice: 150000,
+          startPrice: 150000,
+        ),
+        isNull,
+      );
+      // 원가 없는 정가
+      expect(
+        Formatters.strikePrice(originPrice: null, currentPrice: 45000),
+        isNull,
+      );
+    });
+
+    test('무게·등급 글자', () {
+      expect(Formatters.weightKg('84.50'), '84.5');
+      expect(Formatters.weightKg('5.00'), '5');
+      expect(Formatters.weightKg('12'), '12');
+      expect(Formatters.gradeLabel(null), '등급 분석 전');
+      expect(Formatters.gradeLabel('A'), 'A급');
+    });
 
     testWidgets('Figma 구역이 보이고, 데이터가 없는 항목은 빠져 있다', (tester) async {
       await openHome(tester);
@@ -1147,6 +1354,158 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    // ───────── 3단계: 서버 목록 연결 ─────────
+
+    testWidgets('목록을 정가·타임세일 구역으로 나누고, 서버 순서를 지킨다', (tester) async {
+      await openHome(tester);
+
+      List<String> namesIn(int row) => [
+        for (final card in tester.widgetList<HomeMaterialCard>(
+          find.descendant(
+            of: find.byType(HomeCardRow).at(row),
+            matching: find.byType(HomeMaterialCard),
+          ),
+        ))
+          card.data.name,
+      ];
+
+      expect(namesIn(0), ['알루미늄 트러스 300각', '원목 합판', '플라스틱 팔레트']); // 정가
+      expect(namesIn(1), ['화이트 라운지 체어 4개', '테스트 원목 의자', 'LED 스포트라이트']); // 타임세일
+      expect(find.text('12개 · 84.5kg · 등급 분석 전'), findsOneWidget);
+      expect(find.text('20개 · 150kg · B급'), findsOneWidget);
+      expect(find.text('160,000원'), findsOneWidget); // 원가 없는 타임세일 → 시작가 취소선
+    });
+
+    testWidgets('1초 타이머로 남은 시간이 줄고, 지나면 "마감"으로 바뀐다', (tester) async {
+      await openHome(tester);
+      expect(find.text('00:45:12'), findsOneWidget);
+
+      testNow = testNow.add(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 1)); // 타이머가 한 번 돈다
+      expect(find.text('00:45:09'), findsOneWidget);
+      expect(find.text('05:12:37'), findsOneWidget);
+
+      testNow = testNow.add(
+        const Duration(minutes: 45, seconds: 9),
+      ); // LED 마감 시각
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('마감'), findsOneWidget);
+      expect(find.text('D-20'), findsOneWidget); // 하루 넘게 남은 건 그대로
+    });
+
+    testWidgets('홈이 사라지면 1초 타이머도 멈춘다', (tester) async {
+      await openHome(tester);
+      // 화면을 통째로 바꿔 홈을 없앤다. 타이머가 남아 있으면 테스트 도구가
+      // "A Timer is still pending" 오류로 이 테스트를 실패시킨다.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('사진은 photo_url로 보여 주고, 못 불러오면 회색 상자', (tester) async {
+      await openHome(tester);
+      final image = tester.widget<Image>(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('알루미늄 트러스 300각'),
+            matching: find.byType(HomeMaterialCard),
+          ),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(
+        (image.image as NetworkImage).url,
+        'http://10.0.2.2:8000/media/materials/a.png',
+      );
+      // 테스트 환경에서는 사진 요청이 실패한다 → 오류 없이 회색 상자
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.image_outlined), findsWidgets);
+    });
+
+    testWidgets('목록이 비면 안내하고, 카테고리 줄은 남는다', (tester) async {
+      await openHome(tester, materials: (_) async => jsonResponse([], 200));
+      expect(find.text('아직 판매 중인 자재가 없어요.'), findsOneWidget);
+      expect(find.text('전시 자재'), findsNothing);
+      expect(find.text('자재 카테고리'), findsOneWidget);
+    });
+
+    testWidgets('한 구역만 비면 그 구역에 안내', (tester) async {
+      await openHome(
+        tester,
+        materials: (_) async => jsonResponse([
+          for (final m in sampleList())
+            if (m['sale_type'] == 'FIXED') m,
+        ], 200),
+      );
+      expect(find.text('알루미늄 트러스 300각'), findsOneWidget);
+      expect(find.text('판매 중인 전시장 소품이 없어요.'), findsOneWidget);
+    });
+
+    testWidgets('처음 불러오기에 실패하면 안내 → "다시 시도"로 다시 불러온다', (tester) async {
+      await openHome(
+        tester,
+        materials: (call) async => call == 1
+            ? jsonResponse({'detail': '서버 오류'}, 500)
+            : jsonResponse(sampleList(), 200),
+      );
+      expect(find.text('자재 목록을 불러오지 못했어요.'), findsOneWidget);
+      expect(find.text('서버 오류'), findsOneWidget);
+      expect(find.text('전시 자재'), findsNothing);
+
+      await tester.tap(find.text('다시 시도'));
+      await tester.pumpAndSettle();
+      expect(find.text('자재 목록을 불러오지 못했어요.'), findsNothing);
+      expect(find.text('알루미늄 트러스 300각'), findsOneWidget);
+    });
+
+    testWidgets('서버에 연결하지 못해도 "다시 시도"가 나온다', (tester) async {
+      await openHome(
+        tester,
+        materials: (_) async =>
+            throw http.ClientException('Connection refused'),
+      );
+      expect(find.text('자재 목록을 불러오지 못했어요.'), findsOneWidget);
+      expect(find.text('서버에 연결할 수 없습니다. 서버가 켜져 있는지 확인해 주세요.'), findsOneWidget);
+      expect(find.text('다시 시도'), findsOneWidget);
+    });
+
+    Future<void> pullToRefresh(WidgetTester tester) async {
+      await tester.fling(find.text('전시 자재'), const Offset(0, 400), 1000);
+      await tester.pump(); // 새로고침 표시 시작
+      await tester.pump(const Duration(seconds: 1)); // 새로고침 진행
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('아래로 당기면 목록을 다시 받아 온다', (tester) async {
+      await openHome(
+        tester,
+        // 두 번째 호출(새로고침)부터 새 자재가 맨 앞(최신)에 들어온다.
+        materials: (call) async => jsonResponse([
+          if (call >= 2)
+            mat(id: 10, name: '새로 올라온 스툴', category: '가구', current: 30000),
+          ...sampleList(),
+        ], 200),
+      );
+      expect(find.text('새로 올라온 스툴'), findsNothing);
+
+      await pullToRefresh(tester);
+      expect(find.text('새로 올라온 스툴'), findsOneWidget);
+    });
+
+    testWidgets('새로고침이 실패하면 목록은 그대로 두고 안내만 한다', (tester) async {
+      await openHome(
+        tester,
+        materials: (call) async => call == 1
+            ? jsonResponse(sampleList(), 200)
+            : jsonResponse({'detail': '잠시 후 다시 시도해 주세요.'}, 503),
+      );
+      await pullToRefresh(tester);
+
+      expect(find.text('알루미늄 트러스 300각'), findsOneWidget); // 목록 유지
+      expect(find.text('새로고침하지 못했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+    });
   });
 
   testWidgets('서버에 연결하지 못하면 안내 메시지를 보여 준다', (tester) async {

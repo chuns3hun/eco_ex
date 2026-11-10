@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../features/auth/auth_provider.dart';
+import '../../features/home/home_provider.dart';
 import '../../features/sell/sell_provider.dart';
 import '../../models/member_type.dart';
 import '../home/home_screen.dart';
@@ -73,7 +74,14 @@ class _MainTabScreenState extends State<MainTabScreen> {
       // IndexedStack: 탭을 바꿔도 각 화면의 상태(스크롤 위치 등)를 그대로 둔다.
       body: IndexedStack(
         index: _selected == _myPage ? 1 : 0,
-        children: const [HomeScreen(), TempHomeScreen()],
+        children: [
+          // 홈은 처음 만들어질 때 자재 목록을 한 번 불러온다.
+          ChangeNotifierProvider(
+            create: (_) => HomeProvider()..load(),
+            child: const HomeScreen(),
+          ),
+          const TempHomeScreen(),
+        ],
       ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selected,
