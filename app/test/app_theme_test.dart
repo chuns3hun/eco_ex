@@ -1,0 +1,50 @@
+import 'package:app/core/app_theme.dart';
+import 'package:app/features/auth/auth_provider.dart';
+import 'package:app/models/member_type.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('AppTheme', () {
+    final theme = AppTheme.light;
+
+    test('Material 3, 메인 색 #10B981', () {
+      expect(theme.useMaterial3, isTrue);
+      expect(theme.colorScheme.primary, const Color(0xFF10B981));
+    });
+
+    test('글자 크기 22/17/14/12, 제목·소제목은 굵게', () {
+      final t = theme.textTheme;
+      expect(t.titleLarge?.fontSize, 22);
+      expect(t.titleLarge?.fontWeight, FontWeight.bold);
+      expect(t.titleMedium?.fontSize, 17);
+      expect(t.titleMedium?.fontWeight, FontWeight.bold);
+      expect(t.bodyMedium?.fontSize, 14);
+      expect(t.bodySmall?.fontSize, 12);
+    });
+  });
+
+  group('AuthProvider', () {
+    test('처음에는 로그인 정보가 없고 기업 회원이 아니다', () {
+      final auth = AuthProvider();
+      expect(auth.isLoggedIn, isFalse);
+      expect(auth.isCompany, isFalse);
+      expect(auth.memberType, isNull);
+      expect(auth.name, isNull);
+    });
+
+    test('회원 정보를 넣으면 알림이 가고 종류를 알 수 있다', () {
+      final auth = AuthProvider();
+      var notified = 0;
+      auth.addListener(() => notified++);
+
+      auth.setMember(memberType: MemberType.company, name: '에코기업');
+
+      expect(notified, 1);
+      expect(auth.isCompany, isTrue);
+      expect(auth.name, '에코기업');
+      expect(MemberType.company.label, '기업 회원');
+      expect(MemberType.individual.label, '개인 회원');
+    });
+  });
+}

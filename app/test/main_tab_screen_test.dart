@@ -1,0 +1,92 @@
+import 'package:app/features/auth/auth_provider.dart';
+import 'package:app/main.dart';
+import 'package:app/models/member_type.dart';
+import 'package:app/views/main/main_tab_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  Future<void> openApp(WidgetTester tester, {AuthProvider? auth}) async {
+    await tester.pumpWidget(EcoExApp(authProvider: auth));
+    await tester.pumpAndSettle();
+  }
+
+  Finder tab(String label) => find.descendant(
+    of: find.byType(NavigationBar),
+    matching: find.text(label),
+  );
+
+  testWidgets('아래 탭 5개가 순서대로 보인다', (tester) async {
+    await openApp(tester);
+
+    final labels = tester
+        .widgetList<NavigationDestination>(find.byType(NavigationDestination))
+        .map((d) => d.label)
+        .toList();
+    expect(labels, ['홈', '지도', '등록', '에코봇', '마이페이지']);
+  });
+
+  testWidgets('처음에는 홈 탭의 준비 중 화면이 보인다', (tester) async {
+    await openApp(tester);
+
+    expect(find.text('준비 중'), findsOneWidget);
+    expect(find.text('홈 화면을 만들고 있어요.'), findsOneWidget);
+  });
+
+  testWidgets('지도·에코봇·마이페이지 탭을 누르면 각 준비 중 화면이 보인다', (tester) async {
+    await openApp(tester);
+
+    for (final name in ['지도', '에코봇', '마이페이지']) {
+      await tester.tap(tab(name));
+      await tester.pumpAndSettle();
+      expect(find.text('$name 화면을 만들고 있어요.'), findsOneWidget);
+      expect(find.text('준비 중'), findsOneWidget);
+    }
+  });
+
+  group('등록 탭', () {
+    testWidgets('로그인 정보가 없으면 안내만 보이고 화면이 열리지 않는다', (tester) async {
+      await openApp(tester);
+
+      await tester.tap(tab('등록'));
+      await tester.pump();
+
+      expect(find.text(MainTabScreen.companyOnlyMessage), findsOneWidget);
+      expect(find.text('판매 등록 화면을 만들고 있어요.'), findsNothing);
+      // 탭 선택은 그대로 홈
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, 0);
+    });
+
+    testWidgets('개인 회원이면 안내만 보인다', (tester) async {
+      final auth = AuthProvider()
+        ..setMember(memberType: MemberType.individual, name: '개인');
+      await openApp(tester, auth: auth);
+
+      await tester.tap(tab('등록'));
+      await tester.pump();
+
+      expect(find.text(MainTabScreen.companyOnlyMessage), findsOneWidget);
+      expect(find.text('판매 등록 화면을 만들고 있어요.'), findsNothing);
+    });
+
+    testWidgets('기업 회원이면 판매 등록 화면이 위로 열리고 뒤로 가면 돌아온다', (tester) async {
+      final auth = AuthProvider()
+        ..setMember(memberType: MemberType.company, name: '기업');
+      await openApp(tester, auth: auth);
+
+      await tester.tap(tab('등록'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(MainTabScreen.companyOnlyMessage), findsNothing);
+      expect(find.widgetWithText(AppBar, '판매 등록'), findsOneWidget);
+      expect(find.text('판매 등록 화면을 만들고 있어요.'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('홈 화면을 만들고 있어요.'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+    });
+  });
+}
