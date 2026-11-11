@@ -1,0 +1,164 @@
+import 'dart:convert';
+
+import 'package:app/core/api_client.dart';
+import 'package:app/core/api_config.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+/// 한글이 든 JSON을 UTF-8 바이트로 돌려주는 응답
+http.Response jsonResponse(Object? body, int status) => http.Response.bytes(
+  utf8.encode(jsonEncode(body)),
+  status,
+  headers: {'content-type': 'application/json'},
+);
+
+void main() {
+  // 저장된 토큰이 없는 상태로 시작한다.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  test('서버 주소와 더미 모드 기본값', () {
+    expect(ApiConfig.baseUrl, 'http://10.0.2.2:8000/api/v1');
+    expect(ApiConfig.useDummy, isTrue);
+    expect(ApiConfig.timeout, const Duration(seconds: 15));
+  });
+
+  group('ApiClient 성공', () {
+    test('GET: 주소를 붙이고 한글 JSON을 깨지지 않게 읽는다', () async {
+      final client = ApiClient(
+        client: MockClient((request) async {
+          if (request.method != 'GET') return http.Response('', 405);
+          expect(request.url.toString(), 'http://10.0.2.2:8000/api/v1/health/');
+          expect(request.headers.containsKey('Authorization'), isFalse);
+          return jsonResponse({'status': 'ok', 'name': '에코엑스'}, 200);
+        }),
+      );
+
+      final json = await client.get('/health/');
+
+      expect(json, {'status': 'ok', 'name': '에코엑스'});
+    });
+
+    test('POST: 본문을 JSON으로 보낸다', () async {
+      final client = ApiClient(
+        client: MockClient((request) async {
+          if (request.method != 'POST') return http.Response('', 405);
+          expect(request.headers['Content-Type'], contains('application/json'));
+          expect(jsonDecode(request.body), {'title': '철제 선반'});
+          return jsonResponse({'id': 1}, 201);
+        }),
+      );
+
+      expect(await client.post('/items/', body: {'title': '철제 선반'}), {'id': 1});
+    });
+
+    test('토큰이 있으면 Bearer 헤더를 붙인다', () async {
+      final client = ApiClient(
+        readToken: () async => 'abc123',
+        client: MockClient((request) async {
+          expect(request.headers['Authorization'], 'Bearer abc123');
+          return jsonResponse({}, 200);
+        }),
+      );
+
+      await client.get('/me/');
+    });
+
+    test('본문이 없으면 null을 돌려준다', () async {
+      final client = ApiClient(
+        client: MockClient((_) async => http.Response('', 204)),
+      );
+
+      expect(await client.get('/empty/'), isNull);
+    });
+  });
+
+  group('ApiClient 실패 메시지', () {
+    Future<ApiException> failWith(http.Response response) async {
+      final client = ApiClient(client: MockClient((_) async => response));
+      try {
+        await client.get('/x/');
+      } on ApiException catch (e) {
+        return e;
+      }
+      fail('ApiException이 나와야 한다');
+    }
+
+    test('401 / 403 / 404 / 500', () async {
+      expect(
+        (await failWith(jsonResponse({}, 401))).message,
+        ApiClient.unauthorizedError,
+      );
+      expect(
+        (await failWith(jsonResponse({}, 403))).message,
+        ApiClient.forbiddenError,
+      );
+      expect(
+        (await failWith(jsonResponse({}, 404))).message,
+        ApiClient.notFoundError,
+      );
+      final e500 = await failWith(
+        http.Response.bytes(utf8.encode('<html>오류</html>'), 500),
+      );
+      expect(e500.message, ApiClient.serverError);
+      expect(e500.statusCode, 500);
+    });
+
+    test('400: 서버가 보낸 detail을 그대로 보여 준다', () async {
+      final e = await failWith(jsonResponse({'detail': '가격을 입력해 주세요.'}, 400));
+      expect(e.message, '가격을 입력해 주세요.');
+      expect(e.statusCode, 400);
+    });
+
+    test('400: 안내가 없으면 기본 메시지', () async {
+      final e = await failWith(
+        jsonResponse({
+          'price': ['필수'],
+        }, 400),
+      );
+      expect(e.message, ApiClient.badRequestError);
+    });
+
+    test('성공 응답이 JSON이 아니면 읽을 수 없다고 알린다', () async {
+      final e = await failWith(http.Response('not json', 200));
+      expect(e.message, ApiClient.formatError);
+    });
+
+    test('서버에 연결하지 못하면 연결 메시지', () async {
+      final client = ApiClient(
+        client: MockClient((_) async => throw http.ClientException('refused')),
+      );
+      await expectLater(
+        client.get('/x/'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            ApiClient.connectionError,
+          ),
+        ),
+      );
+    });
+
+    test('대기 시간을 넘으면 시간 초과 메시지', () async {
+      final client = ApiClient(
+        timeout: const Duration(milliseconds: 50),
+        client: MockClient((_) async {
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+          return jsonResponse({}, 200);
+        }),
+      );
+      await expectLater(
+        client.get('/slow/'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            ApiClient.timeoutError,
+          ),
+        ),
+      );
+    });
+  });
+}
