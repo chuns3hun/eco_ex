@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:app/core/api_client.dart';
 import 'package:app/core/api_config.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -14,6 +15,9 @@ http.Response jsonResponse(Object? body, int status) => http.Response.bytes(
 );
 
 void main() {
+  // 저장된 토큰이 없는 상태로 시작한다.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   test('서버 주소와 더미 모드 기본값', () {
     expect(ApiConfig.baseUrl, 'http://10.0.2.2:8000/api/v1');
     expect(ApiConfig.useDummy, isTrue);

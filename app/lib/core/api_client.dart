@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import 'api_config.dart';
+import 'token_storage.dart';
 
 /// 요청이 실패했을 때 던지는 오류. [message]는 화면에 그대로 보여 줄 한국어 문장이다.
 class ApiException implements Exception {
@@ -30,8 +31,9 @@ class ApiClient {
     http.Client? client,
     String? baseUrl,
     Duration? timeout,
-    this.readToken,
-  }) : _client = client ?? http.Client(),
+    Future<String?> Function()? readToken,
+  }) : readToken = readToken ?? TokenStorage().readAccessToken,
+       _client = client ?? http.Client(),
        _baseUrl = baseUrl ?? ApiConfig.baseUrl,
        _timeout = timeout ?? ApiConfig.timeout;
 
@@ -39,8 +41,8 @@ class ApiClient {
   final String _baseUrl;
   final Duration _timeout;
 
-  /// 저장된 access 토큰을 읽는 함수. 5단계에서 token_storage를 연결한다.
-  final Future<String?> Function()? readToken;
+  /// 저장된 access 토큰을 읽는 함수. 기본은 token_storage에서 읽는다.
+  final Future<String?> Function() readToken;
 
   static const String connectionError = '서버에 연결할 수 없습니다.';
   static const String timeoutError = '서버 응답이 늦어요. 잠시 후 다시 시도해 주세요.';
@@ -65,7 +67,7 @@ class ApiClient {
       request.headers['Content-Type'] = 'application/json; charset=utf-8';
       request.body = jsonEncode(body);
     }
-    final token = await readToken?.call();
+    final token = await readToken();
     if (token != null && token.isNotEmpty) {
       request.headers['Authorization'] = 'Bearer $token';
     }

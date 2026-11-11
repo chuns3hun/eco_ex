@@ -1,12 +1,18 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/token_storage.dart';
 import '../../models/member_type.dart';
 
 /// 로그인 상태를 앱 전체에 알려 주는 Provider. (PRD 3-d)
 /// - 회원 종류(기업/개인), 이름
 /// - 로그인 정보가 없으면 둘 다 null (로그인 화면이 생기기 전 포함)
-/// 토큰 저장·삭제(로그인/로그아웃)는 5단계에서 core/token_storage.dart로 붙인다.
+/// - 로그인: 토큰 저장 / 로그아웃: 토큰 삭제 (core/token_storage.dart)
 class AuthProvider extends ChangeNotifier {
+  AuthProvider({TokenStorage? tokenStorage})
+    : _tokenStorage = tokenStorage ?? TokenStorage();
+
+  final TokenStorage _tokenStorage;
+
   MemberType? _memberType;
   String? _name;
 
@@ -18,7 +24,28 @@ class AuthProvider extends ChangeNotifier {
   /// 판매 등록은 기업 회원만 할 수 있다. (PRD 3-b)
   bool get isCompany => _memberType == MemberType.company;
 
-  /// 로그인한 회원 정보를 넣는다. 로그인 기능이 생기기 전에는 테스트에서 쓴다.
+  /// 로그인 API가 성공하면 부른다. 토큰을 저장하고 회원 정보를 알린다.
+  /// 로그인 화면과 API는 로그인 PRD에서 만든다.
+  Future<void> login({
+    required String accessToken,
+    required String refreshToken,
+    required MemberType memberType,
+    required String name,
+  }) async {
+    await _tokenStorage.saveTokens(access: accessToken, refresh: refreshToken);
+    setMember(memberType: memberType, name: name);
+  }
+
+  /// 로그아웃: 저장한 토큰을 지우고 회원 정보를 비운다.
+  /// 버튼은 마이페이지 담당자가 붙인다. (PRD 9-11)
+  Future<void> logout() async {
+    await _tokenStorage.deleteTokens();
+    _memberType = null;
+    _name = null;
+    notifyListeners();
+  }
+
+  /// 회원 정보만 넣는다. 토큰 없이 화면을 확인할 때(테스트) 쓴다.
   void setMember({required MemberType memberType, required String name}) {
     _memberType = memberType;
     _name = name;

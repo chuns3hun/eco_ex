@@ -1,10 +1,14 @@
 import 'package:app/core/api_client.dart';
 import 'package:app/features/health/health_service.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  // 저장된 토큰이 없는 상태로 시작한다.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   test('더미 모드: 서버에 요청하지 않고 더미 데이터로 확인한다', () async {
     var requests = 0;
     final service = HealthService(
