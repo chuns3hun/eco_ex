@@ -2,7 +2,7 @@
     <!-- 서버 통신 (PRD 3-c) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="app"
+        android:label="에코엑스"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
