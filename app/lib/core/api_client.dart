@@ -1,6 +1,120 @@
-// 모든 서버 요청이 거치는 공통 함수. (PRD 3-c)
-// - JSON 요청·응답, UTF-8, 대기 시간 15초
-// - 실패하면 화면에 보여 줄 한국어 메시지로 바꾼다.
-// - 로그인 토큰이 있으면 Authorization: Bearer <토큰>을 붙인다.
-// - 더미 데이터는 여기서 만들지 않는다. (각 서비스가 돌려준다)
-// 4단계(서버 통신)에서 채운다.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+import 'api_config.dart';
+
+/// 요청이 실패했을 때 던지는 오류. [message]는 화면에 그대로 보여 줄 한국어 문장이다.
+class ApiException implements Exception {
+  const ApiException(this.message, {this.statusCode});
+
+  final String message;
+
+  /// 서버가 돌려준 상태 코드 (연결 실패·시간 초과면 null)
+  final int? statusCode;
+
+  @override
+  String toString() => message;
+}
+
+/// 모든 서버 요청이 거치는 공통 함수. (PRD 3-c)
+/// - JSON으로 보내고 받으며, 한글이 깨지지 않게 UTF-8로 읽는다.
+/// - 15초가 지나면 실패로 본다.
+/// - 실패하면 한국어 메시지를 담은 [ApiException]을 던진다.
+/// - 로그인 토큰이 있으면 `Authorization: Bearer <토큰>`을 붙인다.
+/// 더미 데이터는 여기서 다루지 않는다. 더미 모드 처리는 각 서비스가 한다.
+class ApiClient {
+  ApiClient({
+    http.Client? client,
+    String? baseUrl,
+    Duration? timeout,
+    this.readToken,
+  }) : _client = client ?? http.Client(),
+       _baseUrl = baseUrl ?? ApiConfig.baseUrl,
+       _timeout = timeout ?? ApiConfig.timeout;
+
+  final http.Client _client;
+  final String _baseUrl;
+  final Duration _timeout;
+
+  /// 저장된 access 토큰을 읽는 함수. 5단계에서 token_storage를 연결한다.
+  final Future<String?> Function()? readToken;
+
+  static const String connectionError = '서버에 연결할 수 없습니다.';
+  static const String timeoutError = '서버 응답이 늦어요. 잠시 후 다시 시도해 주세요.';
+  static const String unauthorizedError = '로그인이 필요합니다.';
+  static const String forbiddenError = '권한이 없습니다.';
+  static const String notFoundError = '요청한 정보를 찾을 수 없습니다.';
+  static const String serverError = '서버에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.';
+  static const String badRequestError = '요청을 처리하지 못했습니다.';
+  static const String formatError = '서버 응답을 읽을 수 없습니다.';
+
+  /// GET 요청. [path]는 `/health/`처럼 `/api/v1` 뒤의 주소다.
+  Future<dynamic> get(String path) => _send('GET', path);
+
+  /// POST 요청. [body]는 JSON으로 바꿔 보낸다.
+  Future<dynamic> post(String path, {Object? body}) =>
+      _send('POST', path, body: body);
+
+  Future<dynamic> _send(String method, String path, {Object? body}) async {
+    final request = http.Request(method, Uri.parse('$_baseUrl$path'))
+      ..headers['Accept'] = 'application/json';
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json; charset=utf-8';
+      request.body = jsonEncode(body);
+    }
+    final token = await readToken?.call();
+    if (token != null && token.isNotEmpty) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+
+    final http.Response response;
+    try {
+      final streamed = await _client.send(request).timeout(_timeout);
+      response = await http.Response.fromStream(streamed).timeout(_timeout);
+    } on TimeoutException {
+      throw const ApiException(timeoutError);
+    } on SocketException {
+      throw const ApiException(connectionError);
+    } on http.ClientException {
+      throw const ApiException(connectionError);
+    }
+
+    final dynamic json = _decode(response);
+    final code = response.statusCode;
+    if (code >= 200 && code < 300) return json;
+    throw ApiException(_errorMessage(code, json), statusCode: code);
+  }
+
+  /// 응답 본문을 UTF-8로 읽어 JSON으로 바꾼다. 본문이 없으면 null.
+  dynamic _decode(http.Response response) {
+    final text = utf8.decode(response.bodyBytes, allowMalformed: true);
+    if (text.trim().isEmpty) return null;
+    try {
+      return jsonDecode(text);
+    } on FormatException {
+      // 성공 응답인데 JSON이 아니면 읽을 수 없다고 알린다.
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        throw ApiException(formatError, statusCode: response.statusCode);
+      }
+      return null; // 실패 응답이면 아래에서 상태 코드로 메시지를 정한다.
+    }
+  }
+
+  String _errorMessage(int code, dynamic json) {
+    if (code == 401) return unauthorizedError;
+    if (code == 403) return forbiddenError;
+    if (code == 404) return notFoundError;
+    if (code >= 500) return serverError;
+    // 400 등: 서버가 보낸 안내(detail 또는 message)가 있으면 그대로 쓴다.
+    if (json is Map) {
+      for (final key in ['detail', 'message']) {
+        final value = json[key];
+        if (value is String && value.isNotEmpty) return value;
+      }
+    }
+    return badRequestError;
+  }
+}
