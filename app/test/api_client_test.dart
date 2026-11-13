@@ -120,6 +120,34 @@ void main() {
       expect(e.message, ApiClient.badRequestError);
     });
 
+    test('400 칸별 오류는 fieldErrors에 담긴다 (v1 중복 가입 응답)', () async {
+      final e = await failWith(
+        jsonResponse({
+          'email': ['이메일을(를) 가진 company member이(가) 이미 존재합니다.'],
+          'business_number': ['사업자등록번호는 - 없이 숫자 10자리로 입력해 주세요.'],
+        }, 400),
+      );
+      expect(e.statusCode, 400);
+      expect(e.message, ApiClient.badRequestError); // 기존 동작 그대로
+      expect(e.fieldErrors['email'], [
+        '이메일을(를) 가진 company member이(가) 이미 존재합니다.',
+      ]);
+      expect(e.fieldErrors['business_number'], hasLength(1));
+    });
+
+    test('detail만 있는 400과 그 밖의 실패는 fieldErrors가 비어 있다', () async {
+      final detail = await failWith(jsonResponse({'detail': '안내'}, 400));
+      expect(detail.message, '안내');
+      expect(detail.fieldErrors, isEmpty);
+
+      final server = await failWith(
+        jsonResponse({
+          'email': ['x'],
+        }, 500),
+      );
+      expect(server.fieldErrors, isEmpty);
+    });
+
     test('성공 응답이 JSON이 아니면 읽을 수 없다고 알린다', () async {
       final e = await failWith(http.Response('not json', 200));
       expect(e.message, ApiClient.formatError);
