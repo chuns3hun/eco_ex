@@ -9,12 +9,21 @@ import 'token_storage.dart';
 
 /// 요청이 실패했을 때 던지는 오류. [message]는 화면에 그대로 보여 줄 한국어 문장이다.
 class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode});
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.fieldErrors = const {},
+  });
 
   final String message;
 
   /// 서버가 돌려준 상태 코드 (연결 실패·시간 초과면 null)
   final int? statusCode;
+
+  /// 칸별 오류 (Django REST framework 400 응답).
+  /// 예: `{"email": ["...이미 존재합니다."]}` → `{'email': ['...이미 존재합니다.']}`
+  /// 어느 칸이 문제인지 화면에서 알아야 할 때 쓴다. 없으면 빈 Map.
+  final Map<String, List<String>> fieldErrors;
 
   @override
   String toString() => message;
@@ -87,7 +96,23 @@ class ApiClient {
     final dynamic json = _decode(response);
     final code = response.statusCode;
     if (code >= 200 && code < 300) return json;
-    throw ApiException(_errorMessage(code, json), statusCode: code);
+    throw ApiException(
+      _errorMessage(code, json),
+      statusCode: code,
+      fieldErrors: code == 400 ? _fieldErrors(json) : const {},
+    );
+  }
+
+  /// 400 응답의 칸별 오류: 값이 글자 목록인 칸만 모은다. (detail 등은 제외)
+  Map<String, List<String>> _fieldErrors(dynamic json) {
+    if (json is! Map) return const {};
+    return {
+      for (final entry in json.entries)
+        if (entry.value is List && (entry.value as List).isNotEmpty)
+          entry.key.toString(): [
+            for (final message in entry.value as List) message.toString(),
+          ],
+    };
   }
 
   /// 응답 본문을 UTF-8로 읽어 JSON으로 바꾼다. 본문이 없으면 null.

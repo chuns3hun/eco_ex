@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app/core/api_client.dart';
 import 'package:app/core/token_storage.dart';
 import 'package:app/features/auth/auth_provider.dart';
+import 'package:app/features/login/dummy_account_store.dart';
 import 'package:app/features/login/login_provider.dart';
 import 'package:app/features/login/login_service.dart';
 import 'package:app/models/login_result.dart';
@@ -30,7 +31,18 @@ class FakeLoginService extends LoginService {
 }
 
 void main() {
-  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    DummyAccountStore.reset();
+  });
+
+  test('처음 탭을 받을 수 있다 (회원가입을 마치고 올 때)', () {
+    final provider = LoginProvider(
+      auth: AuthProvider(),
+      initialMemberType: MemberType.company,
+    );
+    expect(provider.memberType, MemberType.company);
+  });
 
   LoginProvider dummyProvider(AuthProvider auth) => LoginProvider(
     auth: auth,
@@ -130,6 +142,7 @@ void main() {
         accessToken: 'a',
         refreshToken: 'r',
         memberType: MemberType.individual,
+        memberId: 1,
         name: '김에코',
       ),
     );

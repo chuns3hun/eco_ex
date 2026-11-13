@@ -6,18 +6,27 @@ import '../../features/login/login_provider.dart';
 import '../../features/login/login_service.dart';
 import '../../models/login_texts.dart';
 import '../../models/member_type.dart';
-import '../common/coming_soon_view.dart';
 import '../main/main_tab_screen.dart';
+import '../signup/signup_screen.dart';
 
 /// 로그인 화면. 앱을 켜면 맨 처음 나온다. (로그인 PRD 4장)
 /// Figma: docs/figma/login_personal.png, login_company.png
 /// 버튼·입력 칸·알약 탭 모양은 app_theme.dart의 테마를 그대로 쓴다.
 /// 상태와 이벤트는 LoginProvider가 갖고, 이 화면은 그리기와 화면 이동만 한다.
 class LoginScreen extends StatelessWidget {
-  const LoginScreen({super.key, this.loginService});
+  const LoginScreen({
+    super.key,
+    this.loginService,
+    this.initialMemberType = MemberType.individual,
+    this.initialEmail = '',
+  });
 
   /// 테스트에서 더미 지연 시간 등을 바꿀 때 넣는다. 앱에서는 비워 둔다.
   final LoginService? loginService;
+
+  /// 회원가입을 마치고 오면 가입한 회원 종류 탭과 이메일을 미리 채운다 (회원가입 PRD 3-e)
+  final MemberType initialMemberType;
+  final String initialEmail;
 
   @override
   Widget build(BuildContext context) {
@@ -26,14 +35,17 @@ class LoginScreen extends StatelessWidget {
       create: (context) => LoginProvider(
         auth: context.read<AuthProvider>(),
         service: loginService,
+        initialMemberType: initialMemberType,
       ),
-      child: const _LoginView(),
+      child: _LoginView(initialEmail: initialEmail),
     );
   }
 }
 
 class _LoginView extends StatefulWidget {
-  const _LoginView();
+  const _LoginView({required this.initialEmail});
+
+  final String initialEmail;
 
   @override
   State<_LoginView> createState() => _LoginViewState();
@@ -53,7 +65,9 @@ class _LoginViewState extends State<_LoginView> {
     MemberType.company,
   ];
 
-  final _emailController = TextEditingController();
+  late final _emailController = TextEditingController(
+    text: widget.initialEmail,
+  );
   final _passwordController = TextEditingController();
 
   @override
@@ -86,13 +100,12 @@ class _LoginViewState extends State<_LoginView> {
   }
 
   /// 회원가입: 지금은 "준비 중" 화면을 위로 연다 (PRD 3-e)
+  /// 회원가입 화면을 위로 연다. 고른 탭을 그대로 넘긴다 (회원가입 PRD 10-3)
   void _onSignupPressed() {
+    final memberType = context.read<LoginProvider>().memberType;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text(LoginTexts.signupTitle)),
-          body: const ComingSoonView(title: LoginTexts.signupTitle),
-        ),
+        builder: (_) => SignupScreen(initialMemberType: memberType),
       ),
     );
   }
@@ -103,6 +116,11 @@ class _LoginViewState extends State<_LoginView> {
     final provider = context.watch<LoginProvider>();
     final memberType = provider.memberType;
     final errorMessage = provider.errorMessage;
+    // 로그인 Figma는 안내 글자가 굵은 검정이다 (테마 기본은 회색 보통 글자)
+    final hintStyle = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.bold,
+      color: theme.colorScheme.onSurface,
+    );
 
     return Scaffold(
       body: SafeArea(
@@ -138,6 +156,7 @@ class _LoginViewState extends State<_LoginView> {
                 enabled: !provider.isLoading,
                 decoration: InputDecoration(
                   hintText: LoginTexts.emailHint(memberType),
+                  hintStyle: hintStyle,
                 ),
               ),
               const SizedBox(height: 12),
@@ -150,6 +169,7 @@ class _LoginViewState extends State<_LoginView> {
                 enabled: !provider.isLoading,
                 decoration: InputDecoration(
                   hintText: LoginTexts.passwordHint(memberType),
+                  hintStyle: hintStyle,
                 ),
                 onSubmitted: (_) => _onLoginPressed(),
               ),

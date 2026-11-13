@@ -11,9 +11,6 @@ class LoginTexts {
   static const String loginButton = '로그인';
   static const String signupButton = '회원가입';
 
-  /// 회원가입 버튼을 누르면 열리는 화면 제목
-  static const String signupTitle = '회원가입';
-
   /// 입력 칸 안내: "개인 회원 이메일" / "기업 회원 이메일"
   static String emailHint(MemberType type) => '${type.label} 이메일';
 

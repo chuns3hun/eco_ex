@@ -1,9 +1,12 @@
 import 'package:app/core/app_theme.dart';
 import 'package:app/features/auth/auth_provider.dart';
+import 'package:app/features/login/dummy_account_store.dart';
 import 'package:app/features/login/login_service.dart';
 import 'package:app/models/login_texts.dart';
+import 'package:app/models/member_type.dart';
 import 'package:app/views/login/login_screen.dart';
 import 'package:app/views/main/main_tab_screen.dart';
+import 'package:app/views/signup/signup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,13 +14,18 @@ import 'package:provider/provider.dart';
 
 /// 로그인 화면 → 버튼 → 결과까지 화면에서 확인하는 테스트 (로그인 PRD 9장)
 void main() {
-  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    DummyAccountStore.reset();
+  });
 
   late AuthProvider auth;
 
   Future<void> openLogin(
     WidgetTester tester, {
     Duration delay = Duration.zero,
+    MemberType initialMemberType = MemberType.individual,
+    String initialEmail = '',
   }) async {
     auth = AuthProvider();
     await tester.pumpWidget(
@@ -27,6 +35,8 @@ void main() {
           theme: AppTheme.light,
           home: LoginScreen(
             loginService: LoginService(useDummy: true, dummyDelay: delay),
+            initialMemberType: initialMemberType,
+            initialEmail: initialEmail,
           ),
         ),
       ),
@@ -36,6 +46,26 @@ void main() {
   Finder email() => find.byKey(const Key('login_email'));
   Finder password() => find.byKey(const Key('login_password'));
   Finder loginButton() => find.widgetWithText(FilledButton, '로그인');
+
+  testWidgets('회원가입을 마치고 오면 가입한 탭과 이메일이 채워져 있다', (tester) async {
+    await openLogin(
+      tester,
+      initialMemberType: MemberType.company,
+      initialEmail: 'company@ecoex.com',
+    );
+
+    expect(
+      tester.widget<TextField>(email()).controller!.text,
+      'company@ecoex.com',
+    );
+    expect(tester.widget<TextField>(email()).decoration!.hintText, '기업 회원 이메일');
+
+    // 비밀번호만 넣으면 바로 로그인된다
+    await tester.enterText(password(), 'test1234');
+    await tester.tap(loginButton());
+    await tester.pumpAndSettle();
+    expect(auth.isCompany, isTrue);
+  });
 
   Future<void> typeAndLogin(WidgetTester tester, String mail, String pw) async {
     await tester.enterText(email(), mail);
@@ -144,17 +174,29 @@ void main() {
     expect(find.byType(MainTabScreen), findsOneWidget);
   });
 
-  testWidgets('회원가입 버튼: "준비 중" 화면이 열리고 뒤로 가면 로그인 화면', (tester) async {
+  testWidgets('회원가입 버튼: 회원가입 화면이 열리고 뒤로 가면 로그인 화면', (tester) async {
     await openLogin(tester);
 
     await tester.tap(find.widgetWithText(FilledButton, '회원가입'));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(AppBar, '회원가입'), findsOneWidget);
-    expect(find.text('준비 중'), findsOneWidget);
+    expect(find.byType(SignupScreen), findsOneWidget);
+    expect(find.text('다음 전시를 더 가볍게'), findsOneWidget); // 개인 탭
 
-    await tester.pageBack();
+    // 폰의 뒤로 가기
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
+  });
+
+  testWidgets('기업 탭에서 회원가입을 누르면 회원가입도 기업 탭으로 열린다', (tester) async {
+    await openLogin(tester);
+    await tester.tap(find.text('기업 회원'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, '회원가입'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('전시의 끝을, 새로운 시작으로'), findsOneWidget);
   });
 }

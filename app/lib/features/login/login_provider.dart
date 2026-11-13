@@ -11,14 +11,19 @@ import 'login_service.dart';
 /// - 이벤트: 탭 바꾸기, 로그인
 /// 화면 이동은 하지 않고 성공/실패만 돌려준다. 이동은 LoginScreen이 한다. (PRD 10-16)
 class LoginProvider extends ChangeNotifier {
-  LoginProvider({required this._auth, LoginService? service})
-    : _service = service ?? LoginService();
+  LoginProvider({
+    required this._auth,
+    LoginService? service,
+    MemberType initialMemberType = MemberType.individual,
+  }) : _service = service ?? LoginService(),
+       _memberType = initialMemberType;
 
   final AuthProvider _auth;
   final LoginService _service;
 
-  /// 고른 탭. 처음에는 개인 회원 (PRD 10-5)
-  MemberType _memberType = MemberType.individual;
+  /// 고른 탭. 처음에는 개인 회원 (PRD 10-5).
+  /// 회원가입을 마치고 오면 가입한 회원 종류 (회원가입 PRD 3-e)
+  MemberType _memberType;
   MemberType get memberType => _memberType;
 
   bool _isLoading = false;
