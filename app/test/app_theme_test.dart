@@ -13,6 +13,10 @@ void main() {
       expect(theme.colorScheme.primary, const Color(0xFF10B981));
     });
 
+    test('화면 바탕은 흰색', () {
+      expect(theme.scaffoldBackgroundColor, Colors.white);
+    });
+
     test('글자 크기 22/17/14/12, 제목·소제목은 굵게', () {
       final t = theme.textTheme;
       expect(t.titleLarge?.fontSize, 22);
@@ -21,6 +25,30 @@ void main() {
       expect(t.titleMedium?.fontWeight, FontWeight.bold);
       expect(t.bodyMedium?.fontSize, 14);
       expect(t.bodySmall?.fontSize, 12);
+    });
+
+    test('버튼·입력 칸은 둥근 모서리 12, 버튼 높이 52', () {
+      final button = theme.filledButtonTheme.style!;
+      final shape = button.shape!.resolve({}) as RoundedRectangleBorder;
+      expect(shape.borderRadius, BorderRadius.circular(12));
+      expect(button.minimumSize!.resolve({})!.height, 52);
+
+      final input = theme.inputDecorationTheme;
+      final border = input.enabledBorder as OutlineInputBorder;
+      expect(border.borderRadius, BorderRadius.circular(12));
+      final focused = input.focusedBorder as OutlineInputBorder;
+      expect(focused.borderSide.color, const Color(0xFF10B981));
+    });
+
+    test('알약 탭: 고른 쪽은 초록 바탕 + 흰 글자', () {
+      final style = theme.segmentedButtonTheme.style!;
+      const selected = {WidgetState.selected};
+      expect(style.backgroundColor!.resolve(selected), const Color(0xFF10B981));
+      expect(style.foregroundColor!.resolve(selected), Colors.white);
+      expect(
+        style.backgroundColor!.resolve({}),
+        isNot(const Color(0xFF10B981)),
+      );
     });
   });
 

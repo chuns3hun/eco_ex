@@ -15,14 +15,27 @@ class AppTheme {
   static const double bodySize = 14; // 본문
   static const double smallSize = 12; // 작은 글자
 
+  /// 버튼·입력 칸 모양 (로그인 Figma 기준)
+  static const double radius = 12; // 모서리 둥글기
+  static const double buttonHeight = 52; // 버튼 높이
+
   static ThemeData get light {
     // fromSeed는 색을 조금 바꾸므로 primary는 #10B981로 고정한다.
     final colorScheme = ColorScheme.fromSeed(seedColor: primary)
         .copyWith(primary: primary, onPrimary: Colors.white);
+    final rounded = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+    );
+    OutlineInputBorder inputBorder(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(radius),
+      borderSide: BorderSide(color: color),
+    );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      // 화면 바탕은 흰색 (Figma)
+      scaffoldBackgroundColor: Colors.white,
       textTheme: const TextTheme(
         titleLarge: TextStyle(fontSize: titleSize, fontWeight: FontWeight.bold),
         titleMedium: TextStyle(
@@ -31,6 +44,58 @@ class AppTheme {
         ),
         bodyMedium: TextStyle(fontSize: bodySize),
         bodySmall: TextStyle(fontSize: smallSize),
+      ),
+      // 초록 꽉 찬 버튼: 둥근 모서리, 굵은 흰 글자, 높이 고정 (너비는 화면에서 정한다)
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, buttonHeight),
+          shape: rounded,
+          textStyle: const TextStyle(
+            fontSize: bodySize,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      // 입력 칸: 흰 바탕, 옅은 테두리, 둥근 모서리. 고르면 초록 테두리
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: colorScheme.surfaceContainerLowest,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+        hintStyle: TextStyle(
+          fontSize: bodySize,
+          fontWeight: FontWeight.bold,
+          color: colorScheme.onSurface,
+        ),
+        border: inputBorder(colorScheme.outlineVariant),
+        enabledBorder: inputBorder(colorScheme.outlineVariant),
+        focusedBorder: inputBorder(primary),
+        errorBorder: inputBorder(colorScheme.error),
+        focusedErrorBorder: inputBorder(colorScheme.error),
+      ),
+      // 알약 모양 탭(SegmentedButton): 고른 쪽 초록 바탕 + 흰 글자
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          shape: const WidgetStatePropertyAll(StadiumBorder()),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: colorScheme.outlineVariant),
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? primary
+                : colorScheme.surfaceContainerLowest,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Colors.white
+                : colorScheme.onSurfaceVariant,
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontSize: smallSize, fontWeight: FontWeight.bold),
+          ),
+        ),
       ),
       // 아래 탭: M3 기본 모양, 선택 표시만 초록 (PRD 9-9)
       navigationBarTheme: NavigationBarThemeData(

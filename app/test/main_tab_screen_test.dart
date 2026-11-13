@@ -1,13 +1,20 @@
+import 'package:app/core/app_theme.dart';
 import 'package:app/features/auth/auth_provider.dart';
-import 'package:app/main.dart';
 import 'package:app/models/member_type.dart';
 import 'package:app/views/main/main_tab_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 void main() {
+  // 앱 첫 화면은 로그인이므로, 아래 탭 화면을 직접 띄워 확인한다.
   Future<void> openApp(WidgetTester tester, {AuthProvider? auth}) async {
-    await tester.pumpWidget(EcoExApp(authProvider: auth));
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>(
+        create: (_) => auth ?? AuthProvider(),
+        child: MaterialApp(theme: AppTheme.light, home: const MainTabScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
