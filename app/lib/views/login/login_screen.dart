@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../models/login_texts.dart';
 import '../../models/member_type.dart';
 
 /// 로그인 화면. 앱을 켜면 맨 처음 나온다. (로그인 PRD 4장)
@@ -19,6 +20,12 @@ class _LoginScreenState extends State<LoginScreen> {
   static const double _loginButtonWidthFactor = 0.6; // 로그인 버튼은 입력 칸보다 좁게
   static const double _tabWidth = 220; // 알약 탭 너비
   static const double _buttonGap = 48; // 로그인 버튼과 회원가입 버튼 사이
+
+  /// 탭 순서: Figma대로 왼쪽 개인 회원, 오른쪽 기업 회원
+  static const List<MemberType> _tabOrder = [
+    MemberType.individual,
+    MemberType.company,
+  ];
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -47,7 +54,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final label = _memberType.label; // "개인 회원" / "기업 회원"
 
     return Scaffold(
       body: SafeArea(
@@ -56,14 +62,14 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             children: [
               const SizedBox(height: 48),
-              Text('Login', style: theme.textTheme.titleLarge),
+              Text(LoginTexts.title, style: theme.textTheme.titleLarge),
               const SizedBox(height: 56),
               SizedBox(
                 width: _tabWidth,
                 child: SegmentedButton<MemberType>(
                   showSelectedIcon: false,
                   segments: [
-                    for (final type in MemberType.values)
+                    for (final type in _tabOrder)
                       ButtonSegment(value: type, label: Text(type.label)),
                   ],
                   selected: {_memberType},
@@ -78,7 +84,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 textAlign: TextAlign.center,
-                decoration: InputDecoration(hintText: '$label 이메일'),
+                decoration: InputDecoration(
+                  hintText: LoginTexts.emailHint(_memberType),
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -87,7 +95,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 obscureText: true,
                 textInputAction: TextInputAction.done,
                 textAlign: TextAlign.center,
-                decoration: InputDecoration(hintText: '$label 비밀번호'),
+                decoration: InputDecoration(
+                  hintText: LoginTexts.passwordHint(_memberType),
+                ),
                 onSubmitted: (_) => _onLoginPressed(),
               ),
               // 오류 안내 (Figma에는 없음, PRD 3-f)
@@ -106,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 widthFactor: _loginButtonWidthFactor,
                 child: FilledButton(
                   onPressed: _onLoginPressed,
-                  child: const Text('로그인'),
+                  child: const Text(LoginTexts.loginButton),
                 ),
               ),
               // 회원가입 버튼은 로그인 버튼 바로 아래에 붙인다
@@ -115,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: _onSignupPressed,
-                  child: const Text('회원가입'),
+                  child: const Text(LoginTexts.signupButton),
                 ),
               ),
               const SizedBox(height: 32),

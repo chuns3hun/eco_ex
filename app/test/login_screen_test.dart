@@ -25,6 +25,11 @@ void main() {
 
     expect(find.text('개인 회원'), findsOneWidget);
     expect(find.text('기업 회원'), findsOneWidget);
+    // Figma대로 개인 회원이 왼쪽
+    expect(
+      tester.getCenter(find.text('개인 회원')).dx,
+      lessThan(tester.getCenter(find.text('기업 회원')).dx),
+    );
     expect(find.byType(TextField), findsNWidgets(2));
     expect(find.widgetWithText(FilledButton, '로그인'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, '회원가입'), findsOneWidget);

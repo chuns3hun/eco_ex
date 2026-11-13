@@ -1,0 +1,26 @@
+import 'member_type.dart';
+
+/// 로그인 화면에 보이는 글자. (구현 가이드라인 4장 2단계 2번: 정적 텍스트 분리)
+/// 문구를 바꿀 때는 이 파일만 고친다. (로그인 PRD 3-f, 4장)
+class LoginTexts {
+  LoginTexts._();
+
+  /// 제목 (Figma대로 영어, PRD 10-11)
+  static const String title = 'Login';
+
+  static const String loginButton = '로그인';
+  static const String signupButton = '회원가입';
+
+  /// 회원가입 버튼을 누르면 열리는 화면 제목
+  static const String signupTitle = '회원가입';
+
+  /// 입력 칸 안내: "개인 회원 이메일" / "기업 회원 이메일"
+  static String emailHint(MemberType type) => '${type.label} 이메일';
+
+  /// 입력 칸 안내: "개인 회원 비밀번호" / "기업 회원 비밀번호"
+  static String passwordHint(MemberType type) => '${type.label} 비밀번호';
+
+  // 오류 안내 (PRD 3-f)
+  static const String emptyFields = '이메일과 비밀번호를 입력해 주세요';
+  static const String wrongCredentials = '이메일 또는 비밀번호가 올바르지 않습니다';
+}
