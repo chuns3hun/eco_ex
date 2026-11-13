@@ -3,25 +3,7 @@ import '../../core/api_config.dart';
 import '../../models/login_result.dart';
 import '../../models/login_texts.dart';
 import '../../models/member_type.dart';
-
-/// 더미 계정 하나 (개발·발표용 테스트 값, 로그인 PRD 3-g)
-class DummyAccount {
-  const DummyAccount({
-    required this.email,
-    required this.password,
-    required this.memberType,
-    required this.memberId,
-    required this.name,
-  });
-
-  final String email;
-  final String password;
-  final MemberType memberType;
-
-  /// 회원 번호 (개인·기업은 서버에서 다른 표라 번호가 겹칠 수 있다)
-  final int memberId;
-  final String name;
-}
+import 'dummy_account_store.dart';
 
 /// 로그인 요청: POST /api/v1/auth/login/ (로그인 PRD 5장)
 /// - 더미 모드면 서버에 요청하지 않고 더미 계정으로 확인한다.
@@ -37,24 +19,6 @@ class LoginService {
 
   /// 더미 모드에서 서버를 흉내 내어 기다리는 시간 (테스트에서는 0, PRD 10-17)
   final Duration _dummyDelay;
-
-  /// 더미 계정: 개인 1개, 기업 1개
-  static const List<DummyAccount> dummyAccounts = [
-    DummyAccount(
-      email: 'personal@ecoex.com',
-      password: 'test1234',
-      memberType: MemberType.individual,
-      memberId: 1,
-      name: '김에코',
-    ),
-    DummyAccount(
-      email: 'company@ecoex.com',
-      password: 'test1234',
-      memberType: MemberType.company,
-      memberId: 1,
-      name: '(주)그린전시',
-    ),
-  ];
 
   Future<LoginResult> login({
     required String email,
@@ -102,25 +66,28 @@ class LoginService {
   }
 
   /// 서버 대신 더미 계정으로 확인하고, 서버와 같은 모양의 JSON을 돌려준다.
+  /// 더미 계정은 회원가입과 같이 쓰는 DummyAccountStore에서 찾는다.
+  /// 이메일은 대소문자를 구분하지 않는다 (회원가입 PRD 10-18)
   Future<Object?> _dummyLogin(
     String email,
     String password,
     MemberType memberType,
   ) async {
     await Future<void>.delayed(_dummyDelay);
-    for (final account in dummyAccounts) {
-      if (account.email == email &&
-          account.password == password &&
-          account.memberType == memberType) {
-        return LoginResult(
-          accessToken: 'dummy-access-${memberType.serverValue}',
-          refreshToken: 'dummy-refresh-${memberType.serverValue}',
-          memberType: account.memberType,
-          memberId: account.memberId,
-          name: account.name,
-        ).toJson();
-      }
+    final account = DummyAccountStore.find(
+      email: email,
+      memberType: memberType,
+    );
+    if (account == null || account.password != password) {
+      throw const ApiException(LoginTexts.wrongCredentials, statusCode: 401);
     }
-    throw const ApiException(LoginTexts.wrongCredentials, statusCode: 401);
+    return LoginResult(
+      accessToken: 'dummy-access-${memberType.serverValue}-${account.memberId}',
+      refreshToken:
+          'dummy-refresh-${memberType.serverValue}-${account.memberId}',
+      memberType: account.memberType,
+      memberId: account.memberId,
+      name: account.name,
+    ).toJson();
   }
 }

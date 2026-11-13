@@ -14,10 +14,19 @@ import '../signup/signup_screen.dart';
 /// 버튼·입력 칸·알약 탭 모양은 app_theme.dart의 테마를 그대로 쓴다.
 /// 상태와 이벤트는 LoginProvider가 갖고, 이 화면은 그리기와 화면 이동만 한다.
 class LoginScreen extends StatelessWidget {
-  const LoginScreen({super.key, this.loginService});
+  const LoginScreen({
+    super.key,
+    this.loginService,
+    this.initialMemberType = MemberType.individual,
+    this.initialEmail = '',
+  });
 
   /// 테스트에서 더미 지연 시간 등을 바꿀 때 넣는다. 앱에서는 비워 둔다.
   final LoginService? loginService;
+
+  /// 회원가입을 마치고 오면 가입한 회원 종류 탭과 이메일을 미리 채운다 (회원가입 PRD 3-e)
+  final MemberType initialMemberType;
+  final String initialEmail;
 
   @override
   Widget build(BuildContext context) {
@@ -26,14 +35,17 @@ class LoginScreen extends StatelessWidget {
       create: (context) => LoginProvider(
         auth: context.read<AuthProvider>(),
         service: loginService,
+        initialMemberType: initialMemberType,
       ),
-      child: const _LoginView(),
+      child: _LoginView(initialEmail: initialEmail),
     );
   }
 }
 
 class _LoginView extends StatefulWidget {
-  const _LoginView();
+  const _LoginView({required this.initialEmail});
+
+  final String initialEmail;
 
   @override
   State<_LoginView> createState() => _LoginViewState();
@@ -53,7 +65,9 @@ class _LoginViewState extends State<_LoginView> {
     MemberType.company,
   ];
 
-  final _emailController = TextEditingController();
+  late final _emailController = TextEditingController(
+    text: widget.initialEmail,
+  );
   final _passwordController = TextEditingController();
 
   @override
