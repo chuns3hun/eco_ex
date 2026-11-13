@@ -23,4 +23,7 @@ class LoginTexts {
   // 오류 안내 (PRD 3-f)
   static const String emptyFields = '이메일과 비밀번호를 입력해 주세요';
   static const String wrongCredentials = '이메일 또는 비밀번호가 올바르지 않습니다';
+
+  /// 토큰 저장 실패처럼 예상하지 못한 오류
+  static const String unknownError = '로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.';
 }
