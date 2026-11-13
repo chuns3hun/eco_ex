@@ -13,6 +13,10 @@ void main() {
       expect(theme.colorScheme.primary, const Color(0xFF10B981));
     });
 
+    test('화면 바탕은 흰색', () {
+      expect(theme.scaffoldBackgroundColor, Colors.white);
+    });
+
     test('글자 크기 22/17/14/12, 제목·소제목은 굵게', () {
       final t = theme.textTheme;
       expect(t.titleLarge?.fontSize, 22);

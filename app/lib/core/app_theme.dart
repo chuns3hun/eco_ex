@@ -34,6 +34,8 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      // 화면 바탕은 흰색 (Figma)
+      scaffoldBackgroundColor: Colors.white,
       textTheme: const TextTheme(
         titleLarge: TextStyle(fontSize: titleSize, fontWeight: FontWeight.bold),
         titleMedium: TextStyle(
