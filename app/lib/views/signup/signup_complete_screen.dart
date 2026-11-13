@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
 import '../../models/member_type.dart';
+import '../../models/signup_texts.dart';
 
 /// 회원가입 완료 화면. (회원가입 PRD 3-e, 4장)
 /// Figma: docs/figma/signup_complete_personal.png, signup_complete_company.png
@@ -33,7 +34,7 @@ class SignupCompleteScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final typeLabel = memberType.label.replaceAll(' ', ''); // 개인회원 / 기업회원
+    final typeLabel = SignupTexts.typeLabel(memberType); // 개인회원 / 기업회원
 
     return Scaffold(
       // 완료 화면 바탕은 옅은 회색, 카드는 흰색 (PRD 10-7)
@@ -54,7 +55,7 @@ class SignupCompleteScreen extends StatelessWidget {
               child: Icon(Icons.eco, color: colors.onPrimary, size: 18),
             ),
             const SizedBox(width: 8),
-            Text('회원가입 완료', style: theme.textTheme.titleMedium),
+            Text(SignupTexts.completeTitle, style: theme.textTheme.titleMedium),
           ],
         ),
       ),
@@ -85,14 +86,14 @@ class SignupCompleteScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'EcoEx에 오신 것을\n환영합니다',
+              SignupTexts.welcome,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             // Figma 개인 완료 화면의 "기업회원"은 오타로 보고 가입한 종류를 넣는다
             Text(
-              '$typeLabel 가입이 완료되었어요.\n로그인해서 자재 거래를 시작해 보세요.',
+              SignupTexts.completeDescription(memberType),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurfaceVariant,
@@ -104,7 +105,7 @@ class SignupCompleteScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '가입 정보',
+                    SignupTexts.infoCardTitle,
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -133,7 +134,7 @@ class SignupCompleteScreen extends StatelessWidget {
                         children: [
                           Text(typeLabel, style: theme.textTheme.titleMedium),
                           Text(
-                            '회원가입 완료',
+                            SignupTexts.infoCardStatus,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.primary,
                             ),
@@ -157,7 +158,7 @@ class SignupCompleteScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '다음 단계는 로그인이에요',
+                          SignupTexts.nextStepTitle,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: colors.primary,
@@ -165,7 +166,7 @@ class SignupCompleteScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '가입한 ID와 비밀번호로 로그인한 뒤, 필요한 자재를 찾거나 판매 자재를 등록하세요.',
+                          SignupTexts.nextStepDescription,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
@@ -187,7 +188,7 @@ class SignupCompleteScreen extends StatelessWidget {
             onPressed: _onLoginPressed,
             icon: const Icon(Icons.arrow_forward),
             iconAlignment: IconAlignment.end,
-            label: const Text('로그인하기'),
+            label: const Text(SignupTexts.loginButton),
           ),
         ),
       ),

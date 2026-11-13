@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
 import '../../models/member_type.dart';
+import '../../models/signup_options.dart';
+import '../../models/signup_texts.dart';
 
 /// 회원가입 화면. 로그인 화면의 회원가입 버튼을 누르면 열린다. (회원가입 PRD 4장)
 /// Figma: docs/figma/signup_personal.png, signup_company.png
 /// 2단계(레이아웃): 탭 전환과 입력 칸 모양까지. 가입 동작은 4단계에서 붙인다.
-/// 화면 글자와 선택 목록은 3단계에서 signup_texts, signup_options로 옮긴다.
+/// 화면 글자는 SignupTexts, 선택 목록은 SignupOptions에서 꺼내 쓴다.
 class SignupScreen extends StatefulWidget {
   const SignupScreen({
     super.key,
@@ -30,36 +32,6 @@ class _SignupScreenState extends State<SignupScreen> {
   static const List<MemberType> _tabOrder = [
     MemberType.individual,
     MemberType.company,
-  ];
-
-  // 선택 목록 (3단계에서 signup_options로 옮긴다)
-  static const List<String> _regions = [
-    '서울특별시',
-    '부산광역시',
-    '대구광역시',
-    '인천광역시',
-    '광주광역시',
-    '대전광역시',
-    '울산광역시',
-    '세종특별자치시',
-    '경기도',
-    '강원특별자치도',
-    '충청북도',
-    '충청남도',
-    '전북특별자치도',
-    '전라남도',
-    '경상북도',
-    '경상남도',
-    '제주특별자치도',
-  ];
-  static const List<String> _categories = ['목재', '금속', '가전', '가구', '물류'];
-  static const List<String> _industries = [
-    '공간 · 인테리어 전시',
-    '산업 · 기계 전시',
-    'IT · 전자 전시',
-    '식품 · 생활 전시',
-    '패션 · 뷰티 전시',
-    '기타',
   ];
 
   late MemberType _memberType = widget.initialMemberType;
@@ -129,7 +101,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   for (final type in _tabOrder)
                     ButtonSegment(
                       value: type,
-                      label: Text(type.label.replaceAll(' ', '')),
+                      label: Text(SignupTexts.typeLabel(type)),
                     ),
                 ],
                 selected: {_memberType},
@@ -138,14 +110,12 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
               const SizedBox(height: 20),
               Text(
-                _isCompany ? '전시의 끝을, 새로운 시작으로' : '다음 전시를 더 가볍게',
+                SignupTexts.headline(_memberType),
                 style: theme.textTheme.titleLarge,
               ),
               const SizedBox(height: 4),
               Text(
-                _isCompany
-                    ? '남은 소품과 자재를 판매하고 새로운 가치를 만드세요.'
-                    : '가까운 전시장 소품과 자재를 합리적으로 만나보세요.',
+                SignupTexts.description(_memberType),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -156,12 +126,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   : _individualFields(theme)),
               ..._accountFields(),
               const SizedBox(height: _fieldGap),
-              _InfoBox(
-                theme: theme,
-                text: _isCompany
-                    ? '판매자에게 제공되는 EcoEx · Vision AI 등록 지원, D-Day 타임세일, 수거 일정 및 세금계산서 관리'
-                    : '나에게 맞는 재사용 거래 - 관심 품목 추천, 지역별 탐색, 안전한 현장 수거',
-              ),
+              _InfoBox(theme: theme, text: SignupTexts.infoBox(_memberType)),
             ],
           ),
         ),
@@ -173,7 +138,7 @@ class _SignupScreenState extends State<SignupScreen> {
           child: FilledButton(
             key: const Key('signup_submit'),
             onPressed: _onSignupPressed,
-            child: Text(_isCompany ? '기업 회원가입' : '회원가입'),
+            child: Text(SignupTexts.submitButton(_memberType)),
           ),
         ),
       ),
@@ -183,38 +148,38 @@ class _SignupScreenState extends State<SignupScreen> {
   /// 개인회원: 이름, 관심 지역, 관심 품목
   List<Widget> _individualFields(ThemeData theme) => [
     _LabeledField(
-      label: '이름',
+      label: SignupTexts.nameLabel,
       child: TextField(
         key: const Key('signup_name'),
         controller: _nameController,
         textInputAction: TextInputAction.next,
-        decoration: const InputDecoration(hintText: '이름을 입력해 주세요'),
+        decoration: const InputDecoration(hintText: SignupTexts.nameHint),
       ),
     ),
     _LabeledField(
-      label: '관심 지역',
+      label: SignupTexts.regionLabel,
       child: DropdownButtonFormField<String>(
         key: const Key('signup_region'),
         initialValue: _region,
         isExpanded: true,
-        hint: const Text('시·도를 선택해 주세요'),
+        hint: const Text(SignupTexts.regionHint),
         items: [
-          for (final region in _regions)
+          for (final region in SignupOptions.regions)
             DropdownMenuItem(value: region, child: Text(region)),
         ],
         onChanged: (value) => setState(() => _region = value),
       ),
     ),
     _LabeledField(
-      label: '관심 품목',
+      label: SignupTexts.categoryLabel,
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final category in _categories)
+          for (final category in SignupOptions.categories)
             ChoiceChip(
               key: Key('signup_category_$category'),
-              label: Text('#$category'),
+              label: Text(SignupOptions.categoryChipLabel(category)),
               selected: _category == category,
               // 하나만 고른다 (PRD 10-1)
               onSelected: (_) => setState(() => _category = category),
@@ -227,7 +192,7 @@ class _SignupScreenState extends State<SignupScreen> {
   /// 기업회원: 사업자등록번호(+Verify), 상호명, 대표자, 분야
   List<Widget> _companyFields(ThemeData theme) => [
     _LabeledField(
-      label: '사업자등록번호',
+      label: SignupTexts.businessNumberLabel,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -237,45 +202,51 @@ class _SignupScreenState extends State<SignupScreen> {
               controller: _businessNumberController,
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(hintText: '000-00-00000'),
+              decoration: const InputDecoration(
+                hintText: SignupTexts.businessNumberHint,
+              ),
             ),
           ),
           const SizedBox(width: 8),
           FilledButton(
             key: const Key('signup_verify'),
             onPressed: _onVerifyPressed,
-            child: const Text('Verify'),
+            child: const Text(SignupTexts.verifyButton),
           ),
         ],
       ),
     ),
     _LabeledField(
-      label: '상호명 / 법인명',
+      label: SignupTexts.companyNameLabel,
       child: TextField(
         key: const Key('signup_company_name'),
         controller: _companyNameController,
         textInputAction: TextInputAction.next,
-        decoration: const InputDecoration(hintText: '사업자등록증에 등록된 상호명'),
+        decoration: const InputDecoration(
+          hintText: SignupTexts.companyNameHint,
+        ),
       ),
     ),
     _LabeledField(
-      label: '대표자 / 담당자명',
+      label: SignupTexts.managerNameLabel,
       child: TextField(
         key: const Key('signup_manager_name'),
         controller: _managerNameController,
         textInputAction: TextInputAction.next,
-        decoration: const InputDecoration(hintText: '담당자 이름을 입력해 주세요'),
+        decoration: const InputDecoration(
+          hintText: SignupTexts.managerNameHint,
+        ),
       ),
     ),
     _LabeledField(
-      label: '전시/인테리어 분야',
+      label: SignupTexts.industryLabel,
       child: DropdownButtonFormField<String>(
         key: const Key('signup_industry'),
         initialValue: _industry,
         isExpanded: true,
-        hint: const Text('분야를 선택해 주세요'),
+        hint: const Text(SignupTexts.industryHint),
         items: [
-          for (final industry in _industries)
+          for (final industry in SignupOptions.industries)
             DropdownMenuItem(value: industry, child: Text(industry)),
         ],
         onChanged: (value) => setState(() => _industry = value),
@@ -286,26 +257,26 @@ class _SignupScreenState extends State<SignupScreen> {
   /// 두 탭이 같이 쓰는 이메일·비밀번호
   List<Widget> _accountFields() => [
     _LabeledField(
-      label: '이메일',
+      label: SignupTexts.emailLabel,
       child: TextField(
         key: const Key('signup_email'),
         controller: _emailController,
         keyboardType: TextInputType.emailAddress,
         textInputAction: TextInputAction.next,
         decoration: InputDecoration(
-          hintText: _isCompany ? 'business@company.com' : 'example@email.com',
+          hintText: SignupTexts.emailHint(_memberType),
         ),
       ),
     ),
     _LabeledField(
-      label: '비밀번호',
+      label: SignupTexts.passwordLabel,
       child: TextField(
         key: const Key('signup_password'),
         controller: _passwordController,
         obscureText: _passwordHidden,
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(
-          hintText: '영문, 숫자 포함 8자 이상',
+          hintText: SignupTexts.passwordHint,
           // 눈 아이콘: 비밀번호 보기/가리기 (Figma)
           suffixIcon: IconButton(
             key: const Key('signup_password_toggle'),
@@ -335,10 +306,10 @@ class _Header extends StatelessWidget {
         const SizedBox(width: 6),
         Text.rich(
           TextSpan(
-            text: 'Eco',
+            text: SignupTexts.logoFront,
             children: [
               TextSpan(
-                text: 'Ex',
+                text: SignupTexts.logoBack,
                 style: TextStyle(color: primary),
               ),
             ],
@@ -347,7 +318,7 @@ class _Header extends StatelessWidget {
         ),
         const Spacer(),
         Text(
-          '회원가입',
+          SignupTexts.headerTitle,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
