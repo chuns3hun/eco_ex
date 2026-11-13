@@ -1,6 +1,8 @@
 import 'package:app/core/app_theme.dart';
+import 'package:app/models/material.dart';
 import 'package:app/views/sell/sell_complete_screen.dart';
 import 'package:app/views/sell/sell_screen.dart';
+import 'package:app/views/sell/sell_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -88,6 +90,11 @@ void main() {
 
       expect(find.text('12'), findsOneWidget);
       expect(find.text('12.34'), findsOneWidget);
+
+      // 가격 칸은 세 자리마다 쉼표 (PRD 10-8)
+      await tester.enterText(key('sell_origin_price'), '160000');
+      await tester.pump();
+      expect(find.text('160,000'), findsOneWidget);
     });
 
     testWidgets('수거 시간 칩 9개를 여러 개 고르고, 다시 누르면 풀린다', (tester) async {
@@ -149,6 +156,39 @@ void main() {
   });
 
   group('자재 등록 완료 화면', () {
+    // v1 자재 응답 모양 (시각은 폰 시각 그대로 넣어 어느 시간대에서도 같게 보이게 한다)
+    Map<String, dynamic> materialJson({required bool isTimesale}) => {
+      'material_id': 12,
+      'name': '화이트 라운지 체어',
+      'category': '가구',
+      'condition_grade': null,
+      'sale_type': isTimesale ? 'TIMESALE' : 'FIXED',
+      'quantity': 4,
+      'weight_kg': '12.50',
+      'origin_price': 300000,
+      'price': isTimesale ? null : 160000,
+      'current_price': 160000,
+      'photo_url': null,
+      'pickup_location': 'KINTEX 4홀',
+      'seller': {'company_id': 1, 'company_name': '(주)그린전시'},
+      'timesale': isTimesale
+          ? {
+              'start_price': 160000,
+              'min_price': 100000,
+              'drop_per_hour': 10000,
+              'start_at': DateTime(2026, 9, 28, 10).toIso8601String(),
+              'deadline': DateTime(2026, 9, 30, 18).toIso8601String(),
+              'is_ended': false,
+            }
+          : null,
+    };
+
+    Map<String, dynamic> slotJson(int id, DateTime time) => {
+      'pickup_id': id,
+      'pickup_time': time.toIso8601String(),
+      'is_reserved': false,
+    };
+
     Future<void> openComplete(
       WidgetTester tester, {
       required bool isTimesale,
@@ -165,19 +205,13 @@ void main() {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => SellCompleteScreen(
-                      isTimesale: isTimesale,
-                      category: '가구',
-                      name: '화이트 라운지 체어',
-                      quantity: 4,
-                      weightKg: 12.5,
-                      firstPrice: 160000,
-                      secondPrice: 100000,
-                      deadline: isTimesale ? DateTime(2026, 9, 30, 18) : null,
-                      pickupLocation: 'KINTEX 4홀',
-                      pickupTimes: [
-                        DateTime(2026, 9, 30, 14),
-                        DateTime(2026, 9, 30, 15),
-                      ],
+                      material: MaterialItem.fromJson(
+                        materialJson(isTimesale: isTimesale),
+                      ),
+                      slots: PickupSlot.listFromJson([
+                        slotJson(2, DateTime(2026, 9, 30, 15)),
+                        slotJson(1, DateTime(2026, 9, 30, 14)),
+                      ]),
                     ),
                   ),
                 ),
@@ -202,18 +236,25 @@ void main() {
       expect(find.text('160,000원'), findsOneWidget);
       expect(find.text('최저가'), findsOneWidget);
       expect(find.text('100,000원'), findsOneWidget);
-      expect(find.text('마감 2026.09.30 (수) 18:00'), findsOneWidget);
+      expect(find.text('마감 2026.09.30 (수) · 18:00'), findsOneWidget);
       expect(find.text('KINTEX 4홀'), findsOneWidget);
       expect(find.text('2026년 9월 30일 (수)'), findsOneWidget);
-      expect(find.text('14:00~15:00'), findsOneWidget);
-      expect(find.text('15:00~16:00'), findsOneWidget);
+      // 슬롯은 시간순으로 보인다
+      expect(
+        tester
+            .widgetList<SellBadge>(find.byType(SellBadge))
+            .map((badge) => badge.text),
+        ['등급 분석 전', '14:00~15:00', '15:00~16:00'],
+      );
     });
 
     testWidgets('정가: 판매가·원가, 마감 없음', (tester) async {
       await openComplete(tester, isTimesale: false);
 
       expect(find.text('판매가'), findsOneWidget);
+      expect(find.text('160,000원'), findsOneWidget);
       expect(find.text('원가'), findsOneWidget);
+      expect(find.text('300,000원'), findsOneWidget);
       expect(find.textContaining('마감'), findsNothing);
     });
 

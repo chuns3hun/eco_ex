@@ -1,71 +1,32 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../features/sell/sell_provider.dart';
+import '../../models/material.dart';
+import '../../models/sell_texts.dart';
 import 'sell_widgets.dart';
 
 /// 자재 등록 완료 화면. (판매 등록 PRD 3-i, 4장)
 /// Figma: docs/figma/sell_complete.png
-/// 2단계(레이아웃): 보여 줄 값을 하나씩 받는다. 3단계에서 자재 응답 모델(Material)로 바꾼다.
+/// 입력값이 아니라 서버(더미) 응답으로 보여 준다. 글자는 SellTexts, 모양은 SellFormat.
 /// "홈으로"와 폰의 뒤로 가기는 이 화면을 닫는다. 메인 화면은 이미 홈 탭으로 바뀌어 있다.
 class SellCompleteScreen extends StatelessWidget {
   const SellCompleteScreen({
     super.key,
-    required this.isTimesale,
-    required this.category,
-    required this.name,
-    required this.quantity,
-    required this.weightKg,
-    required this.firstPrice,
-    required this.secondPrice,
-    this.deadline,
-    required this.pickupLocation,
-    required this.pickupTimes,
+    required this.material,
+    required this.slots,
   });
 
-  final bool isTimesale;
-  final String category;
-  final String name;
-  final int quantity;
-  final double weightKg;
+  /// 서버(더미) 응답의 자재 (PRD 10-25)
+  final MaterialItem material;
 
-  /// 타임세일: 시작가 / 정가: 판매가
-  final int firstPrice;
-
-  /// 타임세일: 최저가 / 정가: 원가
-  final int secondPrice;
-
-  /// 타임세일 마감 일시 (정가는 null)
-  final DateTime? deadline;
-  final String pickupLocation;
-
-  /// 수거 시간 (각 슬롯의 시작 시각, 같은 날짜)
-  final List<DateTime> pickupTimes;
+  /// 서버(더미) 응답의 수거 슬롯 (시간순, 같은 날짜)
+  final List<PickupSlot> slots;
 
   // 배치 숫자 (Figma 기준)
   static const double _sidePadding = 20;
   static const double _logoBox = 28;
   static const double _checkSize = 56;
-
-  // 화면 글자: 3단계에서 models/sell_texts.dart로 옮긴다
-  static const String _headerTitle = '자재 등록 완료';
-  static const String _title = '자재가 등록되었어요';
-  static const String _description =
-      '등록한 자재와 판매 조건을 확인해 주세요.\n새로운 거래를 시작할 준비가 되었어요.';
-  static const String _summaryTitle = '등록 요약';
-  static const String _gradeBadge = '등급 분석 전';
-  static const String _startPrice = '시작가';
-  static const String _minPrice = '최저가';
-  static const String _price = '판매가';
-  static const String _originPrice = '원가';
-  static const String _scheduleTitle = '수거 일정';
-  static const String _locationLabel = '수거 장소';
-  static const String _dateLabel = '수거 날짜';
-  static const String _timeLabel = '수거 가능 시간';
-  static const String _nextTitle = '등록 자재를 확인해 보세요';
-  static const String _nextDescription = '자재 상세 화면에서 등록 내용과 판매 조건을 확인할 수 있어요.';
-  static const String _detailButton = '등록 자재 확인';
-  static const String _homeButton = '홈으로';
-  static const String _comingSoon = '준비 중인 기능이에요';
 
   /// 등록 자재 확인: 자재 상세 화면이 아직 없어 안내만 (PRD 10-10)
   void _onDetailPressed(BuildContext context) {
@@ -73,7 +34,7 @@ class SellCompleteScreen extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         const SnackBar(
-          content: Text(_comingSoon),
+          content: Text(SellTexts.comingSoon),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -86,6 +47,7 @@ class SellCompleteScreen extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: colors.onSurfaceVariant,
     );
+    final timesale = material.timesale;
 
     return Scaffold(
       // 바탕은 옅은 회색, 카드는 흰색 (회원가입 완료 화면과 같음)
@@ -106,7 +68,7 @@ class SellCompleteScreen extends StatelessWidget {
               child: Icon(Icons.eco, color: colors.onPrimary, size: 18),
             ),
             const SizedBox(width: 8),
-            Text(_headerTitle, style: theme.textTheme.titleMedium),
+            Text(SellTexts.completeTitle, style: theme.textTheme.titleMedium),
           ],
         ),
       ),
@@ -118,32 +80,45 @@ class SellCompleteScreen extends StatelessWidget {
             Icon(Icons.check_circle, color: colors.primary, size: _checkSize),
             const SizedBox(height: 12),
             Text(
-              _title,
+              SellTexts.completeHeadline,
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
-            Text(_description, textAlign: TextAlign.center, style: muted),
+            Text(
+              SellTexts.completeDescription,
+              textAlign: TextAlign.center,
+              style: muted,
+            ),
             const SizedBox(height: 24),
             SellBox(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SellCardTitle(_summaryTitle),
+                  SellCardTitle(SellTexts.summaryTitle),
                   const SizedBox(height: 8),
-                  Text('$category > $name', style: muted),
+                  Text(
+                    SellTexts.categoryPath(material.category, material.name),
+                    style: muted,
+                  ),
                   const SizedBox(height: 4),
                   Row(
                     children: [
                       Expanded(
-                        child: Text(name, style: theme.textTheme.titleMedium),
+                        child: Text(
+                          material.name,
+                          style: theme.textTheme.titleMedium,
+                        ),
                       ),
-                      SellBadge(_gradeBadge),
+                      SellBadge(SellTexts.gradeBadge(material.conditionGrade)),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '수량 $quantity개 · 중량 ${_weightText(weightKg)}kg',
+                    SellTexts.amountLine(
+                      material.quantity,
+                      SellFormat.weight(material.weightKg),
+                    ),
                     style: muted,
                   ),
                   const SizedBox(height: 12),
@@ -151,23 +126,32 @@ class SellCompleteScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: SellPriceBox(
-                          label: isTimesale ? _startPrice : _price,
-                          value: firstPrice,
+                          label: timesale != null
+                              ? SellTexts.startPrice
+                              : SellTexts.price,
+                          value: timesale?.startPrice ?? material.price,
                           highlight: true,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: SellPriceBox(
-                          label: isTimesale ? _minPrice : _originPrice,
-                          value: secondPrice,
+                          label: timesale != null
+                              ? SellTexts.minPrice
+                              : SellTexts.originPrice,
+                          value: timesale?.minPrice ?? material.originPrice,
                         ),
                       ),
                     ],
                   ),
-                  if (deadline != null) ...[
+                  if (timesale != null) ...[
                     const SizedBox(height: 8),
-                    Text('마감 ${_dateTimeText(deadline!)}', style: muted),
+                    Text(
+                      SellTexts.deadlineLine(
+                        SellFormat.dateTime(timesale.deadline),
+                      ),
+                      style: muted,
+                    ),
                   ],
                 ],
               ),
@@ -177,23 +161,26 @@ class SellCompleteScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SellCardTitle(_scheduleTitle),
+                  SellCardTitle(SellTexts.scheduleTitle),
                   const SizedBox(height: 8),
-                  SellInfoRow(label: _locationLabel, value: pickupLocation),
-                  if (pickupTimes.isNotEmpty)
+                  SellInfoRow(
+                    label: SellTexts.scheduleLocation,
+                    value: material.pickupLocation,
+                  ),
+                  if (slots.isNotEmpty)
                     SellInfoRow(
-                      label: _dateLabel,
-                      value: _fullDateText(pickupTimes.first),
+                      label: SellTexts.scheduleDate,
+                      value: SellFormat.fullDate(slots.first.pickupTime),
                     ),
                   const SizedBox(height: 8),
-                  Text(_timeLabel, style: muted),
+                  Text(SellTexts.scheduleTimes, style: muted),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final time in pickupTimes)
-                        SellBadge(_slotText(time)),
+                      for (final slot in slots)
+                        SellBadge(SellFormat.slot(slot.pickupTime.hour)),
                     ],
                   ),
                 ],
@@ -215,14 +202,14 @@ class SellCompleteScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _nextTitle,
+                          SellTexts.nextTitle,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: colors.primary,
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(_nextDescription, style: muted),
+                        Text(SellTexts.nextDescription, style: muted),
                       ],
                     ),
                   ),
@@ -244,7 +231,7 @@ class SellCompleteScreen extends StatelessWidget {
                 onPressed: () => _onDetailPressed(context),
                 icon: const Icon(Icons.arrow_forward),
                 iconAlignment: IconAlignment.end,
-                label: const Text(_detailButton),
+                label: const Text(SellTexts.detailButton),
               ),
               const SizedBox(height: 8),
               OutlinedButton(
@@ -258,7 +245,7 @@ class SellCompleteScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppTheme.radius),
                   ),
                 ),
-                child: const Text(_homeButton),
+                child: const Text(SellTexts.homeButton),
               ),
             ],
           ),
@@ -266,17 +253,4 @@ class SellCompleteScreen extends StatelessWidget {
       ),
     );
   }
-
-  // 글자 모양: 3단계에서 sell_provider.dart로 옮긴다
-  static const List<String> _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
-  static String _two(int n) => n.toString().padLeft(2, '0');
-  static String _weightText(double kg) =>
-      kg == kg.roundToDouble() ? kg.toInt().toString() : kg.toString();
-  static String _fullDateText(DateTime d) =>
-      '${d.year}년 ${d.month}월 ${d.day}일 (${_weekdays[d.weekday - 1]})';
-  static String _dateTimeText(DateTime d) =>
-      '${d.year}.${_two(d.month)}.${_two(d.day)} '
-      '(${_weekdays[d.weekday - 1]}) ${_two(d.hour)}:${_two(d.minute)}';
-  static String _slotText(DateTime t) =>
-      '${_two(t.hour)}:00~${_two(t.hour + 1)}:00';
 }

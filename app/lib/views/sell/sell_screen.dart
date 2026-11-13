@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_theme.dart';
-import '../../models/signup_options.dart';
+import '../../features/sell/sell_provider.dart';
+import '../../models/material.dart';
+import '../../models/sell_texts.dart';
 import 'sell_widgets.dart';
-
-/// 판매 방식 탭. 3단계에서 models/material.dart의 SaleType으로 옮긴다.
-enum _SaleTab { timesale, fixed }
 
 /// 판매 상품 등록 화면. (판매 등록 PRD 3장, 4장)
 /// Figma: docs/figma/sell_timesale.png, sell_fixed.png
-/// 2단계(레이아웃): 탭 전환, 입력 칸·타임세일 상자·시간 칩 모양까지.
+/// 화면 글자는 SellTexts, 숫자·날짜 모양은 SellFormat에서 꺼내 쓴다.
 /// 사진 고르기·칸 검사·등록은 4단계에서 연결한다.
 class SellScreen extends StatefulWidget {
   const SellScreen({super.key});
@@ -25,51 +24,7 @@ class _SellScreenState extends State<SellScreen> {
   static const double _fieldGap = SellLabeled.fieldGap;
   static const double _photoBox = 88;
   static const double _slotGap = 8;
-  static const int _priceMaxDigits = 9; // 999,999,999원 (PRD 10-22)
-  static const int _quantityMaxDigits = 5;
-
-  // 화면 글자: 3단계에서 models/sell_texts.dart로 옮긴다
-  static const String _title = '판매 상품 등록';
-  static const String _subtitle = '사진부터 수거 일정까지 한 번에';
-  static const String _logo = 'EcoEx';
-  static const Map<_SaleTab, String> _tabLabels = {
-    _SaleTab.timesale: '전시 소품',
-    _SaleTab.fixed: '전시 자재',
-  };
-  static const String _visionTitle = 'Vision AI 이미지 업로드';
-  static const String _visionBadge = '분석 준비 중';
-  static const String _visionDescription = '사진 분석은 준비 중이에요.\n카테고리를 직접 골라 주세요.';
-  static const String _photoCount = '0 / 1';
-  static const String _nameLabel = '상품명';
-  static const String _nameHint = '예: 화이트 라운지 체어 4개 세트';
-  static const String _categoryLabel = '카테고리';
-  static const String _quantityLabel = '수량';
-  static const String _weightLabel = '중량(kg)';
-  static const String _priceLabel = '판매가 (고정가)';
-  static const String _originPriceLabel = '원가';
-  static const String _timesaleTitle = 'D-Day 타임세일';
-  static const String _timesaleOn = '소품은 시간에 따라 가격을 자동으로 낮출 수 있어요.';
-  static const String _timesaleOff = '전시 자재는 고정가 상품으로 타임세일을 사용할 수 없어요.';
-  static const String _deadlineLabel = '마감 일시';
-  static const String _deadlineHint = '마감 일시를 선택해 주세요';
-  static const String _notAvailable = '설정 불가';
-  static const String _startPriceLabel = '시작 가격';
-  static const String _minPriceLabel = '최저 가격';
-  static const String _dropLabel = '시간당 하락폭';
-  static const String _locationLabel = '수거 장소';
-  static const String _locationHint = '예: KINTEX 제2전시장 4홀';
-  static const String _pickupDateLabel = '수거 날짜';
-  static const String _pickupDateHint = '수거 날짜를 선택해 주세요';
-  static const String _slotLabel = '수거 시간 슬롯 · 복수 선택';
-  static const String _submit = '상품 등록하기';
-  static const String _unitCount = '개';
-  static const String _unitWon = '원';
-  static const String _disabledValue = '—';
-
-  /// 수거 시간 칩: 09:00~18:00, 1시간씩 (PRD 10-4). 3단계에서 sell_texts로 옮긴다.
-  static const List<int> _slotHours = [9, 10, 11, 12, 13, 14, 15, 16, 17];
-
-  _SaleTab _tab = _SaleTab.timesale; // 처음에는 전시 소품 (PRD 10-3)
+  SaleType _tab = SaleType.timesale; // 처음에는 전시 소품 (PRD 10-3)
   String? _category;
   DateTime? _deadline;
   DateTime? _pickupDate;
@@ -85,7 +40,7 @@ class _SellScreenState extends State<SellScreen> {
   final _dropController = TextEditingController();
   final _locationController = TextEditingController();
 
-  bool get _isTimesale => _tab == _SaleTab.timesale;
+  bool get _isTimesale => _tab == SaleType.timesale;
 
   @override
   void dispose() {
@@ -202,9 +157,9 @@ class _SellScreenState extends State<SellScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(_title, style: theme.textTheme.titleLarge),
+            Text(SellTexts.title, style: theme.textTheme.titleLarge),
             Text(
-              _subtitle,
+              SellTexts.subtitle,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
@@ -215,7 +170,7 @@ class _SellScreenState extends State<SellScreen> {
           Padding(
             padding: const EdgeInsets.only(right: _sidePadding),
             child: Text(
-              _logo,
+              SellTexts.logo,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.primary,
                 fontWeight: FontWeight.bold,
@@ -230,12 +185,15 @@ class _SellScreenState extends State<SellScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SegmentedButton<_SaleTab>(
+              SegmentedButton<SaleType>(
                 key: const Key('sell_tab'),
                 showSelectedIcon: false,
                 segments: [
-                  for (final tab in _SaleTab.values)
-                    ButtonSegment(value: tab, label: Text(_tabLabels[tab]!)),
+                  for (final tab in SaleType.values)
+                    ButtonSegment(
+                      value: tab,
+                      label: Text(SellTexts.tabLabel(tab)),
+                    ),
                 ],
                 selected: {_tab},
                 onSelectionChanged: (selected) =>
@@ -245,31 +203,33 @@ class _SellScreenState extends State<SellScreen> {
               _visionCard(theme),
               const SizedBox(height: _fieldGap),
               SellLabeled(
-                label: _nameLabel,
+                label: SellTexts.nameLabel,
                 child: TextField(
                   key: const Key('sell_name'),
                   controller: _nameController,
-                  maxLength: 100,
+                  maxLength: SellTexts.nameMaxLength,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
-                    hintText: _nameHint,
+                    hintText: SellTexts.nameHint,
                     counterText: '',
                   ),
                 ),
               ),
-              SellLabeled(label: _categoryLabel, child: _categoryChips()),
+              SellLabeled(
+                label: SellTexts.categoryLabel,
+                child: _categoryChips(),
+              ),
               _pair(
                 SellLabeled(
-                  label: _quantityLabel,
+                  label: SellTexts.quantityLabel,
                   child: _numberField(
                     'sell_quantity',
                     _quantityController,
-                    unit: _unitCount,
-                    maxDigits: _quantityMaxDigits,
+                    unit: SellTexts.unitCount,
                   ),
                 ),
                 SellLabeled(
-                  label: _weightLabel,
+                  label: SellTexts.weightLabel,
                   child: TextField(
                     key: const Key('sell_weight'),
                     controller: _weightController,
@@ -277,12 +237,10 @@ class _SellScreenState extends State<SellScreen> {
                       decimal: true,
                     ),
                     // 숫자와 점 하나, 소수 둘째 자리까지 (PRD 10-22)
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d{0,6}(\.\d{0,2})?'),
-                      ),
-                    ],
-                    decoration: const InputDecoration(suffixText: 'kg'),
+                    inputFormatters: [weightInputFormatter],
+                    decoration: const InputDecoration(
+                      suffixText: SellTexts.unitKg,
+                    ),
                   ),
                 ),
               ),
@@ -291,7 +249,7 @@ class _SellScreenState extends State<SellScreen> {
                 _isTimesale
                     ? _originPriceField()
                     : SellLabeled(
-                        label: _priceLabel,
+                        label: SellTexts.priceLabel,
                         child: _numberField('sell_price', _priceController),
                       ),
                 _isTimesale ? null : _originPriceField(),
@@ -299,28 +257,30 @@ class _SellScreenState extends State<SellScreen> {
               _timesaleBox(theme),
               const SizedBox(height: _fieldGap),
               SellLabeled(
-                label: _locationLabel,
+                label: SellTexts.locationLabel,
                 child: TextField(
                   key: const Key('sell_location'),
                   controller: _locationController,
-                  maxLength: 255,
+                  maxLength: SellTexts.locationMaxLength,
                   decoration: const InputDecoration(
-                    hintText: _locationHint,
+                    hintText: SellTexts.locationHint,
                     counterText: '',
                   ),
                 ),
               ),
               SellLabeled(
-                label: _pickupDateLabel,
+                label: SellTexts.pickupDateLabel,
                 child: SellPickerField(
                   key: const Key('sell_pickup_date'),
-                  text: _pickupDate == null ? null : _dateText(_pickupDate!),
-                  hint: _pickupDateHint,
+                  text: _pickupDate == null
+                      ? null
+                      : SellFormat.date(_pickupDate!),
+                  hint: SellTexts.pickupDateHint,
                   icon: Icons.expand_more,
                   onTap: _onPickupDatePressed,
                 ),
               ),
-              SellLabeled(label: _slotLabel, child: _slotGrid(theme)),
+              SellLabeled(label: SellTexts.slotLabel, child: _slotGrid(theme)),
             ],
           ),
         ),
@@ -332,7 +292,7 @@ class _SellScreenState extends State<SellScreen> {
           child: FilledButton(
             key: const Key('sell_submit'),
             onPressed: _onSubmitPressed,
-            child: const Text(_submit),
+            child: const Text(SellTexts.submitButton),
           ),
         ),
       ),
@@ -353,7 +313,7 @@ class _SellScreenState extends State<SellScreen> {
             children: [
               Expanded(
                 child: Text(
-                  _visionTitle,
+                  SellTexts.visionTitle,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -368,7 +328,7 @@ class _SellScreenState extends State<SellScreen> {
                   color: colors.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(AppTheme.radius),
                 ),
-                child: Text(_visionBadge, style: muted),
+                child: Text(SellTexts.visionBadge, style: muted),
               ),
             ],
           ),
@@ -394,13 +354,13 @@ class _SellScreenState extends State<SellScreen> {
                     children: [
                       Icon(Icons.photo_camera_outlined, color: colors.primary),
                       const SizedBox(height: 4),
-                      Text(_photoCount, style: muted),
+                      Text(SellTexts.photoCount(false), style: muted),
                     ],
                   ),
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(child: Text(_visionDescription, style: muted)),
+              Expanded(child: Text(SellTexts.visionDescription, style: muted)),
             ],
           ),
         ],
@@ -413,10 +373,10 @@ class _SellScreenState extends State<SellScreen> {
     spacing: 8,
     runSpacing: 8,
     children: [
-      for (final category in SignupOptions.categories)
+      for (final category in SellTexts.categories)
         ChoiceChip(
           key: Key('sell_category_$category'),
-          label: Text(SignupOptions.categoryChipLabel(category)),
+          label: Text(SellTexts.categoryChipLabel(category)),
           selected: _category == category,
           onSelected: (_) => setState(() => _category = category),
         ),
@@ -424,7 +384,7 @@ class _SellScreenState extends State<SellScreen> {
   );
 
   Widget _originPriceField() => SellLabeled(
-    label: _originPriceLabel,
+    label: SellTexts.originPriceLabel,
     child: _numberField('sell_origin_price', _originPriceController),
   );
 
@@ -440,7 +400,7 @@ class _SellScreenState extends State<SellScreen> {
             children: [
               Expanded(
                 child: Text(
-                  _timesaleTitle,
+                  SellTexts.timesaleTitle,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: on ? null : colors.onSurfaceVariant,
                   ),
@@ -455,20 +415,22 @@ class _SellScreenState extends State<SellScreen> {
             ],
           ),
           Text(
-            on ? _timesaleOn : _timesaleOff,
+            on ? SellTexts.timesaleOn : SellTexts.timesaleOff,
             style: theme.textTheme.bodySmall?.copyWith(
               color: on ? colors.primary : colors.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 12),
           SellLabeled(
-            label: _deadlineLabel,
+            label: SellTexts.deadlineLabel,
             child: SellPickerField(
               key: const Key('sell_deadline'),
               text: !on
-                  ? _notAvailable
-                  : (_deadline == null ? null : _dateTimeText(_deadline!)),
-              hint: _deadlineHint,
+                  ? SellTexts.notAvailable
+                  : (_deadline == null
+                        ? null
+                        : SellFormat.dateTime(_deadline!)),
+              hint: SellTexts.deadlineHint,
               icon: on ? Icons.calendar_today_outlined : Icons.lock_outline,
               onTap: on ? _onDeadlinePressed : null,
             ),
@@ -477,9 +439,17 @@ class _SellScreenState extends State<SellScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final (index, (key, label, controller)) in [
-                ('sell_start_price', _startPriceLabel, _startPriceController),
-                ('sell_min_price', _minPriceLabel, _minPriceController),
-                ('sell_drop', _dropLabel, _dropController),
+                (
+                  'sell_start_price',
+                  SellTexts.startPriceLabel,
+                  _startPriceController,
+                ),
+                (
+                  'sell_min_price',
+                  SellTexts.minPriceLabel,
+                  _minPriceController,
+                ),
+                ('sell_drop', SellTexts.dropLabel, _dropController),
               ].indexed) ...[
                 if (index > 0) const SizedBox(width: 8),
                 Expanded(
@@ -505,12 +475,12 @@ class _SellScreenState extends State<SellScreen> {
         spacing: _slotGap,
         runSpacing: _slotGap,
         children: [
-          for (final hour in _slotHours)
+          for (final hour in SellTexts.slotHours)
             SizedBox(
               width: width,
               child: SellSlotChip(
                 key: Key('sell_slot_$hour'),
-                label: _slotText(hour),
+                label: SellFormat.slot(hour),
                 selected: _slots.contains(hour),
                 onTap: _isPastSlot(hour) ? null : () => _toggleSlot(hour),
               ),
@@ -520,12 +490,11 @@ class _SellScreenState extends State<SellScreen> {
     },
   );
 
-  /// 숫자만 받는 칸 (가격 칸의 쉼표는 3단계에서 더한다)
+  /// 숫자 칸. 가격 칸은 세 자리마다 쉼표(PRD 10-8), 수량 칸은 숫자만.
   Widget _numberField(
     String key,
     TextEditingController controller, {
-    String unit = _unitWon,
-    int maxDigits = _priceMaxDigits,
+    String unit = SellTexts.unitWon,
     bool enabled = true,
   }) => TextField(
     key: Key(key),
@@ -534,11 +503,15 @@ class _SellScreenState extends State<SellScreen> {
     keyboardType: TextInputType.number,
     textInputAction: TextInputAction.next,
     inputFormatters: [
-      FilteringTextInputFormatter.digitsOnly,
-      LengthLimitingTextInputFormatter(maxDigits),
+      if (unit == SellTexts.unitWon)
+        const CommaInputFormatter()
+      else ...[
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(SellTexts.quantityMaxDigits),
+      ],
     ],
     decoration: InputDecoration(
-      hintText: enabled ? null : _disabledValue,
+      hintText: enabled ? null : SellTexts.disabledValue,
       suffixText: enabled ? unit : null,
     ),
   );
@@ -552,14 +525,4 @@ class _SellScreenState extends State<SellScreen> {
       Expanded(child: right ?? const SizedBox.shrink()),
     ],
   );
-
-  // 날짜 글자: 3단계에서 sell_provider.dart로 옮긴다
-  static const List<String> _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
-  static String _two(int n) => n.toString().padLeft(2, '0');
-  static String _dateText(DateTime d) =>
-      '${d.month}월 ${d.day}일 (${_weekdays[d.weekday - 1]})';
-  static String _dateTimeText(DateTime d) =>
-      '${d.year}.${_two(d.month)}.${_two(d.day)} '
-      '(${_weekdays[d.weekday - 1]}) · ${_two(d.hour)}:${_two(d.minute)}';
-  static String _slotText(int hour) => '${_two(hour)}:00~${_two(hour + 1)}:00';
 }

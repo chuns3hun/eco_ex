@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../features/sell/sell_provider.dart';
 
 /// 판매 등록 화면·완료 화면이 같이 쓰는 작은 위젯. (판매 등록 PRD 10-29)
 /// 화면 파일이 300줄을 넘지 않게 따로 모았다.
@@ -148,17 +149,6 @@ class SellSlotChip extends StatelessWidget {
   }
 }
 
-/// 세 자리마다 쉼표: 160000 → 160,000
-String _won(int value) {
-  final digits = value.toString();
-  final buffer = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
-    buffer.write(digits[i]);
-  }
-  return '$buffer원';
-}
-
 class SellCardTitle extends StatelessWidget {
   const SellCardTitle(this.text, {super.key});
 
@@ -210,7 +200,9 @@ class SellPriceBox extends StatelessWidget {
   });
 
   final String label;
-  final int value;
+
+  /// 값이 없으면 "—"
+  final int? value;
   final bool highlight;
 
   @override
@@ -234,7 +226,7 @@ class SellPriceBox extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            _won(value),
+            SellFormat.won(value),
             style: theme.textTheme.titleMedium?.copyWith(
               color: highlight ? colors.primary : null,
             ),
