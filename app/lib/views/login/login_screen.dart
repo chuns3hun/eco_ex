@@ -103,6 +103,11 @@ class _LoginViewState extends State<_LoginView> {
     final provider = context.watch<LoginProvider>();
     final memberType = provider.memberType;
     final errorMessage = provider.errorMessage;
+    // 로그인 Figma는 안내 글자가 굵은 검정이다 (테마 기본은 회색 보통 글자)
+    final hintStyle = theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.bold,
+      color: theme.colorScheme.onSurface,
+    );
 
     return Scaffold(
       body: SafeArea(
@@ -138,6 +143,7 @@ class _LoginViewState extends State<_LoginView> {
                 enabled: !provider.isLoading,
                 decoration: InputDecoration(
                   hintText: LoginTexts.emailHint(memberType),
+                  hintStyle: hintStyle,
                 ),
               ),
               const SizedBox(height: 12),
@@ -150,6 +156,7 @@ class _LoginViewState extends State<_LoginView> {
                 enabled: !provider.isLoading,
                 decoration: InputDecoration(
                   hintText: LoginTexts.passwordHint(memberType),
+                  hintStyle: hintStyle,
                 ),
                 onSubmitted: (_) => _onLoginPressed(),
               ),

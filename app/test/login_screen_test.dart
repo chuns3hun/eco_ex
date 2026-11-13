@@ -66,6 +66,11 @@ void main() {
     );
     expect(password.obscureText, isTrue);
     expect(password.textAlign, TextAlign.center);
+    // 로그인 Figma: 안내 글자는 굵은 검정 (테마 기본은 회색)
+    final context = tester.element(find.byType(LoginScreen));
+    final hint = password.decoration!.hintStyle!;
+    expect(hint.fontWeight, FontWeight.bold);
+    expect(hint.color, Theme.of(context).colorScheme.onSurface);
   });
 
   testWidgets('로그인 버튼은 입력 칸보다 좁고, 회원가입 버튼은 입력 칸과 같은 너비', (tester) async {
