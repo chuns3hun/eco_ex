@@ -3,13 +3,14 @@ import 'package:provider/provider.dart';
 
 import 'core/app_theme.dart';
 import 'features/auth/auth_provider.dart';
-import 'views/main/main_tab_screen.dart';
+import 'views/login/login_screen.dart';
 
 void main() {
   runApp(const EcoExApp());
 }
 
-/// 앱 시작: Provider 연결, 테마 적용, 아래 탭 화면. (PRD 3-e)
+/// 앱 시작: Provider 연결, 테마 적용, 첫 화면은 로그인. (공통 PRD 3-e, 로그인 PRD 1장)
+/// 로그인하면 로그인 화면이 아래 탭 화면(MainTabScreen)으로 바뀐다.
 class EcoExApp extends StatelessWidget {
   const EcoExApp({super.key, this.authProvider});
 
@@ -24,7 +25,7 @@ class EcoExApp extends StatelessWidget {
         title: '에코엑스',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        home: const MainTabScreen(),
+        home: const LoginScreen(),
       ),
     );
   }
