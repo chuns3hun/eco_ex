@@ -61,6 +61,7 @@ class ApiClient {
   static const String serverError = '서버에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.';
   static const String badRequestError = '요청을 처리하지 못했습니다.';
   static const String formatError = '서버 응답을 읽을 수 없습니다.';
+  static const String fileError = '보낼 파일을 읽을 수 없습니다.';
 
   /// GET 요청. [path]는 `/health/`처럼 `/api/v1` 뒤의 주소다.
   Future<dynamic> get(String path) => _send('GET', path);
@@ -69,13 +70,40 @@ class ApiClient {
   Future<dynamic> post(String path, {Object? body}) =>
       _send('POST', path, body: body);
 
-  Future<dynamic> _send(String method, String path, {Object? body}) async {
-    final request = http.Request(method, Uri.parse('$_baseUrl$path'))
-      ..headers['Accept'] = 'application/json';
+  /// 파일을 같이 보내는 POST 요청 (multipart/form-data). (판매 등록 PRD 10-2)
+  /// [fields]는 글자 칸, [files]는 칸 이름 → 폰 안의 파일 경로다.
+  /// 토큰·시간 제한·오류 처리는 [post]와 같다.
+  Future<dynamic> postMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    Map<String, String> files = const {},
+  }) async {
+    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl$path'))
+      ..fields.addAll(fields);
+    try {
+      for (final entry in files.entries) {
+        request.files.add(
+          await http.MultipartFile.fromPath(entry.key, entry.value),
+        );
+      }
+    } on FileSystemException {
+      throw const ApiException(fileError);
+    }
+    return _sendRequest(request);
+  }
+
+  Future<dynamic> _send(String method, String path, {Object? body}) {
+    final request = http.Request(method, Uri.parse('$_baseUrl$path'));
     if (body != null) {
       request.headers['Content-Type'] = 'application/json; charset=utf-8';
       request.body = jsonEncode(body);
     }
+    return _sendRequest(request);
+  }
+
+  /// 요청을 보내고 응답을 JSON으로 읽는다. 실패하면 [ApiException].
+  Future<dynamic> _sendRequest(http.BaseRequest request) async {
+    request.headers['Accept'] = 'application/json';
     final token = await readToken();
     if (token != null && token.isNotEmpty) {
       request.headers['Authorization'] = 'Bearer $token';

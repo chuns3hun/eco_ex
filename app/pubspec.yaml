@@ -40,6 +40,8 @@ dependencies:
   provider: ^6.1.5+1
   http: ^1.6.0
   flutter_secure_storage: ^11.2.0
+  # 카메라·갤러리에서 사진 고르기 (Flutter 공식 패키지, 판매 등록 PRD 10-1)
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
