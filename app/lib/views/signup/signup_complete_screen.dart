@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../models/member_type.dart';
 import '../../models/signup_texts.dart';
+import '../login/login_screen.dart';
 
 /// 회원가입 완료 화면. (회원가입 PRD 3-e, 4장)
 /// Figma: docs/figma/signup_complete_personal.png, signup_complete_company.png
-/// 2단계(레이아웃): 화면 모양까지. 로그인하기 동작은 4단계에서 붙인다.
+/// 로그인하기(또는 폰의 뒤로 가기)를 누르면 가입한 탭·이메일을 채운 로그인 화면으로 간다.
 class SignupCompleteScreen extends StatelessWidget {
   const SignupCompleteScreen({
     super.key,
@@ -17,7 +18,7 @@ class SignupCompleteScreen extends StatelessWidget {
   /// 가입한 회원 종류
   final MemberType memberType;
 
-  /// 가입한 이메일 (로그인 화면에 미리 채운다, 4단계)
+  /// 가입한 이메일 (로그인 화면에 미리 채운다)
   final String email;
 
   // 배치 숫자 (Figma 기준)
@@ -26,8 +27,15 @@ class SignupCompleteScreen extends StatelessWidget {
   static const double _checkInner = 56; // 초록 원
   static const double _logoBox = 28; // 머리줄 초록 사각형
 
-  void _onLoginPressed() {
-    // 4단계: 로그인 화면으로 (탭·이메일 채움)
+  /// 쌓인 화면을 모두 지우고, 가입한 탭·이메일을 채운 로그인 화면만 남긴다 (PRD 3-e, 10-19)
+  void _goToLogin(BuildContext context) {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            LoginScreen(initialMemberType: memberType, initialEmail: email),
+      ),
+      (_) => false,
+    );
   }
 
   @override
@@ -36,6 +44,22 @@ class SignupCompleteScreen extends StatelessWidget {
     final colors = theme.colorScheme;
     final typeLabel = SignupTexts.typeLabel(memberType); // 개인회원 / 기업회원
 
+    // 폰의 뒤로 가기도 로그인하기와 똑같이 (PRD 10-6)
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goToLogin(context);
+      },
+      child: _buildScaffold(context, theme, colors, typeLabel),
+    );
+  }
+
+  Widget _buildScaffold(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colors,
+    String typeLabel,
+  ) {
     return Scaffold(
       // 완료 화면 바탕은 옅은 회색, 카드는 흰색 (PRD 10-7)
       backgroundColor: colors.surfaceContainerLow,
@@ -185,7 +209,7 @@ class SignupCompleteScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(_sidePadding, 8, _sidePadding, 12),
           child: FilledButton.icon(
             key: const Key('signup_complete_login'),
-            onPressed: _onLoginPressed,
+            onPressed: () => _goToLogin(context),
             icon: const Icon(Icons.arrow_forward),
             iconAlignment: IconAlignment.end,
             label: const Text(SignupTexts.loginButton),
