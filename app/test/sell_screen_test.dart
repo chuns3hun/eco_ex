@@ -1,4 +1,5 @@
 import 'package:app/core/app_theme.dart';
+import 'package:app/features/sell/sell_service.dart';
 import 'package:app/models/material.dart';
 import 'package:app/views/sell/sell_complete_screen.dart';
 import 'package:app/views/sell/sell_screen.dart';
@@ -16,7 +17,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const SellScreen()),
+      MaterialApp(
+        theme: AppTheme.light,
+        home: SellScreen(
+          sellService: SellService(useDummy: true, dummyDelay: Duration.zero),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
   }

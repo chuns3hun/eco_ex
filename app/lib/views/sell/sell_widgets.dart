@@ -74,12 +74,16 @@ class SellPickerField extends StatelessWidget {
     required this.hint,
     required this.icon,
     required this.onTap,
+    this.error,
   });
 
   final String? text;
   final String hint;
   final IconData icon;
   final VoidCallback? onTap;
+
+  /// 칸 아래 빨간 안내
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
@@ -91,9 +95,33 @@ class SellPickerField extends StatelessWidget {
         decoration: InputDecoration(
           enabled: onTap != null,
           hintText: hint,
+          errorText: error,
           suffixIcon: Icon(icon),
         ),
         child: text == null ? null : Text(text!),
+      ),
+    );
+  }
+}
+
+/// 입력 칸이 아닌 곳(사진, 칩) 아래에 빨간 안내를 보여 준다
+class SellFieldMessage extends StatelessWidget {
+  const SellFieldMessage({super.key, required this.error});
+
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final message = error;
+    if (message == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, left: 12),
+      child: Text(
+        message,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.error,
+        ),
       ),
     );
   }
