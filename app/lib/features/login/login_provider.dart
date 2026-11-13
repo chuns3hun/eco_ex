@@ -66,6 +66,7 @@ class LoginProvider extends ChangeNotifier {
         accessToken: result.accessToken,
         refreshToken: result.refreshToken,
         memberType: result.memberType,
+        memberId: result.memberId,
         name: result.name,
       );
       return true;
