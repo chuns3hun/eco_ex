@@ -130,6 +130,7 @@ void main() {
         accessToken: 'a',
         refreshToken: 'r',
         memberType: MemberType.individual,
+        memberId: 1,
         name: '김에코',
       ),
     );

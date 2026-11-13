@@ -61,6 +61,7 @@ void main() {
 
       expect(result.memberType, MemberType.company);
       expect(result.name, '(주)그린전시');
+      expect(result.memberId, 1);
     });
 
     test('비밀번호가 틀리면 로그인 문구', () {
@@ -103,10 +104,13 @@ void main() {
       client: ApiClient(client: MockClient(handler)),
     );
 
+    // archive/v1 서버 로그인 응답 모양
     final okJson = {
       'access': 'a',
       'refresh': 'r',
-      'member': {'member_type': 'company', 'name': '(주)그린전시'},
+      'member_type': 'company',
+      'member_id': 3,
+      'name': '(주)그린전시',
     };
 
     test('POST /auth/login/ 에 이메일·비밀번호·회원 종류를 보낸다', () async {
@@ -129,6 +133,7 @@ void main() {
         memberType: MemberType.company,
       );
       expect(result.name, '(주)그린전시');
+      expect(result.memberId, 3);
     });
 
     test('401이면 "로그인이 필요합니다." 대신 로그인 문구', () {
@@ -177,10 +182,7 @@ void main() {
       );
 
       final unknownType = serverService(
-        (_) async => jsonResponse({
-          ...okJson,
-          'member': {'member_type': 'admin', 'name': 'x'},
-        }, 200),
+        (_) async => jsonResponse({...okJson, 'member_type': 'admin'}, 200),
       );
       await expectLater(
         unknownType.login(

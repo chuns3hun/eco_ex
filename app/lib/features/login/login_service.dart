@@ -10,12 +10,16 @@ class DummyAccount {
     required this.email,
     required this.password,
     required this.memberType,
+    required this.memberId,
     required this.name,
   });
 
   final String email;
   final String password;
   final MemberType memberType;
+
+  /// 회원 번호 (개인·기업은 서버에서 다른 표라 번호가 겹칠 수 있다)
+  final int memberId;
   final String name;
 }
 
@@ -40,12 +44,14 @@ class LoginService {
       email: 'personal@ecoex.com',
       password: 'test1234',
       memberType: MemberType.individual,
+      memberId: 1,
       name: '김에코',
     ),
     DummyAccount(
       email: 'company@ecoex.com',
       password: 'test1234',
       memberType: MemberType.company,
+      memberId: 1,
       name: '(주)그린전시',
     ),
   ];
@@ -110,6 +116,7 @@ class LoginService {
           accessToken: 'dummy-access-${memberType.serverValue}',
           refreshToken: 'dummy-refresh-${memberType.serverValue}',
           memberType: account.memberType,
+          memberId: account.memberId,
           name: account.name,
         ).toJson();
       }
