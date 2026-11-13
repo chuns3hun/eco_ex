@@ -41,6 +41,7 @@ void main() {
         accessToken: 'access-1',
         refreshToken: 'refresh-1',
         memberType: MemberType.company,
+        memberId: 3,
         name: '에코기업',
       );
 
@@ -49,6 +50,7 @@ void main() {
       expect(auth.isLoggedIn, isTrue);
       expect(auth.isCompany, isTrue);
       expect(auth.name, '에코기업');
+      expect(auth.memberId, 3);
       expect(notified, 1);
     });
 
@@ -59,6 +61,7 @@ void main() {
         accessToken: 'access-1',
         refreshToken: 'refresh-1',
         memberType: MemberType.individual,
+        memberId: 5,
         name: '홍길동',
       );
 
@@ -69,6 +72,7 @@ void main() {
       expect(auth.isLoggedIn, isFalse);
       expect(auth.memberType, isNull);
       expect(auth.name, isNull);
+      expect(auth.memberId, isNull);
     });
   });
 
@@ -86,6 +90,7 @@ void main() {
       accessToken: 'access-1',
       refreshToken: 'refresh-1',
       memberType: MemberType.company,
+      memberId: 3,
       name: '에코기업',
     );
     await client.get('/me/');

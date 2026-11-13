@@ -6,6 +6,7 @@ import 'package:app/models/login_texts.dart';
 import 'package:app/models/member_type.dart';
 import 'package:app/views/login/login_screen.dart';
 import 'package:app/views/main/main_tab_screen.dart';
+import 'package:app/views/sell/sell_screen.dart';
 import 'package:app/views/signup/signup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -110,7 +111,9 @@ void main() {
 
     await tester.tap(find.text('등록'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, '판매 등록'), findsOneWidget);
+    expect(find.byType(SellScreen), findsOneWidget);
+    // 판매 등록 더미 응답의 판매자 번호로 쓴다 (판매 등록 PRD 10-18)
+    expect(auth.memberId, 1);
   });
 
   testWidgets('로그인 후에는 뒤로 갈 화면이 없다 (로그인 화면으로 돌아오지 않음)', (tester) async {

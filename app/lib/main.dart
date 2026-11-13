@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'core/app_theme.dart';
@@ -25,6 +26,10 @@ class EcoExApp extends StatelessWidget {
         title: '에코엑스',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        // 날짜·시각 고르기 창 등 Flutter 기본 글자를 한국어로 (판매 등록 PRD 10-16)
+        locale: const Locale('ko', 'KR'),
+        supportedLocales: const [Locale('ko', 'KR')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: const LoginScreen(),
       ),
     );

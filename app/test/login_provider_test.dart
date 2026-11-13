@@ -83,6 +83,7 @@ void main() {
     expect(provider.isLoading, isFalse);
     expect(auth.isCompany, isTrue);
     expect(auth.name, '(주)그린전시');
+    expect(auth.memberId, 1); // 기업 더미 계정의 company_id
     expect(await storage.readAccessToken(), isNotNull);
     expect(await storage.readRefreshToken(), isNotNull);
   });

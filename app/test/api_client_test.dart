@@ -53,6 +53,57 @@ void main() {
       expect(await client.post('/items/', body: {'title': '철제 선반'}), {'id': 1});
     });
 
+    test('postMultipart: 글자 칸과 파일을 multipart로, 토큰도 붙인다', () async {
+      final client = ApiClient(
+        readToken: () async => 'abc123',
+        client: MockClient((request) async {
+          if (request.method != 'POST') return http.Response('', 405);
+          expect(request.url.path, '/api/v1/materials/');
+          expect(
+            request.headers['Content-Type'],
+            startsWith('multipart/form-data; boundary='),
+          );
+          expect(request.headers['Authorization'], 'Bearer abc123');
+          final body = utf8.decode(request.bodyBytes, allowMalformed: true);
+          expect(body, contains('name="name"'));
+          expect(body, contains('화이트 체어'));
+          expect(body, contains('name="photo"; filename="pubspec.yaml"'));
+          return jsonResponse({'material_id': 1}, 201);
+        }),
+      );
+
+      // 폰 안의 사진 대신 프로젝트의 파일 하나를 보낸다 (파일을 새로 만들지 않음)
+      final json = await client.postMultipart(
+        '/materials/',
+        fields: {'name': '화이트 체어'},
+        files: {'photo': 'pubspec.yaml'},
+      );
+      expect(json, {'material_id': 1});
+    });
+
+    test('postMultipart: 파일을 읽을 수 없으면 보내지 않고 안내', () async {
+      var sent = false;
+      final client = ApiClient(
+        readToken: () async => null,
+        client: MockClient((_) async {
+          sent = true;
+          return jsonResponse({}, 201);
+        }),
+      );
+
+      await expectLater(
+        client.postMultipart('/materials/', files: {'photo': 'no_such.jpg'}),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            ApiClient.fileError,
+          ),
+        ),
+      );
+      expect(sent, isFalse);
+    });
+
     test('토큰이 있으면 Bearer 헤더를 붙인다', () async {
       final client = ApiClient(
         readToken: () async => 'abc123',
