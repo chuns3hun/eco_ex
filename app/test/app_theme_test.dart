@@ -50,6 +50,22 @@ void main() {
         isNot(const Color(0xFF10B981)),
       );
     });
+
+    test('입력 칸 안내 글자는 보통 굵기의 회색', () {
+      final hint = theme.inputDecorationTheme.hintStyle!;
+      expect(hint.fontWeight, isNot(FontWeight.bold));
+      expect(hint.color, theme.colorScheme.onSurfaceVariant);
+    });
+
+    test('고르는 칩: 고른 칩은 초록 바탕 + 흰 글자 + 흰 체크', () {
+      final chip = theme.chipTheme;
+      const selected = {WidgetState.selected};
+      expect(chip.color!.resolve(selected), const Color(0xFF10B981));
+      expect(chip.color!.resolve({}), isNot(const Color(0xFF10B981)));
+      expect(chip.checkmarkColor, Colors.white);
+      final labelColor = chip.labelStyle!.color as WidgetStateColor;
+      expect(labelColor.resolve(selected), Colors.white);
+    });
   });
 
   group('AuthProvider', () {

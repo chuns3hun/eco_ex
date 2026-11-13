@@ -57,6 +57,7 @@ class AppTheme {
         ),
       ),
       // 입력 칸: 흰 바탕, 옅은 테두리, 둥근 모서리. 고르면 초록 테두리
+      // 안내 글자는 보통 굵기의 회색 (로그인 화면만 굵은 검정으로 따로 지정)
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colorScheme.surfaceContainerLowest,
@@ -66,14 +67,33 @@ class AppTheme {
         ),
         hintStyle: TextStyle(
           fontSize: bodySize,
-          fontWeight: FontWeight.bold,
-          color: colorScheme.onSurface,
+          color: colorScheme.onSurfaceVariant,
         ),
         border: inputBorder(colorScheme.outlineVariant),
         enabledBorder: inputBorder(colorScheme.outlineVariant),
         focusedBorder: inputBorder(primary),
         errorBorder: inputBorder(colorScheme.error),
         focusedErrorBorder: inputBorder(colorScheme.error),
+      ),
+      // 고르는 칩(ChoiceChip): 고른 칩은 초록 바탕 + 흰 글자 + 흰 체크
+      chipTheme: ChipThemeData(
+        shape: const StadiumBorder(),
+        side: BorderSide(color: colorScheme.outlineVariant),
+        color: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? primary
+              : colorScheme.surfaceContainerLowest,
+        ),
+        checkmarkColor: Colors.white,
+        labelStyle: TextStyle(
+          fontSize: smallSize,
+          fontWeight: FontWeight.bold,
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Colors.white
+                : colorScheme.onSurfaceVariant,
+          ),
+        ),
       ),
       // 알약 모양 탭(SegmentedButton): 고른 쪽 초록 바탕 + 흰 글자
       segmentedButtonTheme: SegmentedButtonThemeData(
