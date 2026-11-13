@@ -6,8 +6,8 @@ import '../../features/login/login_provider.dart';
 import '../../features/login/login_service.dart';
 import '../../models/login_texts.dart';
 import '../../models/member_type.dart';
-import '../common/coming_soon_view.dart';
 import '../main/main_tab_screen.dart';
+import '../signup/signup_screen.dart';
 
 /// 로그인 화면. 앱을 켜면 맨 처음 나온다. (로그인 PRD 4장)
 /// Figma: docs/figma/login_personal.png, login_company.png
@@ -86,13 +86,12 @@ class _LoginViewState extends State<_LoginView> {
   }
 
   /// 회원가입: 지금은 "준비 중" 화면을 위로 연다 (PRD 3-e)
+  /// 회원가입 화면을 위로 연다. 고른 탭을 그대로 넘긴다 (회원가입 PRD 10-3)
   void _onSignupPressed() {
+    final memberType = context.read<LoginProvider>().memberType;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text(LoginTexts.signupTitle)),
-          body: const ComingSoonView(title: LoginTexts.signupTitle),
-        ),
+        builder: (_) => SignupScreen(initialMemberType: memberType),
       ),
     );
   }
