@@ -2,6 +2,7 @@ import 'package:app/core/app_theme.dart';
 import 'package:app/features/auth/auth_provider.dart';
 import 'package:app/models/member_type.dart';
 import 'package:app/views/main/main_tab_screen.dart';
+import 'package:app/views/sell/sell_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -86,14 +87,37 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(MainTabScreen.companyOnlyMessage), findsNothing);
-      expect(find.widgetWithText(AppBar, '판매 등록'), findsOneWidget);
-      expect(find.text('판매 등록 화면을 만들고 있어요.'), findsOneWidget);
+      expect(find.byType(SellScreen), findsOneWidget);
 
-      await tester.pageBack();
+      await tester.tap(find.byKey(const Key('sell_back'))); // 왼쪽 위 화살표
+      await tester.pumpAndSettle();
+      expect(find.byType(SellScreen), findsNothing);
+
+      // 폰의 뒤로 가기도 돌아온다
+      await tester.tap(tab('등록'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SellScreen), findsNothing);
+      expect(find.text('홈 화면을 만들고 있어요.'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+    });
+
+    testWidgets('등록을 마치고 돌아오면 홈 탭이 보인다', (tester) async {
+      final auth = AuthProvider()
+        ..setMember(memberType: MemberType.company, name: '기업');
+      await openApp(tester, auth: auth);
+      await tester.tap(tab('지도'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(tab('등록'));
+      await tester.pumpAndSettle();
+      // 등록 성공(4단계)과 같이 판매 등록 화면이 true를 돌려주고 닫힌다
+      tester.state<NavigatorState>(find.byType(Navigator)).pop(true);
       await tester.pumpAndSettle();
 
       expect(find.text('홈 화면을 만들고 있어요.'), findsOneWidget);
-      expect(find.byType(NavigationBar), findsOneWidget);
     });
   });
 }

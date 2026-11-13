@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../features/auth/auth_provider.dart';
 import '../common/coming_soon_view.dart';
+import '../sell/sell_screen.dart';
 
 /// 아래 탭 하나의 정보
 class _Tab {
@@ -23,6 +24,9 @@ class _Tab {
 /// 팀원이 화면을 만들면 [_tabs]에서 해당 탭의 screen만 바꿔 끼운다.
 class MainTabScreen extends StatefulWidget {
   const MainTabScreen({super.key});
+
+  /// 홈 탭 위치
+  static const int homeTabIndex = 0;
 
   /// 등록 탭 위치
   static const int sellTabIndex = 2;
@@ -48,12 +52,13 @@ class _MainTabScreenState extends State<MainTabScreen> {
       selectedIcon: Icons.map,
       screen: ComingSoonView(title: '지도'),
     ),
-    // 등록: 탭 화면을 바꾸지 않고 위로 새 화면을 연다. (_openSellScreen)
+    // 등록: 탭 화면을 바꾸지 않고 위로 판매 등록 화면을 연다. (_openSellScreen)
+    // 이 탭은 아래 화면 자리를 쓰지 않으므로 빈 위젯을 둔다.
     _Tab(
       label: '등록',
       icon: Icons.add_box_outlined,
       selectedIcon: Icons.add_box,
-      screen: ComingSoonView(title: '판매 등록'),
+      screen: SizedBox.shrink(),
     ),
     _Tab(
       label: '에코봇',
@@ -80,7 +85,8 @@ class _MainTabScreenState extends State<MainTabScreen> {
   }
 
   /// 등록 탭: 기업 회원이면 판매 등록 화면을 위로 열고, 아니면 안내만 한다.
-  void _openSellScreen() {
+  /// 등록을 마치고(완료 화면에서 홈으로) 돌아오면 홈 탭을 보여 준다. (판매 등록 PRD 3-i)
+  Future<void> _openSellScreen() async {
     final isCompany = context.read<AuthProvider>().isCompany;
     if (!isCompany) {
       ScaffoldMessenger.of(context)
@@ -93,15 +99,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
         );
       return;
     }
-    final sellTab = _tabs[MainTabScreen.sellTabIndex];
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('판매 등록')),
-          body: sellTab.screen,
-        ),
-      ),
-    );
+    // 판매 등록 화면은 등록에 성공하면 true를 돌려준다 (완료 화면으로 바뀔 때)
+    final registered = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const SellScreen()));
+    if (registered == true && mounted) {
+      setState(() => _index = MainTabScreen.homeTabIndex);
+    }
   }
 
   @override
