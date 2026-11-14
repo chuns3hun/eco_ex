@@ -181,7 +181,7 @@ void main() {
     expect(find.byType(SellScreen), findsNothing);
 
     // 더미 자재 목록에 남는다
-    expect(DummyMaterialStore.materials.single['sale_type'], 'TIMESALE');
+    expect(DummyMaterialStore.materials.last['sale_type'], 'TIMESALE');
     expect(DummyMaterialStore.slots, hasLength(2));
 
     await tester.tap(key('sell_complete_home'));

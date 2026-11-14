@@ -66,11 +66,12 @@ class SellService {
 }
 
 /// 더미 자재·수거 슬롯 목록. 앱이 켜져 있는 동안만 남는다. (PRD 3-k, 10-13)
-/// 홈·상세 화면 담당자도 더미로 쓸 수 있게 v1 응답과 같은 JSON 모양으로 둔다.
+/// 홈·상세 화면도 더미로 쓸 수 있게 v1 응답과 같은 JSON 모양으로 둔다.
+/// 처음 쓸 때 예시 자재 6개가 들어간다. 시각은 그때(앱을 켠 뒤 처음) 기준이다. (앱 홈 PRD 3-j)
 class DummyMaterialStore {
   DummyMaterialStore._();
 
-  static final List<Map<String, dynamic>> _materials = [];
+  static final List<Map<String, dynamic>> _materials = _seeds(DateTime.now());
   static final List<Map<String, dynamic>> _slots = [];
 
   /// 등록한 자재 (v1 자재 응답 모양)
@@ -80,15 +81,114 @@ class DummyMaterialStore {
   /// 등록한 수거 슬롯 (`material_id` 포함)
   static List<Map<String, dynamic>> get slots => List.unmodifiable(_slots);
 
-  /// 테스트용: 처음 상태로
+  /// 처음 상태(예시 자재 6개)로. 시각은 지금 기준
   static void reset() {
+    _materials
+      ..clear()
+      ..addAll(_seeds(DateTime.now()));
+    _slots.clear();
+  }
+
+  /// 자재를 모두 지운다 (빈 목록 확인, 테스트)
+  static void clear() {
     _materials.clear();
     _slots.clear();
   }
 
+  /// 예시 자재 6개 (앱 홈 PRD 3-j 표). [now]는 앱을 켠 시각.
+  /// 마지막 2개는 팔렸거나(수량 0) 마감이 지나 홈 목록에 나오지 않는다.
+  static List<Map<String, dynamic>> _seeds(DateTime now) => [
+    _seed(1, 'MDF 합판 패널', '목재', 'A', 24, 180, price: 264000, origin: 480000),
+    _seed(2, '알루미늄 트러스', '금속', null, 12, 120, price: 726000, origin: 1320000),
+    _seed(
+      3,
+      '전시용 냉장고',
+      '가전',
+      'B',
+      2,
+      90,
+      origin: 900000,
+      start: 250000,
+      min: 100000,
+      drop: 10000,
+      startAt: now.subtract(const Duration(hours: 13)),
+      deadline: now.add(const Duration(hours: 5)),
+    ),
+    _seed(
+      4,
+      'LED 스포트라이트',
+      '가전',
+      'A',
+      12,
+      6,
+      origin: 300000,
+      start: 180000,
+      min: 50000,
+      drop: 5000,
+      startAt: now.subtract(const Duration(hours: 19)),
+      deadline: now.add(const Duration(days: 20)),
+    ),
+    _seed(5, '물류 팔레트', '물류', 'C', 0, 25, price: 30000, origin: 50000),
+    _seed(
+      6,
+      '전시 부스 의자',
+      '가구',
+      'B',
+      10,
+      40,
+      origin: 80000,
+      start: 50000,
+      min: 20000,
+      drop: 1000,
+      startAt: now.subtract(const Duration(days: 2)),
+      deadline: now.subtract(const Duration(hours: 1)),
+    ),
+  ];
+
+  /// 예시 자재 하나 (v1 자재 응답 모양). [start]가 있으면 타임세일, 없으면 정가.
+  static Map<String, dynamic> _seed(
+    int id,
+    String name,
+    String category,
+    String? grade,
+    int quantity,
+    double weightKg, {
+    int? price,
+    int? origin,
+    int? start,
+    int? min,
+    int? drop,
+    DateTime? startAt,
+    DateTime? deadline,
+  }) => {
+    'material_id': id,
+    'name': name,
+    'category': category,
+    'condition_grade': grade,
+    'sale_type': start == null ? 'FIXED' : 'TIMESALE',
+    'quantity': quantity,
+    'weight_kg': weightKg.toStringAsFixed(2),
+    'origin_price': origin,
+    'price': price,
+    'current_price': price ?? start, // 타임세일 지금 가격은 홈이 불러올 때 계산
+    'photo_url': null,
+    'pickup_location': 'KINTEX 제1전시장',
+    'seller': {'company_id': 1, 'company_name': '(주)그린전시'},
+    'timesale': start == null
+        ? null
+        : {
+            'start_price': start,
+            'min_price': min,
+            'drop_per_hour': drop,
+            'start_at': _time(startAt!),
+            'deadline': _time(deadline!),
+            'is_ended': false,
+          },
+  };
+
   static String _time(DateTime time) => time.toLocal().toIso8601String();
 
-  /// 자재를 더하고 v1 응답 모양을 돌려준다. 번호는 1, 2, 3, …
+  /// 자재를 더하고 v1 응답 모양을 돌려준다. 번호는 예시 자재 다음부터 (7, 8, …)
   static Map<String, dynamic> addMaterial(
     MaterialRequest request,
     DummySeller seller,
