@@ -38,14 +38,15 @@ class SignupService {
     final type = request.memberType;
 
     // 중복 확인: 이메일은 같은 회원 종류 안에서, 사업자등록번호는 기업끼리 (v1 서버와 같음)
-    final fieldErrors = <String, List<String>>{
-      if (DummyAccountStore.find(email: request.email, memberType: type) !=
-          null)
-        'email': [_alreadyExists('이메일', type)],
-      if (request case CompanySignupRequest(:final businessNumber)
-          when DummyAccountStore.hasBusinessNumber(businessNumber))
-        'business_number': [_alreadyExists('사업자등록번호', type)],
-    };
+    final fieldErrors = <String, List<String>>{};
+    if (DummyAccountStore.find(email: request.email, memberType: type) !=
+        null) {
+      fieldErrors['email'] = [_alreadyExists('이메일', type)];
+    }
+    if (request is CompanySignupRequest &&
+        DummyAccountStore.hasBusinessNumber(request.businessNumber)) {
+      fieldErrors['business_number'] = [_alreadyExists('사업자등록번호', type)];
+    }
     if (fieldErrors.isNotEmpty) {
       throw ApiException(
         ApiClient.badRequestError,
