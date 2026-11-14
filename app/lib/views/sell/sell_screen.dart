@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/sell/photo_picker.dart';
@@ -16,7 +17,7 @@ import 'sell_widgets.dart';
 
 /// 판매 상품 등록 화면. (판매 등록 PRD 3장, 4장)
 /// Figma: docs/figma/sell_timesale.png, sell_fixed.png
-/// 화면 글자는 SellTexts, 숫자·날짜 모양은 SellFormat, 상태와 칸 검사는 SellProvider.
+/// 화면 글자는 SellTexts, 숫자·날짜 모양은 AppFormat, 상태와 칸 검사는 SellProvider.
 class SellScreen extends StatelessWidget {
   const SellScreen({
     super.key,
@@ -396,7 +397,7 @@ class _SellViewState extends State<_SellView> {
                       key: const Key('sell_pickup_date'),
                       text: provider.pickupDate == null
                           ? null
-                          : SellFormat.date(provider.pickupDate!),
+                          : AppFormat.date(provider.pickupDate!),
                       hint: SellTexts.pickupDateHint,
                       icon: Icons.expand_more,
                       onTap: _onPickupDatePressed,
@@ -628,7 +629,7 @@ class _SellViewState extends State<_SellView> {
               key: const Key('sell_deadline'),
               text: !on
                   ? SellTexts.notAvailable
-                  : (deadline == null ? null : SellFormat.dateTime(deadline)),
+                  : (deadline == null ? null : AppFormat.dateTime(deadline)),
               hint: SellTexts.deadlineHint,
               icon: on ? Icons.calendar_today_outlined : Icons.lock_outline,
               onTap: on ? _onDeadlinePressed : null,
@@ -683,7 +684,7 @@ class _SellViewState extends State<_SellView> {
               width: width,
               child: SellSlotChip(
                 key: Key('sell_slot_$hour'),
-                label: SellFormat.slot(hour),
+                label: AppFormat.slot(hour),
                 selected: provider.slots.contains(hour),
                 onTap: provider.isPastSlot(hour)
                     ? null

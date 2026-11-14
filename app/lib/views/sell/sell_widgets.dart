@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
-import '../../features/sell/sell_provider.dart';
 
 /// 판매 등록 화면·완료 화면이 같이 쓰는 작은 위젯. (판매 등록 PRD 10-29)
 /// 화면 파일이 300줄을 넘지 않게 따로 모았다.
@@ -254,7 +254,7 @@ class SellPriceBox extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            SellFormat.won(value),
+            AppFormat.won(value),
             style: theme.textTheme.titleMedium?.copyWith(
               color: highlight ? colors.primary : null,
             ),
