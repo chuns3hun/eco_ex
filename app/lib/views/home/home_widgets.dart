@@ -332,3 +332,51 @@ class HomeCategoryRow extends StatelessWidget {
     );
   }
 }
+
+/// 안내: 회색 아이콘 + 글자 (+ 버튼). 빈 목록, 불러오기 실패 (PRD 3-i)
+class HomeMessage extends StatelessWidget {
+  const HomeMessage({
+    super.key,
+    this.icon,
+    required this.text,
+    this.buttonText,
+    this.onButton,
+  });
+
+  final IconData? icon;
+  final String text;
+  final String? buttonText;
+  final VoidCallback? onButton;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 40, color: colors.onSurfaceVariant),
+            const SizedBox(height: 8),
+          ],
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          if (buttonText != null) ...[
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const Key('home_retry'),
+              onPressed: onButton,
+              child: Text(buttonText!),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

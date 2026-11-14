@@ -1,110 +1,100 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../features/home/home_provider.dart';
+import '../../features/home/home_service.dart';
 import '../../models/home_texts.dart';
 import '../../models/material.dart';
 import 'home_widgets.dart';
 
 /// 앱 홈 (자재 목록). 로그인하면 처음 보이는 아래 탭의 홈. (앱 홈 PRD 3장, 4장)
 /// Figma: docs/figma/home.png
-/// 3단계: 글자는 HomeTexts, 카드는 MaterialItem. 아직 예시 자재로 보여 주고, 불러오기·새로고침·1초 갱신은 4단계에서.
+/// 글자는 HomeTexts, 상태와 불러오기는 HomeProvider, 자재는 HomeService가 가져온다.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.homeService, this.now});
 
+  /// 테스트에서 바꿔 끼운다. 없으면 기본 HomeService
+  final HomeService? homeService;
+
+  /// 지금 시각 (테스트에서 정할 수 있다). 없으면 DateTime.now
+  final DateTime Function()? now;
+
+  @override
+  Widget build(BuildContext context) {
+    // 화면이 생길 때 한 번 불러온다 (PRD 10-20)
+    return ChangeNotifierProvider<HomeProvider>(
+      create: (_) =>
+          HomeProvider(service: homeService ?? HomeService(now: now))..load(),
+      child: _HomeView(now: now ?? DateTime.now),
+    );
+  }
+}
+
+class _HomeView extends StatefulWidget {
+  const _HomeView({required this.now});
+
+  final DateTime Function() now;
+
+  @override
+  State<_HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<_HomeView> {
   static const double _sidePadding = 16;
+  static const double _messageGap = 48;
+
+  /// 1초 타이머 하나 (PRD 10-22). 24시간 미만 남은 타임세일이 있을 때만 다시 그린다.
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (context.read<HomeProvider>().hasCountdown(widget.now())) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel(); // 화면이 사라지면 타이머를 멈춘다
+    super.dispose();
+  }
 
   /// 검색창·카테고리·카드를 누르면 "준비 중" (PRD 3-d, 3-g)
-  void _showComingSoon(BuildContext context) {
+  void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        const SnackBar(
-          content: Text(HomeTexts.comingSoon),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
+  }
+
+  /// 당겨서 새로고침. 실패하면 목록은 그대로 두고 안내만 (PRD 3-e, 3-i)
+  Future<void> _onRefresh() async {
+    final error = await context.read<HomeProvider>().refresh();
+    if (error != null && mounted) _showMessage(error);
   }
 
   @override
   Widget build(BuildContext context) {
-    void comingSoon() => _showComingSoon(context);
-    final now = DateTime.now();
-
-    // 3단계 예시 자재 (Figma 값). 4단계에서 더미 자재 목록(HomeService)으로 바꾼다.
-    final examples = [
-      _example(
-        1,
-        '목재',
-        'MDF 합판 패널',
-        24,
-        180,
-        'A',
-        price: 264000,
-        origin: 480000,
-      ),
-      _example(
-        2,
-        '금속',
-        '알루미늄 트러스',
-        12,
-        120,
-        null,
-        price: 726000,
-        origin: 1320000,
-      ),
-      _example(
-        3,
-        '가전',
-        '전시용 냉장고',
-        2,
-        90,
-        'B',
-        price: 120000,
-        start: 250000,
-        deadline: now.add(const Duration(hours: 5)),
-      ),
-      _example(
-        4,
-        '가전',
-        'LED 스포트라이트',
-        12,
-        6,
-        'A',
-        price: 85000,
-        start: 180000,
-        deadline: now.add(const Duration(days: 20)),
-      ),
-    ];
-    // 정가 / 타임세일 두 구역으로 나눈다
-    final fixed = examples.where((m) => m.timesale == null).toList();
-    final timesale = examples.where((m) => m.timesale != null).toList();
-
-    Widget card(MaterialItem item) =>
-        HomeMaterialCard(item: item, now: now, onTap: comingSoon);
+    final provider = context.watch<HomeProvider>();
+    final now = widget.now();
+    void comingSoon() => _showMessage(HomeTexts.comingSoon);
 
     return RefreshIndicator(
-      // 4단계: 아래로 당기면 목록을 새로 불러온다
-      onRefresh: () async {},
+      onRefresh: _onRefresh,
       child: ListView(
+        // 목록이 짧아도 당길 수 있게
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(_sidePadding, 12, _sidePadding, 24),
         children: [
           _SearchBar(onTap: comingSoon),
-          const HomeSectionTitle(
-            title: HomeTexts.fixedTitle,
-            subtitle: HomeTexts.fixedSubtitle,
-          ),
-          HomeCardRow(
-            key: const Key('home_fixed_row'),
-            cards: [for (final item in fixed) card(item)],
-          ),
-          const HomeSectionTitle(
-            title: HomeTexts.timesaleTitle,
-            subtitle: HomeTexts.timesaleSubtitle,
-          ),
-          HomeCardRow(
-            key: const Key('home_timesale_row'),
-            cards: [for (final item in timesale) card(item)],
-          ),
+          ..._materialSections(provider, now, comingSoon),
           HomeSectionTitle(
             title: HomeTexts.categoryTitle,
             subtitle: HomeTexts.categoryMore,
@@ -119,46 +109,68 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  /// 3단계 예시 자재 하나. [deadline]이 있으면 타임세일, 없으면 정가.
-  static MaterialItem _example(
-    int id,
-    String category,
-    String name,
-    int quantity,
-    double weightKg,
-    String? grade, {
-    required int price,
-    int? origin,
-    int? start,
-    DateTime? deadline,
-  }) {
-    final isTimesale = deadline != null;
-    return MaterialItem(
-      materialId: id,
-      name: name,
-      category: category,
-      conditionGrade: grade,
-      saleType: isTimesale ? SaleType.timesale : SaleType.fixed,
-      quantity: quantity,
-      weightKg: weightKg,
-      originPrice: origin,
-      price: isTimesale ? null : price,
-      currentPrice: price,
-      photoUrl: null,
-      pickupLocation: 'KINTEX',
-      sellerId: 1,
-      sellerName: '(주)그린전시',
-      timesale: isTimesale
-          ? MaterialTimesale(
-              startPrice: start!,
-              minPrice: 0,
-              dropPerHour: 1000,
-              startAt: deadline.subtract(const Duration(days: 30)),
-              deadline: deadline,
-              isEnded: false,
-            )
-          : null,
-    );
+  /// 두 구역 자리: 처음 로딩 / 처음 불러오기 실패 / 모두 빔 / 두 구역 (PRD 3-i)
+  List<Widget> _materialSections(
+    HomeProvider provider,
+    DateTime now,
+    VoidCallback onCardTap,
+  ) {
+    if (!provider.hasLoaded) {
+      final error = provider.error;
+      if (provider.isLoading || error == null) {
+        return [
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: _messageGap),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ];
+      }
+      return [
+        HomeMessage(
+          key: const Key('home_error'),
+          icon: Icons.wifi_off_outlined,
+          text: error,
+          buttonText: HomeTexts.retryButton,
+          onButton: provider.load,
+        ),
+      ];
+    }
+
+    final fixed = provider.fixedItems;
+    final timesale = provider.timesaleItems;
+    if (fixed.isEmpty && timesale.isEmpty) {
+      return [
+        const HomeMessage(
+          key: Key('home_empty'),
+          icon: Icons.inventory_2_outlined,
+          text: HomeTexts.emptyAll,
+        ),
+      ];
+    }
+
+    Widget row(String key, List<MaterialItem> items, String emptyText) {
+      if (items.isEmpty) return HomeMessage(text: emptyText);
+      return HomeCardRow(
+        key: Key(key),
+        cards: [
+          for (final item in items)
+            HomeMaterialCard(item: item, now: now, onTap: onCardTap),
+        ],
+      );
+    }
+
+    return [
+      const HomeSectionTitle(
+        title: HomeTexts.fixedTitle,
+        subtitle: HomeTexts.fixedSubtitle,
+      ),
+      row('home_fixed_row', fixed, HomeTexts.emptyFixed),
+      const HomeSectionTitle(
+        title: HomeTexts.timesaleTitle,
+        subtitle: HomeTexts.timesaleSubtitle,
+      ),
+      row('home_timesale_row', timesale, HomeTexts.emptyTimesale),
+    ];
   }
 }
 

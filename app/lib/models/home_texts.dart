@@ -19,11 +19,14 @@ class HomeTexts {
   /// 검색창·카테고리·카드를 누르면 (자재 검색·상품 상세 프로그램 전까지)
   static const String comingSoon = '준비 중인 기능이에요';
 
-  // 안내 (PRD 3-i): 4단계에서 쓴다
+  // 안내 (PRD 3-i)
   static const String emptyAll = '아직 판매 중인 자재가 없어요';
   static const String emptyFixed = '판매 중인 전시 자재가 없어요';
   static const String emptyTimesale = '진행 중인 타임세일이 없어요';
   static const String retryButton = '다시 시도';
+
+  /// 예상하지 못한 오류
+  static const String unknownError = '목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
 
   // ---------- 카드 글자 (PRD 3-d) ----------
 
