@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../features/auth/auth_provider.dart';
 import '../common/coming_soon_view.dart';
+import '../home/home_screen.dart';
 import '../sell/sell_screen.dart';
 
 /// 아래 탭 하나의 정보
@@ -40,11 +41,12 @@ class MainTabScreen extends StatefulWidget {
 
 class _MainTabScreenState extends State<MainTabScreen> {
   static const List<_Tab> _tabs = [
+    // 홈: 판매 등록 뒤 새로 불러오도록 build에서 키를 붙여 만든다. (_homeVersion)
     _Tab(
       label: '홈',
       icon: Icons.home_outlined,
       selectedIcon: Icons.home,
-      screen: ComingSoonView(title: '홈'),
+      screen: SizedBox.shrink(),
     ),
     _Tab(
       label: '지도',
@@ -76,6 +78,10 @@ class _MainTabScreenState extends State<MainTabScreen> {
 
   int _index = 0;
 
+  /// 판매 등록을 마칠 때마다 1씩 올린다. 키가 바뀌면 홈 화면을 새로 만들어
+  /// 목록을 다시 불러온다. (앱 홈 PRD 3-f)
+  int _homeVersion = 0;
+
   void _onTabSelected(int index) {
     if (index == MainTabScreen.sellTabIndex) {
       _openSellScreen();
@@ -103,7 +109,10 @@ class _MainTabScreenState extends State<MainTabScreen> {
     final registered = await Navigator.of(context)
         .push<bool>(MaterialPageRoute(builder: (_) => const SellScreen()));
     if (registered == true && mounted) {
-      setState(() => _index = MainTabScreen.homeTabIndex);
+      setState(() {
+        _index = MainTabScreen.homeTabIndex;
+        _homeVersion++;
+      });
     }
   }
 
@@ -113,7 +122,10 @@ class _MainTabScreenState extends State<MainTabScreen> {
       body: SafeArea(
         child: IndexedStack(
           index: _index,
-          children: [for (final tab in _tabs) tab.screen],
+          children: [
+            HomeScreen(key: ValueKey(_homeVersion)),
+            for (final tab in _tabs.skip(1)) tab.screen,
+          ],
         ),
       ),
       bottomNavigationBar: NavigationBar(

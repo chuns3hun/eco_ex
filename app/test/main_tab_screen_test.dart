@@ -1,6 +1,7 @@
 import 'package:app/core/app_theme.dart';
 import 'package:app/features/auth/auth_provider.dart';
 import 'package:app/models/member_type.dart';
+import 'package:app/views/home/home_screen.dart';
 import 'package:app/views/main/main_tab_screen.dart';
 import 'package:app/views/sell/sell_screen.dart';
 import 'package:flutter/material.dart';
@@ -34,11 +35,11 @@ void main() {
     expect(labels, ['홈', '지도', '등록', '에코봇', '마이페이지']);
   });
 
-  testWidgets('처음에는 홈 탭의 준비 중 화면이 보인다', (tester) async {
+  testWidgets('처음에는 홈 탭의 앱 홈 화면이 보인다', (tester) async {
     await openApp(tester);
 
-    expect(find.text('준비 중'), findsOneWidget);
-    expect(find.text('홈 화면을 만들고 있어요.'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('준비 중'), findsNothing);
   });
 
   testWidgets('지도·에코봇·마이페이지 탭을 누르면 각 준비 중 화면이 보인다', (tester) async {
@@ -100,7 +101,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(SellScreen), findsNothing);
-      expect(find.text('홈 화면을 만들고 있어요.'), findsOneWidget);
+      expect(find.byType(HomeScreen).hitTestable(), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
     });
 
@@ -114,10 +115,22 @@ void main() {
       await tester.tap(tab('등록'));
       await tester.pumpAndSettle();
       // 등록 성공(4단계)과 같이 판매 등록 화면이 true를 돌려주고 닫힌다
+      final before = tester
+          .widget(find.byType(HomeScreen, skipOffstage: false))
+          .key;
       tester.state<NavigatorState>(find.byType(Navigator)).pop(true);
       await tester.pumpAndSettle();
 
-      expect(find.text('홈 화면을 만들고 있어요.'), findsOneWidget);
+      expect(
+        find.byType(HomeScreen).hitTestable(),
+        findsOneWidget,
+        reason: '홈 탭이 보인다',
+      );
+      // 홈 화면을 새로 만들어 목록을 다시 불러온다 (앱 홈 PRD 3-f)
+      expect(
+        tester.widget(find.byType(HomeScreen, skipOffstage: false)).key,
+        isNot(before),
+      );
     });
   });
 }
