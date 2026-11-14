@@ -1,6 +1,16 @@
-/// 판매 등록 데이터: 판매 방식, 등록 요청, 서버 응답.
+/// 자재 데이터: 카테고리, 판매 방식, 등록 요청, 서버 응답.
 /// archive/v1 서버(`backend/core/serializers.py`)와 같은 칸 이름을 쓴다. (판매 등록 PRD 5장)
 library;
+
+/// 자재 카테고리 5개 (v1 `material.category`). 회원가입 관심 품목·판매 등록·앱 홈이 같이 쓴다.
+class MaterialCategory {
+  MaterialCategory._();
+
+  static const List<String> all = ['목재', '금속', '가전', '가구', '물류'];
+
+  /// 칩에 보이는 글자: "#목재" (서버에는 "목재")
+  static String chipLabel(String category) => '#$category';
+}
 
 /// 판매 방식. 탭 순서도 이 순서다 (왼쪽 전시 소품, PRD 10-3).
 enum SaleType {
@@ -67,8 +77,7 @@ class MaterialRequest {
 
   static const String path = '/materials/';
 
-  /// 사진 파일 칸 이름
-  static const String photoField = 'photo';
+  static const String photoField = 'photo'; // 사진 파일 칸 이름
 
   final String name;
   final String category;
@@ -79,8 +88,7 @@ class MaterialRequest {
   final TimesaleTerms? timesale;
   final String pickupLocation;
 
-  /// 폰 안의 사진 경로 (photo_picker가 돌려준 파일)
-  final String photoPath;
+  final String photoPath; // 폰 안의 사진 경로 (photo_picker가 돌려준 파일)
 
   SaleType get saleType =>
       timesale == null ? SaleType.fixed : SaleType.timesale;
@@ -159,18 +167,14 @@ class MaterialItem {
   final double weightKg;
   final int? originPrice;
 
-  /// 정가 판매가 (타임세일은 null)
-  final int? price;
-
-  /// 지금 가격 (서버가 계산)
-  final int? currentPrice;
+  final int? price; // 정가 판매가 (타임세일은 null)
+  final int? currentPrice; // 지금 가격 (서버가 계산)
   final String? photoUrl;
   final String pickupLocation;
   final int sellerId;
   final String sellerName;
 
-  /// 타임세일 조건 (정가는 null)
-  final MaterialTimesale? timesale;
+  final MaterialTimesale? timesale; // 타임세일 조건 (정가는 null)
 
   factory MaterialItem.fromJson(Object? json) {
     final map = _map(json, '자재');
@@ -238,8 +242,7 @@ class PickupSlot {
 
   final int pickupId;
 
-  /// 폰 시각으로 바꾼 슬롯 시작 시각
-  final DateTime pickupTime;
+  final DateTime pickupTime; // 폰 시각으로 바꾼 슬롯 시작 시각
   final bool isReserved;
 
   factory PickupSlot.fromJson(Object? json) {

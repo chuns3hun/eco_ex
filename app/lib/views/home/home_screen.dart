@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
-import '../../models/sell_texts.dart';
+import '../../models/material.dart';
 import 'home_widgets.dart';
 
 /// 앱 홈 (자재 목록). 로그인하면 처음 보이는 아래 탭의 홈. (앱 홈 PRD 3장, 4장)
@@ -108,7 +108,7 @@ class HomeScreen extends StatelessWidget {
             onSubtitleTap: comingSoon,
           ),
           HomeCategoryRow(
-            categories: SellTexts.categories,
+            categories: MaterialCategory.all,
             onTap: (_) => comingSoon(),
           ),
         ],

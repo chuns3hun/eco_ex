@@ -566,10 +566,10 @@ class _SellViewState extends State<_SellView> {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final category in SellTexts.categories)
+          for (final category in MaterialCategory.all)
             ChoiceChip(
               key: Key('sell_category_$category'),
-              label: Text(SellTexts.categoryChipLabel(category)),
+              label: Text(MaterialCategory.chipLabel(category)),
               selected: provider.category == category,
               onSelected: (_) => provider.selectCategory(category),
             ),

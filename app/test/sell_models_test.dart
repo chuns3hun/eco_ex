@@ -9,8 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('SellTexts', () {
     test('카테고리는 회원가입과 같은 5개 (v1 material.category)', () {
-      expect(SellTexts.categories, ['목재', '금속', '가전', '가구', '물류']);
-      expect(SellTexts.categoryChipLabel('가구'), '#가구');
+      expect(MaterialCategory.all, ['목재', '금속', '가전', '가구', '물류']);
+      expect(MaterialCategory.chipLabel('가구'), '#가구');
     });
 
     test('수거 시간 칩: 09~18시, 1시간씩 9개', () {

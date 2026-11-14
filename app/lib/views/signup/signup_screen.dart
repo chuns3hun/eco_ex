@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../features/signup/signup_provider.dart';
 import '../../features/signup/signup_service.dart';
 import '../../features/signup/signup_validator.dart';
+import '../../models/material.dart';
 import '../../models/member_type.dart';
 import '../../models/signup_options.dart';
 import '../../models/signup_texts.dart';
@@ -277,10 +278,10 @@ class _SignupViewState extends State<_SignupView> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final category in SignupOptions.categories)
+              for (final category in MaterialCategory.all)
                 ChoiceChip(
                   key: Key('signup_category_$category'),
-                  label: Text(SignupOptions.categoryChipLabel(category)),
+                  label: Text(MaterialCategory.chipLabel(category)),
                   selected: _category == category,
                   // 하나만 고른다 (PRD 10-1)
                   onSelected: provider.isLoading

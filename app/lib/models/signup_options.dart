@@ -24,12 +24,7 @@ class SignupOptions {
     '제주특별자치도',
   ];
 
-  /// 관심 품목: 판매 등록과 같은 자재 카테고리 5개
-  /// (individual_member.interest_category, archive/v1 material.category와 같은 값)
-  static const List<String> categories = ['목재', '금속', '가전', '가구', '물류'];
-
-  /// 칩에 보이는 글자: "#목재" (서버에는 "목재"를 보낸다)
-  static String categoryChipLabel(String category) => '#$category';
+  // 관심 품목(자재 카테고리 5개)은 models/material.dart의 MaterialCategory.all을 쓴다.
 
   /// 전시/인테리어 분야: 임시 목록 6개 (company_member.industry)
   /// Figma에 목록이 없어 임시로 정했다. (PRD 3-c)
