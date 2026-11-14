@@ -1,5 +1,4 @@
 import 'material.dart';
-import 'signup_options.dart';
 
 /// 판매 상품 등록·자재 등록 완료 화면에 보이는 글자와 선택 목록.
 /// (구현 가이드라인 4장 2단계 2번: 정적 텍스트 분리, 판매 등록 PRD 3-h·4장)
@@ -9,12 +8,7 @@ class SellTexts {
 
   // ---------- 선택 목록 ----------
 
-  /// 카테고리 5개: 회원가입 관심 품목과 같은 목록 (v1 material.category)
-  static const List<String> categories = SignupOptions.categories;
-
-  /// 칩에 보이는 글자: "#목재" (서버에는 "목재")
-  static String categoryChipLabel(String category) =>
-      SignupOptions.categoryChipLabel(category);
+  // 카테고리 5개는 models/material.dart의 MaterialCategory.all을 쓴다.
 
   /// 수거 시간 칩의 시작 시각: 09:00~18:00, 1시간씩 9개 (PRD 10-4)
   static const List<int> slotHours = [9, 10, 11, 12, 13, 14, 15, 16, 17];
@@ -43,8 +37,8 @@ class SellTexts {
   static const String visionBadge = '분석 준비 중';
   static const String visionDescription = '사진 분석은 준비 중이에요.\n카테고리를 직접 골라 주세요.';
 
-  /// 사진 상자 아래 "0 / 1" (1장만 받는다)
-  static String photoCount(bool hasPhoto) => hasPhoto ? '1 / 1' : '0 / 1';
+  /// 사진 상자 아래 "0 / 1" (1장만 받는다. 고르면 미리보기로 바뀐다)
+  static const String photoCount = '0 / 1';
 
   static const String nameLabel = '상품명';
   static const String nameHint = '예: 화이트 라운지 체어 4개 세트';

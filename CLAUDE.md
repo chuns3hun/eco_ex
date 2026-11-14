@@ -13,3 +13,9 @@
   - 테마: app/lib/core/app_theme.dart
   - 서버 주소: app/lib/core/api_config.dart
   - 공통 요청 함수: app/lib/core/api_client.dart
+  - 숫자·날짜 표시 모양: app/lib/core/app_format.dart
+
+## 코드 작성 원칙
+- 코드는 최대한 간단하게 쓴다. 교수님 앞에서 설명하기 쉬워야 한다.
+- 같은 기능이면 복잡한 방법보다 쉬운 방법을 고르고, 파일 수는 적게 한다.
+- 추천안을 낼 때 "설명하기 쉬운가"를 같이 적는다.

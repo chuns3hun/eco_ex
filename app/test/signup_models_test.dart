@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:app/models/material.dart';
 import 'package:app/models/member_type.dart';
 import 'package:app/models/signup_options.dart';
 import 'package:app/models/signup_request.dart';
@@ -16,8 +17,8 @@ void main() {
     });
 
     test('관심 품목: 판매 등록과 같은 자재 카테고리 5개 (v1 material.category)', () {
-      expect(SignupOptions.categories, ['목재', '금속', '가전', '가구', '물류']);
-      expect(SignupOptions.categoryChipLabel('목재'), '#목재');
+      expect(MaterialCategory.all, ['목재', '금속', '가전', '가구', '물류']);
+      expect(MaterialCategory.chipLabel('목재'), '#목재');
     });
 
     test('전시/인테리어 분야: 임시 6개, Figma 예시 값 포함', () {
@@ -32,7 +33,7 @@ void main() {
       for (final i in SignupOptions.industries) {
         expect(i.length, lessThanOrEqualTo(50));
       }
-      for (final c in SignupOptions.categories) {
+      for (final c in MaterialCategory.all) {
         expect(c.length, lessThanOrEqualTo(20));
       }
     });

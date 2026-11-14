@@ -1,3 +1,4 @@
+import 'package:app/core/app_format.dart';
 import 'package:app/features/sell/sell_provider.dart';
 import 'package:app/models/material.dart';
 import 'package:app/models/sell_texts.dart';
@@ -8,8 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('SellTexts', () {
     test('카테고리는 회원가입과 같은 5개 (v1 material.category)', () {
-      expect(SellTexts.categories, ['목재', '금속', '가전', '가구', '물류']);
-      expect(SellTexts.categoryChipLabel('가구'), '#가구');
+      expect(MaterialCategory.all, ['목재', '금속', '가전', '가구', '물류']);
+      expect(MaterialCategory.chipLabel('가구'), '#가구');
     });
 
     test('수거 시간 칩: 09~18시, 1시간씩 9개', () {
@@ -200,32 +201,32 @@ void main() {
     expect(() => PickupSlot.listFromJson({}), throwsFormatException);
   });
 
-  group('SellFormat', () {
+  group('AppFormat', () {
     test('쉼표와 원', () {
-      expect(SellFormat.comma(0), '0');
-      expect(SellFormat.comma(999), '999');
-      expect(SellFormat.comma(160000), '160,000');
-      expect(SellFormat.comma(999999999), '999,999,999');
-      expect(SellFormat.won(726000), '726,000원');
-      expect(SellFormat.won(null), '—');
-      expect(SellFormat.parseInt('160,000'), 160000);
-      expect(SellFormat.parseInt(''), isNull);
+      expect(AppFormat.comma(0), '0');
+      expect(AppFormat.comma(999), '999');
+      expect(AppFormat.comma(160000), '160,000');
+      expect(AppFormat.comma(999999999), '999,999,999');
+      expect(AppFormat.won(726000), '726,000원');
+      expect(AppFormat.won(null), '—');
+      expect(AppFormat.parseInt('160,000'), 160000);
+      expect(AppFormat.parseInt(''), isNull);
     });
 
     test('중량: 필요 없는 0은 뺀다', () {
-      expect(SellFormat.weight(48), '48');
-      expect(SellFormat.weight(100), '100');
-      expect(SellFormat.weight(12.5), '12.5');
-      expect(SellFormat.weight(12.25), '12.25');
+      expect(AppFormat.weight(48), '48');
+      expect(AppFormat.weight(100), '100');
+      expect(AppFormat.weight(12.5), '12.5');
+      expect(AppFormat.weight(12.25), '12.25');
     });
 
     test('날짜 모양', () {
       final d = DateTime(2026, 9, 30, 18, 5); // 수요일
-      expect(SellFormat.date(d), '9월 30일 (수)');
-      expect(SellFormat.fullDate(d), '2026년 9월 30일 (수)');
-      expect(SellFormat.dateTime(d), '2026.09.30 (수) · 18:05');
-      expect(SellFormat.slot(9), '09:00~10:00');
-      expect(SellFormat.slot(17), '17:00~18:00');
+      expect(AppFormat.date(d), '9월 30일 (수)');
+      expect(AppFormat.fullDate(d), '2026년 9월 30일 (수)');
+      expect(AppFormat.dateTime(d), '2026.09.30 (수) · 18:05');
+      expect(AppFormat.slot(9), '09:00~10:00');
+      expect(AppFormat.slot(17), '17:00~18:00');
     });
   });
 

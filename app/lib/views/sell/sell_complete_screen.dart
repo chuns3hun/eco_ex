@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
-import '../../features/sell/sell_provider.dart';
 import '../../models/material.dart';
 import '../../models/sell_texts.dart';
 import 'sell_widgets.dart';
 
 /// 자재 등록 완료 화면. (판매 등록 PRD 3-i, 4장)
 /// Figma: docs/figma/sell_complete.png
-/// 입력값이 아니라 서버(더미) 응답으로 보여 준다. 글자는 SellTexts, 모양은 SellFormat.
+/// 입력값이 아니라 서버(더미) 응답으로 보여 준다. 글자는 SellTexts, 모양은 AppFormat.
 /// "홈으로"와 폰의 뒤로 가기는 이 화면을 닫는다. 메인 화면은 이미 홈 탭으로 바뀌어 있다.
 class SellCompleteScreen extends StatelessWidget {
   const SellCompleteScreen({
@@ -117,7 +117,7 @@ class SellCompleteScreen extends StatelessWidget {
                   Text(
                     SellTexts.amountLine(
                       material.quantity,
-                      SellFormat.weight(material.weightKg),
+                      AppFormat.weight(material.weightKg),
                     ),
                     style: muted,
                   ),
@@ -148,7 +148,7 @@ class SellCompleteScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       SellTexts.deadlineLine(
-                        SellFormat.dateTime(timesale.deadline),
+                        AppFormat.dateTime(timesale.deadline),
                       ),
                       style: muted,
                     ),
@@ -170,7 +170,7 @@ class SellCompleteScreen extends StatelessWidget {
                   if (slots.isNotEmpty)
                     SellInfoRow(
                       label: SellTexts.scheduleDate,
-                      value: SellFormat.fullDate(slots.first.pickupTime),
+                      value: AppFormat.fullDate(slots.first.pickupTime),
                     ),
                   const SizedBox(height: 8),
                   Text(SellTexts.scheduleTimes, style: muted),
@@ -180,7 +180,7 @@ class SellCompleteScreen extends StatelessWidget {
                     runSpacing: 8,
                     children: [
                       for (final slot in slots)
-                        SellBadge(SellFormat.slot(slot.pickupTime.hour)),
+                        SellBadge(AppFormat.slot(slot.pickupTime.hour)),
                     ],
                   ),
                 ],

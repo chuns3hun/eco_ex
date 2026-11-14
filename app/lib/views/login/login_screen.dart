@@ -99,7 +99,6 @@ class _LoginViewState extends State<_LoginView> {
     }
   }
 
-  /// 회원가입: 지금은 "준비 중" 화면을 위로 연다 (PRD 3-e)
   /// 회원가입 화면을 위로 연다. 고른 탭을 그대로 넘긴다 (회원가입 PRD 10-3)
   void _onSignupPressed() {
     final memberType = context.read<LoginProvider>().memberType;

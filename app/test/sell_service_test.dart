@@ -55,7 +55,7 @@ void main() {
     test('정가 자재: v1 모양으로 돌려주고, 판매자는 로그인한 기업 회원', () async {
       final item = await dummy().registerMaterial(fixedRequest);
 
-      expect(item.materialId, 1);
+      expect(item.materialId, 7); // 예시 자재 6개 다음
       expect(item.saleType, SaleType.fixed);
       expect(item.conditionGrade, isNull); // 등급 분석 전
       expect(item.price, 726000);
@@ -63,7 +63,7 @@ void main() {
       expect(item.timesale, isNull);
       expect(item.sellerId, 3);
       expect(item.sellerName, '(주)그린전시');
-      expect(DummyMaterialStore.materials.single['weight_kg'], '120.50');
+      expect(DummyMaterialStore.materials.last['weight_kg'], '120.50');
     });
 
     test('타임세일 자재: price는 비고 타임세일 조건이 들어간다', () async {
@@ -71,7 +71,7 @@ void main() {
       await service.registerMaterial(fixedRequest);
       final item = await service.registerMaterial(timesaleRequest);
 
-      expect(item.materialId, 2); // 차례로
+      expect(item.materialId, 8); // 차례로
       expect(item.price, isNull);
       expect(item.currentPrice, 160000);
       expect(item.timesale!.minPrice, 100000);
