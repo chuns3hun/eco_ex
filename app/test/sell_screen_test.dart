@@ -44,9 +44,9 @@ void main() {
       expect(find.text('판매 상품 등록'), findsOneWidget);
       expect(find.text('분석 준비 중'), findsOneWidget);
       expect(key('sell_price'), findsNothing);
-      expect(key('sell_origin_price'), findsOneWidget);
+      expect(key('sell_originPrice'), findsOneWidget);
       expect(tester.widget<Switch>(key('sell_timesale_switch')).value, isTrue);
-      for (final k in ['sell_start_price', 'sell_min_price', 'sell_drop']) {
+      for (final k in ['sell_startPrice', 'sell_minPrice', 'sell_drop']) {
         expect(enabled(tester, k), isTrue, reason: k);
       }
       expect(find.text('마감 일시를 선택해 주세요'), findsOneWidget);
@@ -66,7 +66,7 @@ void main() {
       expect(timesaleSwitch.value, isFalse);
       expect(timesaleSwitch.onChanged, isNull);
       expect(find.text('설정 불가'), findsOneWidget);
-      for (final k in ['sell_start_price', 'sell_min_price', 'sell_drop']) {
+      for (final k in ['sell_startPrice', 'sell_minPrice', 'sell_drop']) {
         expect(enabled(tester, k), isFalse, reason: k);
       }
       // 공통 칸 입력값은 남는다
@@ -98,7 +98,7 @@ void main() {
       expect(find.text('12.34'), findsOneWidget);
 
       // 가격 칸은 세 자리마다 쉼표 (PRD 10-8)
-      await tester.enterText(key('sell_origin_price'), '160000');
+      await tester.enterText(key('sell_originPrice'), '160000');
       await tester.pump();
       expect(find.text('160,000'), findsOneWidget);
     });

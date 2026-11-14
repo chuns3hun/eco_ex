@@ -95,13 +95,13 @@ void main() {
     await tester.tap(key('sell_category_가구'));
     await tester.enterText(key('sell_quantity'), '4');
     await tester.enterText(key('sell_weight'), '48.5');
-    await tester.enterText(key('sell_origin_price'), '300000');
+    await tester.enterText(key('sell_originPrice'), '300000');
     await tester.tap(key('sell_deadline'));
     await tester.pumpAndSettle();
     await confirmDialog(tester); // 날짜: 오늘
     await confirmDialog(tester); // 시각: 18:00
-    await tester.enterText(key('sell_start_price'), '160000');
-    await tester.enterText(key('sell_min_price'), '100000');
+    await tester.enterText(key('sell_startPrice'), '160000');
+    await tester.enterText(key('sell_minPrice'), '100000');
     await tester.enterText(key('sell_drop'), '10000');
     await tester.enterText(key('sell_location'), 'KINTEX 4홀');
     await tester.tap(key('sell_pickup_date'));
@@ -121,7 +121,7 @@ void main() {
     expect(find.text(SellTexts.photoRequired), findsOneWidget);
     expect(errorOf(tester, 'sell_name'), SellTexts.nameRequired);
     expect(find.text(SellTexts.categoryRequired), findsOneWidget);
-    expect(errorOf(tester, 'sell_start_price'), SellTexts.startPriceRequired);
+    expect(errorOf(tester, 'sell_startPrice'), SellTexts.startPriceRequired);
     expect(find.text(SellTexts.slotRequired), findsOneWidget);
     expect(find.byType(SellCompleteScreen), findsNothing);
 
@@ -137,12 +137,12 @@ void main() {
   testWidgets('가격 관계가 틀리면 그 칸 아래 안내', (tester) async {
     await openSell(tester);
     await fillTimesale(tester);
-    await tester.enterText(key('sell_min_price'), '200000');
+    await tester.enterText(key('sell_minPrice'), '200000');
 
     await tester.tap(key('sell_submit'));
     await tester.pumpAndSettle();
 
-    expect(errorOf(tester, 'sell_min_price'), SellTexts.minPriceTooHigh);
+    expect(errorOf(tester, 'sell_minPrice'), SellTexts.minPriceTooHigh);
     expect(find.byType(SellCompleteScreen), findsNothing);
   });
 

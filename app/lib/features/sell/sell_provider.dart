@@ -29,8 +29,13 @@ enum SellField {
 
   final String? serverName;
 
-  static SellField? fromServer(String name) =>
-      values.where((field) => field.serverName == name).firstOrNull;
+  /// 서버 칸 이름 → 화면 칸. 모르는 칸이면 null (회원가입 SignupField와 같은 모양)
+  static SellField? fromServer(String name) {
+    for (final field in values) {
+      if (field.serverName == name) return field;
+    }
+    return null;
+  }
 }
 
 /// 화면의 글자 칸 값 (입력 칸 컨트롤러는 화면에 둔다. 회원가입과 같은 방식)
@@ -93,8 +98,12 @@ class SellProvider extends ChangeNotifier {
   String? get formError => _formError;
 
   /// 화면 위에서 첫 번째로 틀린 칸
-  SellField? get firstError =>
-      SellField.values.where(_errors.containsKey).firstOrNull;
+  SellField? get firstError {
+    for (final field in SellField.values) {
+      if (_errors.containsKey(field)) return field;
+    }
+    return null;
+  }
 
   /// 고른 것이 하나라도 있는지 (작성 중 나가기 확인, PRD 3-j)
   bool get hasSelection =>
@@ -104,45 +113,64 @@ class SellProvider extends ChangeNotifier {
       _pickupDate != null ||
       _slots.isNotEmpty;
 
-  DateTime get now => _now();
-
   DateTime get today {
     final now = _now();
     return DateTime(now.year, now.month, now.day);
   }
 
-  void _change(void Function() update, [List<SellField> fields = const []]) {
-    if (_isLoading) return; // 로딩 중에는 바꾸지 않는다
-    update();
-    fields.forEach(_errors.remove);
-    notifyListeners();
-  }
+  // 고르는 값 바꾸기: 로딩 중에는 바꾸지 않고, 그 칸의 안내를 지운다.
 
   /// 탭을 바꾸면 보이던 오류를 모두 지운다 (PRD 3-a)
-  void selectSaleType(SaleType type) => _change(() {
+  void selectSaleType(SaleType type) {
+    if (_isLoading) return;
     _saleType = type;
     _errors.clear();
     _formError = null;
-  });
+    notifyListeners();
+  }
 
-  void setPhoto(String path) =>
-      _change(() => _photoPath = path, [SellField.photo]);
+  void setPhoto(String path) {
+    if (_isLoading) return;
+    _photoPath = path;
+    _errors.remove(SellField.photo);
+    notifyListeners();
+  }
 
-  void selectCategory(String category) =>
-      _change(() => _category = category, [SellField.category]);
+  void selectCategory(String category) {
+    if (_isLoading) return;
+    _category = category;
+    _errors.remove(SellField.category);
+    notifyListeners();
+  }
 
-  void setDeadline(DateTime deadline) =>
-      _change(() => _deadline = deadline, [SellField.deadline]);
+  void setDeadline(DateTime deadline) {
+    if (_isLoading) return;
+    _deadline = deadline;
+    _errors.remove(SellField.deadline);
+    notifyListeners();
+  }
 
   /// 수거 날짜를 바꾸면, 지난 시간이 된 칩은 풀린다 (PRD 3-e)
-  void setPickupDate(DateTime date) => _change(() {
+  void setPickupDate(DateTime date) {
+    if (_isLoading) return;
     _pickupDate = DateTime(date.year, date.month, date.day);
-    _slots.removeWhere(isPastSlot);
-  }, [SellField.pickupDate, SellField.slots]);
+    _slots.removeWhere((hour) => isPastSlot(hour));
+    _errors.remove(SellField.pickupDate);
+    _errors.remove(SellField.slots);
+    notifyListeners();
+  }
 
-  void toggleSlot(int hour) => _change(() {
-    if (!_slots.remove(hour)) _slots.add(hour);
-  }, [SellField.slots]);
+  /// 시간 칩: 고른 칩이면 풀고, 아니면 고른다
+  void toggleSlot(int hour) {
+    if (_isLoading) return;
+    if (_slots.contains(hour)) {
+      _slots.remove(hour);
+    } else {
+      _slots.add(hour);
+    }
+    _errors.remove(SellField.slots);
+    notifyListeners();
+  }
 
   /// 칸을 고치면 그 칸의 안내만 지운다
   void clearError(SellField field) {
@@ -204,12 +232,13 @@ class SellProvider extends ChangeNotifier {
 
   /// 400 칸별 오류는 그 칸 아래, 나머지는 등록 버튼 위 (PRD 3-h)
   void _showServerError(ApiException e) {
-    for (final MapEntry(:key, :value) in e.fieldErrors.entries) {
-      final field = SellField.fromServer(key);
+    for (final entry in e.fieldErrors.entries) {
+      final field = SellField.fromServer(entry.key);
+      final message = entry.value.first;
       if (field == null) {
-        _formError ??= value.first; // sale_type, start_at 등
+        _formError ??= message; // sale_type, start_at 등은 버튼 위
       } else {
-        _errors[field] = value.first;
+        _errors[field] = message;
       }
     }
     if (e.fieldErrors.isEmpty) _formError = e.message;
@@ -251,73 +280,89 @@ class SellProvider extends ChangeNotifier {
     );
   }
 
-  /// 칸 검사 (PRD 3-h). 틀린 칸 → 안내 문구. 칸마다 첫 번째 안내만 남긴다.
+  /// 칸 검사 (PRD 3-h). 틀린 칸 → 안내 문구. 화면 위에서부터 차례로 본다.
   Map<SellField, String> _validate(SellForm form, DateTime now) {
     final errors = <SellField, String>{};
-    void need(SellField field, bool ok, String message) {
-      if (!ok) errors.putIfAbsent(field, () => message);
+
+    if (_photoPath == null) {
+      errors[SellField.photo] = SellTexts.photoRequired;
+    }
+    if (form.name.trim().isEmpty) {
+      errors[SellField.name] = SellTexts.nameRequired;
+    }
+    if (_category == null) {
+      errors[SellField.category] = SellTexts.categoryRequired;
     }
 
     final quantity = AppFormat.parseInt(form.quantity);
-    final weight = form.weight;
-    need(SellField.photo, _photoPath != null, SellTexts.photoRequired);
-    need(SellField.name, form.name.trim().isNotEmpty, SellTexts.nameRequired);
-    need(SellField.category, _category != null, SellTexts.categoryRequired);
-    need(SellField.quantity, quantity != null, SellTexts.quantityRequired);
-    need(SellField.quantity, (quantity ?? 1) >= 1, SellTexts.quantityTooSmall);
-    need(SellField.weight, weight.isNotEmpty, SellTexts.weightRequired);
-    need(SellField.weight, _validWeight(weight), SellTexts.weightInvalid);
-    if (!isTimesale) {
-      need(SellField.price, form.price.isNotEmpty, SellTexts.priceRequired);
+    if (quantity == null) {
+      errors[SellField.quantity] = SellTexts.quantityRequired;
+    } else if (quantity < 1) {
+      errors[SellField.quantity] = SellTexts.quantityTooSmall;
     }
-    need(
-      SellField.originPrice,
-      form.originPrice.isNotEmpty,
-      SellTexts.originPriceRequired,
-    );
-    if (isTimesale) _validateTimesale(form, now, need);
-    need(
-      SellField.location,
-      form.location.trim().isNotEmpty,
-      SellTexts.locationRequired,
-    );
 
+    if (form.weight.isEmpty) {
+      errors[SellField.weight] = SellTexts.weightRequired;
+    } else if (!_validWeight(form.weight)) {
+      errors[SellField.weight] = SellTexts.weightInvalid;
+    }
+
+    // 정가(전시 자재)만 판매가를 본다
+    if (!isTimesale && form.price.isEmpty) {
+      errors[SellField.price] = SellTexts.priceRequired;
+    }
+    if (form.originPrice.isEmpty) {
+      errors[SellField.originPrice] = SellTexts.originPriceRequired;
+    }
+
+    // 타임세일(전시 소품)만 마감 일시와 가격 조건을 본다
+    if (isTimesale) {
+      final deadline = _deadline;
+      if (deadline == null) {
+        errors[SellField.deadline] = SellTexts.deadlineRequired;
+      } else if (!deadline.isAfter(now)) {
+        errors[SellField.deadline] = SellTexts.deadlinePast;
+      }
+
+      final start = AppFormat.parseInt(form.startPrice);
+      final min = AppFormat.parseInt(form.minPrice);
+      final drop = AppFormat.parseInt(form.drop);
+      if (start == null) {
+        errors[SellField.startPrice] = SellTexts.startPriceRequired;
+      }
+      if (min == null) {
+        errors[SellField.minPrice] = SellTexts.minPriceRequired;
+      }
+      if (drop == null) {
+        errors[SellField.drop] = SellTexts.dropRequired;
+      }
+      // 세 칸이 모두 있을 때만 서로 비교한다
+      if (start != null && min != null && drop != null) {
+        if (min > start) {
+          errors[SellField.minPrice] = SellTexts.minPriceTooHigh;
+        }
+        if (drop < 1) {
+          errors[SellField.drop] = SellTexts.dropTooSmall;
+        } else if (min <= start && drop > start - min) {
+          errors[SellField.drop] = SellTexts.dropTooLarge;
+        }
+      }
+    }
+
+    if (form.location.trim().isEmpty) {
+      errors[SellField.location] = SellTexts.locationRequired;
+    }
     final date = _pickupDate;
-    need(SellField.pickupDate, date != null, SellTexts.pickupDateRequired);
-    need(SellField.slots, _slots.isNotEmpty, SellTexts.slotRequired);
-    if (date != null) {
-      final allFuture = _slots.every((h) => _slotTime(date, h).isAfter(now));
-      need(SellField.slots, allFuture, SellTexts.slotPast);
+    if (date == null) {
+      errors[SellField.pickupDate] = SellTexts.pickupDateRequired;
+    }
+    if (_slots.isEmpty) {
+      errors[SellField.slots] = SellTexts.slotRequired;
+    } else if (date != null &&
+        _slots.any((hour) => !_slotTime(date, hour).isAfter(now))) {
+      errors[SellField.slots] = SellTexts.slotPast;
     }
     return errors;
-  }
-
-  /// 타임세일 칸: 마감 일시, 시작가·최저가·하락폭과 그 관계
-  void _validateTimesale(
-    SellForm form,
-    DateTime now,
-    void Function(SellField, bool, String) need,
-  ) {
-    final deadline = _deadline;
-    need(SellField.deadline, deadline != null, SellTexts.deadlineRequired);
-    need(
-      SellField.deadline,
-      deadline == null || deadline.isAfter(now),
-      SellTexts.deadlinePast,
-    );
-
-    final start = AppFormat.parseInt(form.startPrice);
-    final min = AppFormat.parseInt(form.minPrice);
-    final drop = AppFormat.parseInt(form.drop);
-    need(SellField.startPrice, start != null, SellTexts.startPriceRequired);
-    need(SellField.minPrice, min != null, SellTexts.minPriceRequired);
-    need(SellField.drop, drop != null, SellTexts.dropRequired);
-    if (start == null || min == null || drop == null) return;
-    need(SellField.minPrice, min <= start, SellTexts.minPriceTooHigh);
-    need(SellField.drop, drop >= 1, SellTexts.dropTooSmall);
-    if (min <= start) {
-      need(SellField.drop, drop <= start - min, SellTexts.dropTooLarge);
-    }
   }
 
   /// 0보다 크고 소수 둘째 자리까지 (비어 있으면 다른 안내가 먼저 나온다)

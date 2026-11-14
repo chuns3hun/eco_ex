@@ -116,11 +116,6 @@ class _SellViewState extends State<_SellView> {
     location: _locationController.text,
   );
 
-  /// 테스트용 칸 키: originPrice → "sell_origin_price"
-  static Key _keyOf(SellField field) => Key(
-    'sell_${field.name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}')}',
-  );
-
   Future<void> _onSubmitPressed() async {
     FocusScope.of(context).unfocus();
     final provider = _provider;
@@ -227,28 +222,31 @@ class _SellViewState extends State<_SellView> {
     if (provider.isLoading) return;
     final hasInput =
         provider.hasSelection || _controllers.any((c) => c.text.isNotEmpty);
-    final leave =
-        !hasInput ||
-        await showDialog<bool>(
-              context: context,
-              builder: (context) => AlertDialog(
-                content: const Text(SellTexts.leaveTitle),
-                actions: [
-                  TextButton(
-                    key: const Key('sell_leave_stay'),
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text(SellTexts.leaveStay),
-                  ),
-                  TextButton(
-                    key: const Key('sell_leave_confirm'),
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text(SellTexts.leaveConfirm),
-                  ),
-                ],
-              ),
-            ) ==
-            true;
-    if (leave && mounted) Navigator.of(context).pop();
+    // 입력한 것이 없으면 바로 나간다
+    if (!hasInput) {
+      Navigator.of(context).pop();
+      return;
+    }
+    // 있으면 확인 창: 나가기를 누르면 true
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: const Text(SellTexts.leaveTitle),
+        actions: [
+          TextButton(
+            key: const Key('sell_leave_stay'),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text(SellTexts.leaveStay),
+          ),
+          TextButton(
+            key: const Key('sell_leave_confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(SellTexts.leaveConfirm),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -545,7 +543,7 @@ class _SellViewState extends State<_SellView> {
                               color: colors.primary,
                             ),
                             const SizedBox(height: 4),
-                            Text(SellTexts.photoCount(false), style: muted),
+                            Text(SellTexts.photoCount, style: muted),
                           ],
                         ),
                 ),
@@ -639,31 +637,39 @@ class _SellViewState extends State<_SellView> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final (index, (field, label, controller)) in [
-                (
+              // 시작 가격 · 최저 가격 · 시간당 하락폭 세 칸을 나란히
+              Expanded(
+                child: _numberField(
+                  provider,
                   SellField.startPrice,
                   SellTexts.startPriceLabel,
                   _startPriceController,
+                  enabled: on,
+                  bottomGap: 0,
                 ),
-                (
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _numberField(
+                  provider,
                   SellField.minPrice,
                   SellTexts.minPriceLabel,
                   _minPriceController,
+                  enabled: on,
+                  bottomGap: 0,
                 ),
-                (SellField.drop, SellTexts.dropLabel, _dropController),
-              ].indexed) ...[
-                if (index > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: _numberField(
-                    provider,
-                    field,
-                    label,
-                    controller,
-                    enabled: on,
-                    bottomGap: 0,
-                  ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _numberField(
+                  provider,
+                  SellField.drop,
+                  SellTexts.dropLabel,
+                  _dropController,
+                  enabled: on,
+                  bottomGap: 0,
                 ),
-              ],
+              ),
             ],
           ),
         ],
@@ -714,7 +720,7 @@ class _SellViewState extends State<_SellView> {
     label: label,
     bottomGap: bottomGap,
     child: TextField(
-      key: _keyOf(field),
+      key: Key('sell_${field.name}'), // 테스트에서 칸을 찾는 이름 (예: sell_originPrice)
       controller: controller,
       enabled: enabled,
       maxLength: maxLength,

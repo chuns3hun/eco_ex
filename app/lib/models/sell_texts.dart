@@ -43,8 +43,8 @@ class SellTexts {
   static const String visionBadge = '분석 준비 중';
   static const String visionDescription = '사진 분석은 준비 중이에요.\n카테고리를 직접 골라 주세요.';
 
-  /// 사진 상자 아래 "0 / 1" (1장만 받는다)
-  static String photoCount(bool hasPhoto) => hasPhoto ? '1 / 1' : '0 / 1';
+  /// 사진 상자 아래 "0 / 1" (1장만 받는다. 고르면 미리보기로 바뀐다)
+  static const String photoCount = '0 / 1';
 
   static const String nameLabel = '상품명';
   static const String nameHint = '예: 화이트 라운지 체어 4개 세트';
