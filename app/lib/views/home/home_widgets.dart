@@ -3,11 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../models/home_texts.dart';
+import '../../models/material.dart';
 
 /// 앱 홈의 작은 위젯: 구역 제목, 자재 카드, 카드 줄, 카테고리 아이콘. (앱 홈 PRD 4장)
-
-/// 카드 아래 배지 종류
-enum HomeBadgeKind { fixed, timesale, ended }
 
 /// 구역 제목: 굵은 제목 + 옆에 작은 초록 글씨 (누를 수 있으면 오른쪽 끝)
 class HomeSectionTitle extends StatelessWidget {
@@ -83,35 +82,22 @@ class HomeCardRow extends StatelessWidget {
 }
 
 /// 자재 카드: 사진(카테고리 배지), 상품명, 정보 줄, 가격(+취소선), 배지 (PRD 3-d)
+/// 카드 글자는 HomeTexts가 만든다.
 class HomeMaterialCard extends StatelessWidget {
   const HomeMaterialCard({
     super.key,
-    required this.photoUrl,
-    required this.category,
-    required this.name,
-    required this.info,
-    required this.price,
-    required this.strikePrice,
-    required this.badgeKind,
-    required this.badgeText,
+    required this.item,
+    required this.now,
     required this.onTap,
   });
 
   /// 사진 높이 = 카드 너비 × 0.75 (4:3)
   static const double photoRatio = 0.75;
 
-  final String? photoUrl;
-  final String category;
-  final String name;
+  final MaterialItem item;
 
-  /// "4개 · 48kg · A급"
-  final String info;
-  final String price;
-
-  /// 취소선 가격 (없으면 null)
-  final String? strikePrice;
-  final HomeBadgeKind badgeKind;
-  final String badgeText;
+  /// 지금 시각 (타임세일 남은 시간을 계산한다)
+  final DateTime now;
   final VoidCallback onTap;
 
   @override
@@ -119,6 +105,7 @@ class HomeMaterialCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final radius = BorderRadius.circular(AppTheme.radius);
+    final strikePrice = HomeTexts.strikePrice(item);
     return InkWell(
       onTap: onTap,
       borderRadius: radius,
@@ -132,12 +119,12 @@ class HomeMaterialCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _Photo(url: photoUrl),
+                  _Photo(url: item.photoUrl),
                   Positioned(
                     top: 8,
                     right: 8,
                     child: _Tag(
-                      text: category,
+                      text: item.category,
                       background: colors.surfaceContainerLowest,
                       foreground: colors.primary,
                     ),
@@ -148,7 +135,7 @@ class HomeMaterialCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            name,
+            item.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -157,7 +144,7 @@ class HomeMaterialCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            info,
+            HomeTexts.info(item),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(
@@ -170,7 +157,7 @@ class HomeMaterialCard extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                price,
+                HomeTexts.price(item),
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: colors.primary,
                 ),
@@ -179,7 +166,7 @@ class HomeMaterialCard extends StatelessWidget {
               if (strikePrice != null)
                 Flexible(
                   child: Text(
-                    strikePrice!,
+                    strikePrice,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -198,25 +185,30 @@ class HomeMaterialCard extends StatelessWidget {
   }
 
   /// 정가: 초록 "고정가", 타임세일: 빨간 남은 시간, 마감: 회색 (PRD 4장)
-  Widget _badge(ColorScheme colors) => switch (badgeKind) {
-    HomeBadgeKind.fixed => _Tag(
-      text: badgeText,
-      icon: Icons.schedule,
-      background: colors.primary.withValues(alpha: 0.12),
-      foreground: colors.primary,
-    ),
-    HomeBadgeKind.timesale => _Tag(
-      text: badgeText,
+  Widget _badge(ColorScheme colors) {
+    final timesale = item.timesale;
+    if (timesale == null) {
+      return _Tag(
+        text: HomeTexts.fixedBadge,
+        icon: Icons.schedule,
+        background: colors.primary.withValues(alpha: 0.12),
+        foreground: colors.primary,
+      );
+    }
+    if (HomeTexts.isEnded(timesale.deadline, now)) {
+      return _Tag(
+        text: HomeTexts.endedBadge,
+        background: colors.surfaceContainerHighest,
+        foreground: colors.onSurfaceVariant,
+      );
+    }
+    return _Tag(
+      text: HomeTexts.remaining(timesale.deadline, now),
       icon: Icons.timer_outlined,
       background: colors.error.withValues(alpha: 0.1),
       foreground: colors.error,
-    ),
-    HomeBadgeKind.ended => _Tag(
-      text: badgeText,
-      background: colors.surfaceContainerHighest,
-      foreground: colors.onSurfaceVariant,
-    ),
-  };
+    );
+  }
 }
 
 /// 사진: 인터넷 주소면 인터넷 사진, 아니면 폰 안의 파일. 없거나 못 불러오면 회색 상자 (PRD 3-i)
