@@ -1,128 +1,124 @@
-# PRD: Vision AI 상태 등급 판정
+# PRD: Vision AI 상태 등급 판정 (서버 모듈)
 
 - 작성자: 강명진 / 브랜치: feature/vision-grade
-- 기준 문서: docs/구현가이드라인_1102.md, docs/prd/00_공통기본구조.md
-- 상태: 작성 (구현 전)
+- 기준 문서: docs/구현가이드라인_1102.md, docs/API명세.md(#8, 8장 7), docs/prd/05_공통서버.md(3-d)
+- 상태: 확정 (구현 전)
 
 ## 1. 목적
-기업 회원이 판매할 자재를 등록할 때 사진을 업로드하면 Vision AI가 손상도·오염도를 분석해 상태 등급(A·B·C)과 판정 사유를 자동으로 매겨 준다.
-판매자의 등급 입력 번거로움을 줄이고, 구매자에게는 객관적이고 일관된 품질 기준을 제공한다.
+기업 회원이 전시 철거 자재 또는 소품을 등록할 때(`POST /api/v1/materials/`), 업로드한 사진을 서버에서 OpenAI Vision 모델을 통해 분석하여 외관 상태 등급(`A`, `B`, `C`)을 자동으로 판정하고 저장한다.
+- 판매자가 직접 등급을 자의적으로 기재하는 번거로움과 왜곡을 방지하고, 객관적이고 일관된 품질 등급을 부여한다.
+- **앱 화면은 없다**: 별도의 AI 판정 화면이나 엔드포인트 없이, 기존 자재 등록 API(#8) 내부에서 백엔드 함수 `judge_grade(photo)`가 사진을 분석해 DB `material.condition_grade`에 저장한다. (API 명세 8장 7)
 
 ## 2. 사용자
-| 사용자 | 이 화면(기능)에서 하는 것 |
+| 사용자 | 이 기능에서 겪는 것 |
 |---|---|
-| 기업 회원 (판매자) | 판매 등록 과정 중 자재 사진을 촬영/선택해 업로드하고, AI가 판정한 상태 등급(A·B·C)과 사유를 확인·확정한다 |
+| 기업 회원 (판매자) | 자재 등록 시 사진을 첨부하면, 등록 완료 응답에 AI가 판정한 등급(`condition_grade`)이 포함되어 돌아온다 |
+| 구매자 (개인/기업) | 상품 상세 및 홈 화면에서 AI가 판정한 객관적인 등급(A/B/C)을 확인한다 |
 
 ## 3. 기능
 
-### a. 사진 선택 및 미리보기
-- 상품 등록 화면 내 **Vision AI 상태 등급 판정** 영역(또는 전용 모달/화면)에서 갤러리 선택 또는 카메라 촬영으로 자재 사진 1장을 고른다.
-- 사진을 고르면 즉시 화면에 미리보기 이미지를 보여 주고, 자동으로 AI 분석 요청을 시작한다. (재분석 버튼도 함께 제공)
+### a. `judge_grade(photo)` 서버 판정 함수 (`backend/core/vision.py`)
+- 자재 등록 뷰/시리얼라이저에서 전달받은 사진 파일(`photo`)을 바탕으로 OpenAI Chat Completions API (Vision)를 호출한다.
+- API 키(`OPENAI_API_KEY`)는 `backend/.env`에서 읽어온다. 절대 소스코드에 하드코딩하지 않는다.
+- 모델: `gpt-4o-mini` (속도와 비용 최적화).
 
-### b. Vision AI 분석 요청 및 로딩
-- 분석이 시작되면 미리보기 위에 반투명 오버레이와 **로딩 표시**("AI가 자재 상태를 분석하고 있어요...")가 나오며, 완료될 때까지 중복 업로드를 막는다.
-- 이미지 파일은 Multipart FormData(`image`)로 서버에 전송한다.
+### b. 등급 판정 프롬프트 및 기준
+시스템 및 유저 프롬프트를 통해 산업전시회 철거 자재/소품의 특성을 고려하여 아래 3가지 등급 중 하나(`A`, `B`, `C`)만 정확히 1글자로 답하도록 지시한다.
+- **A등급 (신품급)**: 파손, 휨, 흠집, 변색이 거의 없는 최상급 자재/소품. 즉시 재사용 가능.
+- **B등급 (양호)**: 경미한 스크래치나 표면 사용감이 있으나, 구조적 결함이 없는 자재.
+- **C등급 (사용감 있음)**: 찍힘, 페인트 오염, 모서리 손상 등이 있으나 보수 또는 부품용으로 재활용 가능한 자재.
+- 응답 파싱: 모델 응답 문자열에서 공백을 제거하고 대문자로 변환하여 `A`, `B`, `C` 중 하나인지 검증한다.
 
-### c. 판정 결과 표시 (A·B·C 등급 및 사유)
-- 분석이 끝나면 아래 3가지를 결과 카드로 보여 준다.
-  1. **판정 등급**: `A`, `B`, `C` 중 하나 (초록/주황/빨강 테마 색 배지)
-  2. **신뢰도**: 백분율 표시 (예: `신뢰도 94%`)
-  3. **판정 사유**: AI가 요약한 한 줄 설명 (예: *"표면 스크래치와 변색이 거의 없는 최상 상태입니다."*)
-- 판정된 등급은 상위 상품 등록 폼의 `conditionGrade` 값으로 자동 전달된다.
+### c. 장애 허용 및 예외 처리 (Fault Tolerance, API 명세 8장 7)
+- OpenAI API 호출 실패, 네트워크 타임아웃, API 키 미설정, 판독 불가 사진 등의 오류가 발생해도 **자재 등록 자체는 절대 실패하지 않는다**.
+- 오류 발생 시 서버 로그에 경고를 남기고 `None`을 반환한다.
+- DB에는 `condition_grade`가 `null`로 저장되며, 자재 등록 응답(201)에 `condition_grade: null`이 포함된다. (앱은 "등급 분석 전"으로 표시)
 
-### d. 오류 안내 및 재시도
-| 경우 | 안내 문구 | 서버에 요청하나 |
-|---|---|---|
-| 자재를 식별할 수 없는 사진(너무 어둡거나 흐림) | 자재가 잘 보이도록 밝은 곳에서 다시 촬영해 주세요 | 예 (422) |
-| 파일 용량 초과 (10MB 초과) | 10MB 이하의 사진만 올릴 수 있어요 | 아니요 |
-| 서버 연결 실패·시간 초과 | 공통 `ApiClient`의 오류 메시지 그대로 | 예 |
-- 오류 발생 시 빨간 글씨(`theme.colorScheme.error`)로 안내 문구를 보여 주고 **다시 시도** 버튼을 노출한다.
-
-### e. 더미 모드
-서버가 아직 없으므로 `ApiConfig.useDummy = true`일 때 **Vision AI 서비스가 파일명·이미지 기반 더미 판정 결과**를 돌려준다. (00 PRD 9-6: 더미는 서비스에서)
-- 실제 AI 추론 시간을 흉내 내어 약 1.2초 기다린 뒤 결과를 반환한다. (로딩 애니메이션 확인용)
-- 테스트하기 쉽도록 업로드한 파일 이름에 `b` 또는 `damaged`가 포함되면 **B등급**, `c` 또는 `broken`이 포함되면 **C등급**, 그 외 기본은 **A등급** 더미 JSON을 돌려준다.
+### d. 개발 및 테스트 환경 (더미 동작)
+- `backend/.env`에 `OPENAI_API_KEY`가 없거나 단위 테스트 실행 시(`python manage.py test`)에는 OpenAI API를 호출하지 않고 모의(Mock) 판정 또는 `None`을 안전하게 반환한다.
+- 파일명에 `grade_a`, `grade_b`, `grade_c` 등의 키워드가 포함된 경우 해당 등급을 반환하도록 테스트 헬퍼를 지원할 수 있다.
 
 ## 4. 화면
-Figma: `docs/figma/vision_ai_grade.png`
-
-위에서부터, 가운데 정렬
-| 순서 | 요소 | 모양 |
-|---|---|---|
-| 1 | 안내 제목 | 굵은 소제목(`titleMedium`) "Vision AI 상태 등급 판정" + 부제 설명 |
-| 2 | 사진 업로드 박스 | 가로 꽉 찬 둥근 점선 테두리 박스(높이 220, 모서리 `12`). 사진 선택 전에는 카메라 아이콘 + "자재 사진 올리기", 선택 후에는 사진 미리보기 표시 |
-| 3 | 분석 로딩 오버레이 | 분석 중일 때 사진 박스 위에 어두운 반투명 막 + 흰색 로딩 스피너 + 안내 문구 |
-| 4 | 오류 안내 | 사진 박스 아래 빨간 글씨(테마의 error 색). 오류가 없으면 보이지 않는다 |
-| 5 | 판정 결과 카드 | 둥근 모서리(`12`), 옅은 배경 카드. 좌측 큰 등급 배지(`A`/`B`/`C`), 우측 신뢰도 및 판정 사유 텍스트 |
-| 6 | 확인 / 다시 찍기 버튼 | 하단에 "다른 사진으로 다시 판정"(외곽선 버튼)과 "이 등급으로 적용"(초록 꽉 찬 버튼) 배치 |
-
-- 화면 바탕은 **흰색**이다. (`scaffoldBackgroundColor`)
-- 색과 글자 크기는 `app_theme.dart`(`Theme.of(context)`)만 쓴다.
+**화면 없음 (서버 내부 처리 모듈)**.
+- 별도의 모달, 바텀시트, 화면이 존재하지 않는다.
+- 결과 표시는 기존 판매 등록 완료 화면(`docs/figma/sell_complete.png`)의 등급 배지(`SellTexts.gradeBadge`) 및 상품 상세 화면(`docs/figma/detail_2.png`)에서 확인한다.
 
 ## 5. 데이터 / API
-`POST /api/v1/vision/grade/` (실제 서버는 나중에. 지금은 더미)
+별도의 신규 API는 없으며, 기존 자재 등록 API를 그대로 사용한다.
 
-요청 (`multipart/form-data`)
-- `image`: 이미지 파일 (`jpg`, `png`, `webp`)
-
-성공 (200)
+### 자재 등록 API (#8 `POST /api/v1/materials/`, 기업 회원)
+- 요청 본문: Multipart FormData (사진 파일 `photo` 포함)
+- 서버 처리 흐름:
+  1. `POST /api/v1/materials/` 수신
+  2. 업로드된 `photo` 파일로 `vision.judge_grade(photo)` 호출
+  3. 판정된 등급(`'A'`, `'B'`, `'C'` 또는 실패 시 `None`)을 `material.condition_grade`에 저장
+  4. 자재 응답 반환 (201 Created)
+- 응답 JSON:
 ```json
 {
-  "grade": "A",
-  "confidence": 0.94,
-  "reason": "표면 스크래치 및 모서리 손상이 거의 없는 최상급 자재입니다."
+  "material_id": 4,
+  "name": "LED 스포트라이트",
+  "category": "가전",
+  "condition_grade": "A",
+  "sale_type": "TIMESALE",
+  "quantity": 12,
+  "weight_kg": "6.00",
+  "origin_price": 300000,
+  "price": null,
+  "current_price": 85000,
+  "photo_url": "http://10.0.2.2:8000/media/materials/3f2a.jpg",
+  "pickup_location": "KINTEX 제1전시장 4홀",
+  "seller": { "company_id": 1, "company_name": "(주)그린전시" },
+  "timesale": { ... }
 }
 ```
-- `grade`: `"A"`, `"B"`, `"C"` 중 하나
-- `confidence`: `0.0` ~ `1.0` 실수
 
-실패
-- 422: 이미지 판독 불가 → "자재가 잘 보이도록 밝은 곳에서 다시 촬영해 주세요"
-- 그 밖의 실패는 `ApiException.message` 그대로
-
-## 6. 파일 (00 PRD 3-e 폴더 규칙)
+## 6. 파일
 | 파일 | 하는 일 |
 |---|---|
-| `views/vision/vision_grade_sheet.dart` | Vision AI 사진 업로드 및 등급 판정 화면/바텀시트 위젯 |
-| `models/vision_grade_result.dart` | Vision AI 응답 JSON ↔ Dart 모델 (`grade`, `confidence`, `reason`) |
-| `models/vision_grade_texts.dart` | 화면에 보이는 모든 한국어 문구 모음 |
-| `features/vision/vision_grade_service.dart` | Multipart 이미지 전송 및 등급 판정 요청. 더미 모드면 더미 결과 반환 |
-| `features/vision/vision_grade_provider.dart` | 화면 상태 (선택 이미지 경로, 분석 로딩 중, 판정 결과, 오류 문구) |
+| `backend/core/vision.py` | `judge_grade(photo)` 함수: OpenAI Vision API 호출, 프롬프트 전송, 등급('A'/'B'/'C') 반환 |
+| `backend/core/views.py` (또는 `serializers.py`) | 자재 등록 로직에서 `judge_grade`를 호출하여 `condition_grade`에 채워 넣기 |
+| `backend/core/tests.py` | `judge_grade` 단위 테스트 (Mocking을 통한 A/B/C 판정 및 실패 시 None 반환 검증) |
+| `backend/.env.example` | `OPENAI_API_KEY=your-openai-api-key-here` 환경 변수 명시 |
+| `backend/requirements.txt` | `openai` 패키지 명시 |
 
 ## 7. 규칙과 예외
-- 공통 구조(`app_theme`, `api_client`, `auth_provider`, `token_storage`)를 그대로 쓰고 고치지 않는다.
-- 이미지 선택은 기존 프로젝트에 포함된 `image_picker`(또는 공통 파일 피커)만 사용하며 새 패키지는 추가하지 않는다.
-- 상태 관리는 Provider, UI는 Material 3, 화면 글자는 모두 한국어.
+- 교수님 가이드라인 및 CLAUDE.md 원칙 준수: 코드는 간단하고 직관적으로 작성하며 300줄을 넘지 않는다.
+- OpenAI API 키는 절대 커밋하지 않으며 `.env`에서 `os.environ` 또는 `django-environ`으로 읽어온다.
+- AI 판정 실패로 인해 판매 자재 등록 트랜잭션이 중단되거나 500 에러를 유발해서는 안 된다.
 
 ## 8. 이번 범위에서 제외
-- 여러 장의 사진을 동시에 분석해 평균 등급을 내는 다중 이미지 분석 (이번에는 대표 사진 1장 기준)
-- 판매자가 AI 판정 등급을 수동으로 강제 변경하는 기능 (객관성 유지를 위해 재촬영만 허용)
+- 판매자가 AI가 판정한 등급을 임의로 수정/편집하는 기능
+- 여러 장 사진 다중 분석
+- 클라이언트 단독 Vision API 호출
 
 ## 9. 완료 기준
-- 자재 사진을 선택하면 미리보기가 뜨고 약 1.2초 로딩 후 A·B·C 등급, 신뢰도(%), 판정 사유가 표시된다.
-- 파일명 조건(`b`/`c` 포함 등)에 따라 A·B·C 각각의 더미 판정 결과가 다르게 나오는 것을 확인할 수 있다.
-- 10MB 초과 파일이나 422 오류 응답 시 지정된 빨간 오류 안내 문구가 표시된다.
-- "이 등급으로 적용" 버튼을 누르면 판정된 등급이 호출한 등록 화면으로 정상 반환된다.
-- 화면 코드에 직접 쓴 색 코드·글자 크기 숫자가 없다.
-- `flutter analyze` 문제 없음, 위젯·단위 테스트 통과
+- 사진 파일이 포함된 자재 등록 요청 시 `judge_grade(photo)`가 정상 호출된다.
+- 정상적인 자재 사진에 대해 OpenAI가 판정한 `'A'`, `'B'`, `'C'` 중 하나의 문자열이 `condition_grade` 컬럼에 저장된다.
+- API 키가 없거나 호출 중 에러가 발생해도 자재 등록은 201로 성공하며 `condition_grade`는 `null`이 된다.
+- `python manage.py test core`의 Vision AI 관련 단위 테스트가 모두 통과한다.
 
 ## 10. 정한 것
-1. **단일 대표 사진 판정**: 등록 속도와 명확한 기준을 위해 자재 전체가 나온 대표 사진 1장으로 판정한다.
-2. **수동 등급 수정 불가**: AI 등급의 신뢰도를 지키기 위해 판매자가 임의로 등급 글자를 고칠 수 없으며, 불만족 시 "다른 사진으로 다시 판정"만 가능하다.
-3. **신뢰도 임계치 처리**: 더미 및 실제 응답에서 `confidence`가 `0.60` 미만으로 내려오면 결과 카드 하단에 "조명이 어두워 신뢰도가 낮습니다. 재촬영을 권장해요." 보조 안내를 띄운다.
+1. **서버 내부 함수로 구현**: 별도 API나 앱 화면 없이, `#8 POST /materials/` 내부에서 동작하는 `judge_grade(photo)` 함수로 정했다 (API 명세 8장 7).
+2. **OpenAI 키 분리**: `backend/.env` 파일에서 키를 관리하고 저장소에는 올리지 않는다.
+3. **무장애 원칙**: AI 판정 실패 시 예외를 전파하지 않고 `None`을 반환해 자재 등록을 완수한다.
 
 ---
 
 # 단계별 프롬프트
 
-1. 설계: "docs/prd/07_VisionAI상태등급.md를 보고 만들 파일 목록, 공통 구조에서 쓸 것, 애매한 점을 정리해 줘. 코드는 아직 바꾸지 마."
-2. 레이아웃: "Figma(docs/figma/vision_ai_grade.png)대로 vision_grade_sheet.dart에 사진 업로드 박스, 로딩 오버레이, 오류 안내, 판정 결과 카드, 적용 버튼을 만들어 줘."
-3. 모델 분리: "vision_grade_result.dart 모델을 만들고 JSON 변환 및 신뢰도 백분율 변환을 테스트해 줘."
-4. 로직 연결: "vision_grade_service.dart(더미 모드 A/B/C 분기 포함)와 vision_grade_provider.dart를 만들고, 사진 업로드·로딩·오류 처리·등급 반환을 연결해 줘. 테스트도 만들어 줘."
-5. 확인·통합: 에뮬레이터에서 사진 업로드 후 A·B·C 등급 판정 결과 및 적용 흐름 확인 → PR로 main에 병합
+> 공통 5단계를 서버 모듈 작업에 맞게 적용. 단계마다 실행 → 소스 확인 → 테스트 → 로컬 커밋 후 다음 단계로 간다.
+
+1. 설계: "docs/prd/07_Vision AI 상태 등급.md를 보고 backend/core/vision.py 함수 규격, OpenAI 프롬프트, 실패 처리 정책을 정리해 줘. 코드는 아직 바꾸지 마."
+2. 의존성 및 키 설정: "backend/requirements.txt에 openai 패키지를 추가하고, backend/.env.example에 OPENAI_API_KEY를 명시해 줘. settings.py에서 환경 변수를 읽도록 준비해 줘."
+3. 판정 로직 구현: "backend/core/vision.py에 judge_grade(photo) 함수를 구현해 줘. OpenAI Vision API를 호출하여 A/B/C를 파싱하고, 오류 발생 시 None을 반환하도록 작성해 줘."
+4. 자재 등록 연동: "자재 등록(#8) 뷰/시리얼라이저에 judge_grade를 연결하여 등록 시 condition_grade가 채워지도록 해 줘. Mock을 이용한 단위 테스트를 backend/core/tests.py에 작성해 줘."
+5. 확인·통합: python manage.py test core 실행 및 실제 이미지 등록 테스트로 A/B/C 저장 확인 → PR로 main에 병합
 
 ## 동작 순서 (발표용)
-판매 등록 중 [AI 등급 판정] 클릭 → VisionGradeSheet 열림
-→ 자재 사진 선택 → 이미지 미리보기 표시 → VisionGradeProvider(로딩 시작)
-→ VisionGradeService(더미 모드면 더미 AI 분석 / 아니면 POST /vision/grade/ Multipart 전송)
-→ 성공: VisionGradeResult(등급 A·B·C, 신뢰도, 판정 사유) 카드 렌더링 → [이 등급으로 적용] 클릭 → 상품 등록 폼에 등급 자동 입력
+판매 등록 화면에서 자재 사진 및 정보 입력 후 [등록하기] 클릭
+→ 앱이 `POST /api/v1/materials/` 로 사진(multipart) 전송
+→ 서버가 `judge_grade(photo)` 호출
+→ OpenAI Vision 모델이 사진 분석 후 'A', 'B', 'C' 중 하나 판정 (오류 시 None)
+→ `material.condition_grade`에 판정 결과 저장 후 201 JSON 응답 반환
+→ 앱 화면(완료 화면 및 홈/상세 화면)에 AI가 매긴 등급 배지 표시
