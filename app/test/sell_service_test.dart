@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:app/core/api_client.dart';
+import 'package:app/features/sell/dummy_material_store.dart';
 import 'package:app/features/sell/sell_service.dart';
 import 'package:app/models/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,8 +92,9 @@ void main() {
       );
 
       expect(slots.map((s) => s.pickupTime.hour), [14, 15]);
-      expect(slots.map((s) => s.pickupId).toSet(), {1, 2});
-      expect(DummyMaterialStore.slots, hasLength(2));
+      // 예시 슬롯 12개(자재 1~4번 × 3개) 다음 번호부터
+      expect(slots.map((s) => s.pickupId).toSet(), {13, 14});
+      expect(DummyMaterialStore.slotsOf(item.materialId), hasLength(2));
     });
 
     test('없는 자재의 수거 슬롯은 404', () async {
@@ -102,6 +104,37 @@ void main() {
         ),
         throwsA(isA<ApiException>().having((e) => e.statusCode, 'code', 404)),
       );
+    });
+  });
+
+  group('예시 자재의 수거 장소·슬롯', () {
+    test('장소는 KINTEX·COEX·SETEC으로 나뉜다 (지도 핀 여러 개)', () {
+      final locations = {
+        for (final m in DummyMaterialStore.materials) m['pickup_location'],
+      };
+      expect(locations, {'KINTEX 제1전시장 4홀', 'COEX A홀', 'SETEC 제2전시장'});
+    });
+
+    test('목록에 보이는 자재 1~4번에 내일 14·15·16시 슬롯, 14시는 예약됨', () {
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      for (var id = 1; id <= 4; id++) {
+        final slots = DummyMaterialStore.slotsOf(id);
+        final times = [
+          for (final s in slots) DateTime.parse(s['pickup_time'] as String),
+        ];
+        expect(times.map((t) => t.hour), [14, 15, 16], reason: '자재 $id');
+        expect(times.every((t) => t.day == tomorrow.day), isTrue);
+        expect(slots.map((s) => s['is_reserved']), [true, false, false]);
+      }
+      expect(DummyMaterialStore.slotsOf(5), isEmpty); // 팔린 자재
+    });
+
+    test('reserve: 슬롯은 예약됨, 자재 수량은 줄어든다', () {
+      DummyMaterialStore.reserve(pickupId: 2, quantity: 3); // 자재 1번 15시
+
+      expect(DummyMaterialStore.findSlot(2)!['is_reserved'], isTrue);
+      expect(DummyMaterialStore.findMaterial(1)!['quantity'], 21); // 24 − 3
+      expect(DummyMaterialStore.findMaterial(99), isNull);
     });
   });
 

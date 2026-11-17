@@ -1,7 +1,7 @@
 import '../../core/api_client.dart';
 import '../../core/api_config.dart';
 import '../../models/material.dart';
-import '../sell/sell_service.dart';
+import '../sell/dummy_material_store.dart';
 
 /// 앱 홈 자재 목록: GET /api/v1/materials/ (앱 홈 PRD 5장, archive/v1과 같음)
 /// - 서버는 판매 중인 자재만(수량 > 0, 정가이거나 마감 전) 최근 등록 순으로 준다.
