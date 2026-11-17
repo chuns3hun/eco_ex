@@ -12,7 +12,10 @@ from PIL import Image
 from rest_framework.test import APIClient
 
 from core.authentication import create_tokens
-from core.models import CompanyMember, IndividualMember, Material, PickupSlot, TimeSale
+from core.models import (
+    CompanyMember, IndividualMember, Material, Order, Payment, PickupSlot, TimeSale,
+)
+from core.order_serializers import buyer_fields, make_qr_code
 
 PASSWORD = 'password123'
 
@@ -75,3 +78,16 @@ def photo_file(name='photo.jpg'):
     data = io.BytesIO()
     Image.new('RGB', (10, 10), 'green').save(data, format='JPEG')
     return SimpleUploadedFile(name, data.getvalue(), content_type='image/jpeg')
+
+
+def make_order(material, buyer, hours_from_now=24, status='WAITING', quantity=1):
+    """주문 하나 (+ 그 주문의 수거 슬롯, 결제, QR 번호)"""
+    slot = make_slot(material, hours_from_now)
+    order = Order.objects.create(
+        material=material, pickup=slot, quantity=quantity, order_price=10000 * quantity,
+        order_status=status, **buyer_fields(buyer),
+    )
+    order.qr_code = make_qr_code(order)
+    order.save()
+    Payment.objects.create(order=order, payment_amount=order.order_price, payment_method='CARD')
+    return order
