@@ -115,20 +115,28 @@ class DummyMaterialStore {
   static const String _coex = 'COEX A홀';
   static const String _setec = 'SETEC 제2전시장';
 
-  /// 예시 수거 슬롯: 목록에 보이는 자재 1~4번에 내일 14·15·16시 3개씩.
-  /// 14시 슬롯은 예시 주문이 예약해 둔 것이다 (`is_reserved: true`).
+  /// 예시 수거 슬롯: 목록에 보이는 자재 1~4번에 3개씩. 날짜는 앱을 켠 날 기준.
+  /// 첫 슬롯(14시)은 예시 주문(DummyOrderStore)이 예약해 둔 것이다 (`is_reserved: true`).
+  /// - 자재 1·2번(대기·수거 중 주문): 내일 14·15·16시
+  /// - 자재 3·4번(수거 완료 주문): 어제 14시 + 내일 15·16시
   static List<Map<String, dynamic>> _seedSlots(DateTime now) {
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
     final tomorrow = DateTime(now.year, now.month, now.day + 1);
     final slots = <Map<String, dynamic>>[];
+    void add(int materialId, DateTime day, int hour, bool reserved) {
+      slots.add({
+        'pickup_id': slots.length + 1,
+        'material_id': materialId,
+        'pickup_time': _time(day.add(Duration(hours: hour))),
+        'is_reserved': reserved,
+      });
+    }
+
     for (var materialId = 1; materialId <= 4; materialId++) {
-      for (final hour in [14, 15, 16]) {
-        slots.add({
-          'pickup_id': slots.length + 1,
-          'material_id': materialId,
-          'pickup_time': _time(tomorrow.add(Duration(hours: hour))),
-          'is_reserved': hour == 14,
-        });
-      }
+      final reservedDay = materialId <= 2 ? tomorrow : yesterday;
+      add(materialId, reservedDay, 14, true);
+      add(materialId, tomorrow, 15, false);
+      add(materialId, tomorrow, 16, false);
     }
     return slots;
   }

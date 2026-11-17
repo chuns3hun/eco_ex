@@ -115,16 +115,21 @@ void main() {
       expect(locations, {'KINTEX 제1전시장 4홀', 'COEX A홀', 'SETEC 제2전시장'});
     });
 
-    test('목록에 보이는 자재 1~4번에 내일 14·15·16시 슬롯, 14시는 예약됨', () {
-      final tomorrow = DateTime.now().add(const Duration(days: 1));
+    test('자재 1~4번에 슬롯 3개, 14시는 예약됨. 날짜는 앱을 켠 날 기준', () {
+      final now = DateTime.now();
+      final yesterday = DateTime(now.year, now.month, now.day - 1);
+      final tomorrow = DateTime(now.year, now.month, now.day + 1);
       for (var id = 1; id <= 4; id++) {
         final slots = DummyMaterialStore.slotsOf(id);
         final times = [
           for (final s in slots) DateTime.parse(s['pickup_time'] as String),
         ];
         expect(times.map((t) => t.hour), [14, 15, 16], reason: '자재 $id');
-        expect(times.every((t) => t.day == tomorrow.day), isTrue);
         expect(slots.map((s) => s['is_reserved']), [true, false, false]);
+        // 대기·수거 중(1·2번)은 내일, 수거 완료(3·4번)는 어제 14시
+        final reservedDay = id <= 2 ? tomorrow : yesterday;
+        expect(times.first.day, reservedDay.day, reason: '자재 $id');
+        expect(times[1].day, tomorrow.day);
       }
       expect(DummyMaterialStore.slotsOf(5), isEmpty); // 팔린 자재
     });
