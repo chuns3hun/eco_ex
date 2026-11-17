@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:app/core/api_client.dart';
 import 'package:app/features/home/home_provider.dart';
 import 'package:app/features/home/home_service.dart';
-import 'package:app/features/sell/sell_service.dart';
+import 'package:app/features/sell/dummy_material_store.dart';
 import 'package:app/models/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

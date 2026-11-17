@@ -1,7 +1,7 @@
 import 'package:app/core/api_client.dart';
 import 'package:app/core/app_theme.dart';
 import 'package:app/features/home/home_service.dart';
-import 'package:app/features/sell/sell_service.dart';
+import 'package:app/features/sell/dummy_material_store.dart';
 import 'package:app/models/material.dart';
 import 'package:app/views/home/home_screen.dart';
 import 'package:app/views/home/home_widgets.dart';

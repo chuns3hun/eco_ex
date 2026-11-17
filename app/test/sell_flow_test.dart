@@ -1,4 +1,5 @@
 import 'package:app/core/app_theme.dart';
+import 'package:app/features/sell/dummy_material_store.dart';
 import 'package:app/features/sell/photo_picker.dart';
 import 'package:app/features/sell/sell_service.dart';
 import 'package:app/models/sell_texts.dart';
@@ -181,8 +182,12 @@ void main() {
     expect(find.byType(SellScreen), findsNothing);
 
     // 더미 자재 목록에 남는다
-    expect(DummyMaterialStore.materials.last['sale_type'], 'TIMESALE');
-    expect(DummyMaterialStore.slots, hasLength(2));
+    final added = DummyMaterialStore.materials.last;
+    expect(added['sale_type'], 'TIMESALE');
+    expect(
+      DummyMaterialStore.slotsOf(added['material_id'] as int),
+      hasLength(2),
+    );
 
     await tester.tap(key('sell_complete_home'));
     await tester.pumpAndSettle();
