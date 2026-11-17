@@ -1,8 +1,6 @@
 from django.contrib.auth.hashers import check_password
 from django.db import connection
-from django.db.models import Q
 from django.http import JsonResponse
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -12,6 +10,7 @@ from rest_framework.views import APIView
 from .authentication import MEMBER_MODELS, create_tokens
 from .models import CompanyMember, Material
 from .permissions import IsCompanyMember, IsMaterialSeller
+from .pricing import on_sale
 from .serializers import (
     CompanySignupSerializer,
     IndividualSignupSerializer,
@@ -30,6 +29,13 @@ def material_not_found():
         {'detail': '자재를 찾을 수 없습니다.'},
         status=status.HTTP_404_NOT_FOUND,
     )
+
+
+def deadline_order(material):
+    """마감 임박순 정렬 기준: 타임세일은 마감이 빠른 것부터, 정가 자재는 맨 뒤"""
+    if material.sale_type == 'FIXED':
+        return (1, 0)
+    return (0, material.timesale.deadline.timestamp())
 
 
 def health(request):
@@ -131,16 +137,10 @@ class MaterialListCreateView(APIView):
         return Response(response.data, status=status.HTTP_201_CREATED)
 
     def get(self, request):
-        now = timezone.now()
-        materials = (
-            Material.objects
-            .select_related('seller_company', 'timesale')
-            # 수량이 남아 있고
-            .filter(quantity__gt=0)
-            # 정가 자재이거나, 마감 전인 타임세일 자재만
-            .filter(Q(sale_type='FIXED') | Q(timesale__deadline__gt=now))
-            .order_by('-material_id')
-        )
+        # 판매 중인 자재만 (수량이 남아 있고, 정가이거나 마감 전인 타임세일), 최근 등록 순
+        materials = on_sale(
+            Material.objects.select_related('seller_company', 'timesale')
+        ).order_by('-material_id')
 
         category = request.query_params.get('category')
         if category:
@@ -149,6 +149,23 @@ class MaterialListCreateView(APIView):
         sale_type = request.query_params.get('sale_type')
         if sale_type:
             materials = materials.filter(sale_type=sale_type)
+
+        # 상품명 검색 (자재 검색)
+        q = request.query_params.get('q')
+        if q:
+            materials = materials.filter(name__icontains=q)
+
+        # 그 판매자의 자재만 (판매자 프로필 "판매 상품 보기"). 숫자가 아니면 빈 목록
+        seller = request.query_params.get('seller')
+        if seller:
+            if seller.isdigit():
+                materials = materials.filter(seller_company_id=seller)
+            else:
+                materials = materials.none()
+
+        # 마감 임박순: DB에서 거른 뒤 파이썬에서 정렬 (자재 수가 적어 충분하다)
+        if request.query_params.get('sort') == 'deadline':
+            materials = sorted(materials, key=deadline_order)
 
         serializer = MaterialSerializer(
             materials, many=True, context={'request': request}

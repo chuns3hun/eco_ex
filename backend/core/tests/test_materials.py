@@ -1,6 +1,7 @@
 """자재 API 테스트: #6 목록, #7 상세, #8 등록, #9 수거 슬롯 조회, #10 수거 슬롯 등록"""
 import shutil
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.conf import settings
 from django.test import TestCase
@@ -38,6 +39,29 @@ class MaterialListTest(TestCase):
 
         self.assertEqual(self.names('?category=금속'), ['트러스'])
         self.assertEqual(self.names('?sale_type=TIMESALE'), ['냉장고'])
+
+    def test_search_name(self):
+        make_material(self.seller, name='알루미늄 트러스')
+        make_material(self.seller, name='MDF 합판')
+
+        self.assertEqual(self.names('?q=트러스'), ['알루미늄 트러스'])
+        self.assertEqual(self.names('?q=mdf'), ['MDF 합판'])  # 대소문자 상관없이
+
+    def test_seller(self):
+        other = make_company(email='other@example.com', number='1111111111')
+        make_material(self.seller, name='합판')
+        make_material(other, name='트러스')
+
+        self.assertEqual(self.names(f'?seller={other.company_id}'), ['트러스'])
+        self.assertEqual(self.names('?seller=abc'), [])  # 숫자가 아니면 빈 목록
+
+    def test_sort_deadline(self):
+        make_material(self.seller, name='합판')  # 정가는 맨 뒤
+        make_timesale(self.seller, name='의자', hours_left=2)
+        make_timesale(self.seller, name='냉장고', hours_left=5)
+
+        self.assertEqual(self.names(), ['냉장고', '의자', '합판'])  # 기본: 최근 등록 순
+        self.assertEqual(self.names('?sort=deadline'), ['의자', '냉장고', '합판'])
 
     def test_timesale_current_price(self):
         make_timesale(self.seller, hours_ago=3)  # 250,000 − 3시간 × 10,000
@@ -105,6 +129,14 @@ class MaterialCreateTest(TestCase):
         self.assertIsNone(body['timesale'])
         self.assertTrue(body['photo_url'].startswith('http://testserver/media/materials/'))
         self.assertEqual(body['seller']['company_id'], self.seller.company_id)
+
+    def test_vision_grade(self):
+        # Vision AI(judge_grade)가 등급을 돌려주면 그대로 저장한다
+        with patch('core.serializers.judge_grade', return_value='B') as judge:
+            response = self.post(self.seller)
+
+        judge.assert_called_once()
+        self.assertEqual(response.json()['condition_grade'], 'B')
 
     def test_timesale_material(self):
         now = timezone.now()

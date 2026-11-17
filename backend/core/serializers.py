@@ -11,6 +11,7 @@ from rest_framework import serializers
 
 from .models import CompanyMember, IndividualMember, Material, PickupSlot, TimeSale
 from .pricing import get_current_price
+from .vision import judge_grade
 
 
 class CompanySignupSerializer(serializers.ModelSerializer):
@@ -298,6 +299,9 @@ class MaterialCreateSerializer(serializers.ModelSerializer):
         }
         seller = self.context['request'].user
 
+        # 0) Vision AI 상태 등급 (vision.py, 판정하지 못하면 None)
+        grade = judge_grade(photo)
+
         # 1) 사진 파일 저장 (이름은 겹치지 않게 uuid로 새로 만든다)
         ext = os.path.splitext(photo.name)[1].lower()
         photo_path = default_storage.save(f'materials/{uuid.uuid4().hex}{ext}', photo)
@@ -308,7 +312,7 @@ class MaterialCreateSerializer(serializers.ModelSerializer):
                 material = Material.objects.create(
                     seller_company=seller,
                     photo=photo_path,
-                    condition_grade=None,  # 나중에 Vision AI가 채운다
+                    condition_grade=grade,
                     **validated_data,
                 )
                 if timesale_data:

@@ -37,6 +37,15 @@ MariaDB에 `eco_ex` 데이터베이스를 만든 뒤 표를 만든다.
 python manage.py migrate
 ```
 
+발표용 예시 데이터를 넣는다 (앱 더미와 같음: 계정 2개, 자재 6개, 수거 슬롯, 주문 4개).
+
+```bash
+python manage.py seed
+```
+
+- 계정: `personal@ecoex.com`(김에코), `company@ecoex.com`((주)그린전시), 비밀번호 `test1234`
+- 다시 실행하면 예시 계정 2개가 만든 자재·주문·후기를 지우고 지금 시각 기준으로 새로 넣는다. 다른 계정 데이터는 그대로.
+
 ## 서버 켜기
 
 ```bash
