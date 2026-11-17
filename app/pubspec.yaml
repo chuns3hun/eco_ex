@@ -42,6 +42,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   # 카메라·갤러리에서 사진 고르기 (Flutter 공식 패키지, 판매 등록 PRD 10-1)
   image_picker: ^1.2.4
+  # QR 수거증의 QR 그리기 (QR 수거증 PRD 14)
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:
