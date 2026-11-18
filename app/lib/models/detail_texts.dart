@@ -25,7 +25,8 @@ class DetailTexts {
   static const String gradeC = 'C급 · 사용감';
   static const String noGrade = '등급 분석 전';
   static const String gradeDialogTitle = 'Vision AI 상태 등급 안내';
-  static const String gradeADesc = '신품급·미사용 자재입니다.\n파손, 휨, 흠집, 변색이 거의 없는 최상급 자재/소품입니다.';
+  static const String gradeADesc =
+      '신품급·미사용 자재입니다.\n파손, 휨, 흠집, 변색이 거의 없는 최상급 자재/소품입니다.';
   static const String gradeBDesc = '경미한 사용감·스크래치가 있으나,\n구조적 결함이 없는 양호한 자재입니다.';
   static const String gradeCDesc = '외관 손상·오염이 있으나,\n보수 또는 부품용으로 재사용 가능한 자재입니다.';
   static const String gradeNoneDesc = 'Vision AI가 사진을 바탕으로\n상태 등급을 판정하기 전입니다.';
@@ -41,12 +42,10 @@ class DetailTexts {
   static String chartCurrent(int price) => '현재 ${AppFormat.won(price)}';
 
   // ---------- 판매자 프로필 카드 ----------
-  static const String sellerLoading = '판매자 정보 로딩 중';
   static const String sellerError = '판매자 정보를 불러올 수 없습니다';
   static const String noRating = '평가 없음';
   static String reviewCount(int n) => '· 후기 $n개';
   static String salesCount(int n) => '· 판매 $n건';
-  static String sellingCount(int n) => '· 판매 중 $n개';
 
   // ---------- 수거 가능 시간 슬롯 ----------
   static const String pickupSectionTitle = '수거 가능 시간';
