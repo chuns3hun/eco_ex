@@ -1,198 +1,103 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../core/app_theme.dart';
+import '../../features/search/search_provider.dart';
+import '../../features/search/search_service.dart';
 import '../../models/material.dart';
 import '../../models/search_texts.dart';
 import '../home/home_widgets.dart';
 import 'search_widgets.dart';
 
-/// 자재 상세 검색 메인 화면 (3단계: 모델 분리 적용)
-class SearchScreen extends StatefulWidget {
+/// 자재 상세 검색 메인 화면 (4단계: SearchProvider 실제 연동)
+class SearchScreen extends StatelessWidget {
   const SearchScreen({
     super.key,
     this.initialCategory = SearchTexts.categoryAll,
     this.initialQuery = '',
+    this.searchService,
   });
 
   final String initialCategory;
   final String initialQuery;
+  final SearchService? searchService;
 
   @override
-  State<SearchScreen> createState() => _SearchScreenState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<SearchProvider>(
+      create: (_) => SearchProvider(
+        service: searchService,
+        initialCategory: initialCategory,
+        initialQuery: initialQuery,
+      )..search(),
+      child: const _SearchView(),
+    );
+  }
 }
 
-class _SearchScreenState extends State<SearchScreen> {
+class _SearchView extends StatefulWidget {
+  const _SearchView();
+
+  @override
+  State<_SearchView> createState() => _SearchViewState();
+}
+
+class _SearchViewState extends State<_SearchView> {
   late final TextEditingController _searchController;
-  late String _selectedCategory;
-  String _selectedGrade = SearchTexts.gradeAll;
-  int? _minPrice;
-  int? _maxPrice;
-  String _selectedSort = SearchTexts.sortRecent;
-  Timer? _timer;
-
-  // 최근 검색어 샘플
-  List<String> _recentKeywords = ['트러스', 'LED', '의자', '합판'];
-
-  // 3단계 UI 확인용 샘플 자재
-  late List<MaterialItem> _sampleMaterials;
 
   @override
   void initState() {
     super.initState();
-    _selectedCategory = widget.initialCategory;
-    _searchController = TextEditingController(text: widget.initialQuery);
-    _loadSampleMaterials();
-
-    // 타임세일 1초 타이머
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
+    final provider = context.read<SearchProvider>();
+    _searchController = TextEditingController(text: provider.query);
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  void _loadSampleMaterials() {
-    final now = DateTime.now();
-    _sampleMaterials = [
-      MaterialItem(
-        materialId: 7,
-        name: '알루미늄 트러스 300각',
-        category: '금속',
-        conditionGrade: 'A',
-        saleType: SaleType.fixed,
-        quantity: 12,
-        weightKg: 120.5,
-        originPrice: 1320000,
-        price: 726000,
-        currentPrice: 726000,
-        photoUrl: null,
-        pickupLocation: 'KINTEX 제1전시장 4홀',
-        sellerId: 1,
-        sellerName: '그린스테이지',
-        timesale: null,
-      ),
-      MaterialItem(
-        materialId: 4,
-        name: 'LED 스포트라이트',
-        category: '가전',
-        conditionGrade: 'A',
-        saleType: SaleType.timesale,
-        quantity: 8,
-        weightKg: 6.0,
-        originPrice: 300000,
-        price: null,
-        currentPrice: 85000,
-        photoUrl: null,
-        pickupLocation: 'KINTEX 제1전시장 4홀',
-        sellerId: 1,
-        sellerName: '그린스테이지',
-        timesale: MaterialTimesale(
-          startPrice: 180000,
-          minPrice: 50000,
-          dropPerHour: 5000,
-          startAt: now.subtract(const Duration(hours: 3)),
-          deadline: now.add(const Duration(hours: 5, minutes: 30)),
-          isEnded: false,
-        ),
-      ),
-      MaterialItem(
-        materialId: 5,
-        name: '화이트 라운지 체어 · 4개 세트',
-        category: '가구',
-        conditionGrade: 'B',
-        saleType: SaleType.timesale,
-        quantity: 4,
-        weightKg: 16.0,
-        originPrice: 400000,
-        price: null,
-        currentPrice: 160000,
-        photoUrl: null,
-        pickupLocation: 'KINTEX 제1전시장 2홀',
-        sellerId: 1,
-        sellerName: '그린스테이지',
-        timesale: MaterialTimesale(
-          startPrice: 280000,
-          minPrice: 100000,
-          dropPerHour: 10000,
-          startAt: now.subtract(const Duration(hours: 2)),
-          deadline: now.add(const Duration(days: 2)),
-          isEnded: false,
-        ),
-      ),
-      MaterialItem(
-        materialId: 1,
-        name: 'MDF 합판 패널 · 18T',
-        category: '목재',
-        conditionGrade: 'C',
-        saleType: SaleType.fixed,
-        quantity: 24,
-        weightKg: 180.0,
-        originPrice: 480000,
-        price: 264000,
-        currentPrice: 264000,
-        photoUrl: null,
-        pickupLocation: 'KINTEX 제1전시장 3홀',
-        sellerId: 2,
-        sellerName: '(주)에코목재',
-        timesale: null,
-      ),
-    ];
-  }
-
   void _onSearch(String query) {
-    final trimmed = query.trim();
-    if (trimmed.isNotEmpty && !_recentKeywords.contains(trimmed)) {
-      setState(() {
-        _recentKeywords = [trimmed, ..._recentKeywords.take(4)];
-      });
-    }
+    context.read<SearchProvider>().search(query: query);
   }
 
-  void _openPriceFilter() {
+  void _onClear() {
+    _searchController.clear();
+    context.read<SearchProvider>().search(query: '');
+  }
+
+  void _openPriceFilter(BuildContext context) {
+    final provider = context.read<SearchProvider>();
     PriceRangeBottomSheet.show(
       context,
-      initialMinPrice: _minPrice,
-      initialMaxPrice: _maxPrice,
-      onApply: (min, max) => setState(() {
-        _minPrice = min;
-        _maxPrice = max;
-      }),
-      onReset: () => setState(() {
-        _minPrice = null;
-        _maxPrice = null;
-      }),
+      initialMinPrice: provider.minPrice,
+      initialMaxPrice: provider.maxPrice,
+      onApply: (min, max) => provider.setPriceRange(min, max),
+      onReset: () => provider.resetPriceRange(),
     );
+  }
+
+  Future<void> _onRefresh(BuildContext context) async {
+    final provider = context.read<SearchProvider>();
+    final error = await provider.refresh();
+    if (error != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(error),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-
-    // 3단계 UI 필터링
-    final filtered = _sampleMaterials.where((item) {
-      if (_selectedCategory != SearchTexts.categoryAll &&
-          item.category != _selectedCategory) {
-        return false;
-      }
-      if (_selectedGrade != SearchTexts.gradeAll) {
-        final gradeLetter = _selectedGrade.replaceAll('등급', '');
-        if (item.conditionGrade != gradeLetter) return false;
-      }
-      final price = item.currentPrice ?? item.price ?? 0;
-      if (_minPrice != null && price < _minPrice!) return false;
-      if (_maxPrice != null && price > _maxPrice!) return false;
-
-      final query = _searchController.text.trim();
-      if (query.isNotEmpty && !item.name.contains(query)) return false;
-
-      return true;
-    }).toList();
+    final provider = context.watch<SearchProvider>();
+    final items = provider.items;
+    final now = provider.now;
 
     return Scaffold(
       body: SafeArea(
@@ -204,10 +109,7 @@ class _SearchScreenState extends State<SearchScreen> {
             SearchInputField(
               controller: _searchController,
               onSubmitted: _onSearch,
-              onClear: () {
-                _searchController.clear();
-                setState(() {});
-              },
+              onClear: _onClear,
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 10),
@@ -215,85 +117,118 @@ class _SearchScreenState extends State<SearchScreen> {
             // 2. 가로 카테고리 칩 바
             CategoryChipBar(
               categories: SearchTexts.categories,
-              selectedCategory: _selectedCategory,
-              onSelected: (cat) => setState(() => _selectedCategory = cat),
+              selectedCategory: provider.selectedCategory,
+              onSelected: (cat) => provider.setCategory(cat),
             ),
             const SizedBox(height: 10),
 
             // 3. 상태 등급 & 가격 상세 필터 바
             DetailFilterBar(
               grades: SearchTexts.grades,
-              selectedGrade: _selectedGrade,
-              onGradeSelected: (grade) =>
-                  setState(() => _selectedGrade = grade),
-              minPrice: _minPrice,
-              maxPrice: _maxPrice,
-              onTapPriceFilter: _openPriceFilter,
+              selectedGrade: provider.selectedGrade,
+              onGradeSelected: (grade) => provider.setGrade(grade),
+              minPrice: provider.minPrice,
+              maxPrice: provider.maxPrice,
+              onTapPriceFilter: () => _openPriceFilter(context),
             ),
 
             // 4. 최근 검색어 (검색창이 비어있을 때 표시)
-            if (_searchController.text.isEmpty && _recentKeywords.isNotEmpty)
+            if (_searchController.text.isEmpty &&
+                provider.recentKeywords.isNotEmpty)
               RecentKeywordsBar(
-                keywords: _recentKeywords,
+                keywords: provider.recentKeywords,
                 onTapKeyword: (kw) {
                   _searchController.text = kw;
                   _onSearch(kw);
                 },
-                onRemoveKeyword: (kw) =>
-                    setState(() => _recentKeywords.remove(kw)),
-                onClearAll: () => setState(() => _recentKeywords.clear()),
+                onRemoveKeyword: provider.removeRecentKeyword,
+                onClearAll: provider.clearRecentKeywords,
               ),
 
             // 5. 결과 건수 및 정렬 드롭다운 헤더
             SearchHeaderBar(
-              resultCount: filtered.length,
+              resultCount: items.length,
               sortOptions: SearchTexts.sortOptions,
-              selectedSort: _selectedSort,
-              onSortChanged: (sort) => setState(() => _selectedSort = sort),
-              selectedCategory: _selectedCategory,
+              selectedSort: provider.selectedSort,
+              onSortChanged: (sort) => provider.setSort(sort),
+              selectedCategory: provider.selectedCategory,
             ),
 
-            // 6. 결과 2열 그리드 (HomeMaterialCard 재사용)
+            // 6. 결과 2열 그리드 (로딩 / 에러 / 빈 결과 / 카드 그리드)
             Expanded(
-              child: filtered.isEmpty
-                  ? const SingleChildScrollView(
-                      physics: AlwaysScrollableScrollPhysics(),
-                      child: EmptySearchResultWidget(),
-                    )
-                  : GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 16,
-                        childAspectRatio: 0.65,
-                      ),
-                      itemCount: filtered.length,
-                      itemBuilder: (context, index) {
-                        final item = filtered[index];
-                        return HomeMaterialCard(
-                          item: item,
-                          now: now,
-                          onTap: () {
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    '${item.name} ${SearchTexts.detailComingSoon}',
-                                  ),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                          },
-                        );
-                      },
-                    ),
+              child: RefreshIndicator(
+                color: AppTheme.primary,
+                onRefresh: () => _onRefresh(context),
+                child: _buildBody(context, provider, items, now),
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    SearchProvider provider,
+    List<MaterialItem> items,
+    DateTime now,
+  ) {
+    // 1) 처음 로딩 중
+    if (provider.isLoading && !provider.hasLoaded) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppTheme.primary),
+      );
+    }
+
+    // 2) 처음 로딩 실패
+    if (provider.error != null && !provider.hasLoaded) {
+      return SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: SearchErrorWidget(
+          message: provider.error!,
+          onRetry: () => provider.search(),
+        ),
+      );
+    }
+
+    // 3) 검색 결과 없음
+    if (items.isEmpty) {
+      return const SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: EmptySearchResultWidget(),
+      );
+    }
+
+    // 4) 2열 카드 그리드
+    return GridView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 16,
+        childAspectRatio: 0.65,
+      ),
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return HomeMaterialCard(
+          item: item,
+          now: now,
+          onTap: () {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(
+                    '${item.name} ${SearchTexts.detailComingSoon}',
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+          },
+        );
+      },
     );
   }
 }
