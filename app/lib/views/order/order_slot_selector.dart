@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../models/material.dart';
+import '../../models/order_texts.dart';
 
 /// 수거 시간 슬롯 2열 그리드 선택기 (Figma: docs/figma/order_payment.png)
 /// - 예약 가능한 슬롯: 흰 바탕 + 테두리
@@ -37,7 +38,7 @@ class OrderSlotSelector extends StatelessWidget {
         ),
         child: Center(
           child: Text(
-            '선택 가능한 수거 시간이 없습니다.',
+            OrderTexts.emptySlots,
             style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
         ),
@@ -50,7 +51,7 @@ class OrderSlotSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '수거 시간 선택',
+          OrderTexts.slotTitle,
           style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
@@ -118,7 +119,7 @@ class OrderSlotSelector extends StatelessWidget {
                     if (isClosed) ...[
                       const SizedBox(width: 4),
                       Text(
-                        '마감',
+                        OrderTexts.slotClosed,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.bold,

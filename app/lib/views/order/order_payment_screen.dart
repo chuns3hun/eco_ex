@@ -4,6 +4,7 @@ import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../features/sell/dummy_material_store.dart';
 import '../../models/material.dart';
+import '../../models/order_texts.dart';
 import 'order_complete_screen.dart';
 import 'order_widgets.dart';
 
@@ -85,7 +86,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
 
     if (_selectedSlotId == null) {
       setState(() {
-        _errorMessage = '수거 시간을 선택해 주세요.';
+        _errorMessage = OrderTexts.selectSlotError;
       });
       return;
     }
@@ -116,8 +117,8 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
 
     if (item == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('주문·결제')),
-        body: const Center(child: Text('자재 정보를 찾을 수 없습니다.')),
+        appBar: AppBar(title: const Text(OrderTexts.orderPaymentTitle)),
+        body: const Center(child: Text(OrderTexts.notFoundMaterial)),
       );
     }
 
@@ -125,7 +126,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('주문·결제'),
+        title: const Text(OrderTexts.orderPaymentTitle),
       ),
       body: SafeArea(
         child: Column(
@@ -171,7 +172,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '총 결제 금액',
+                          OrderTexts.totalPriceTitle,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -237,7 +238,7 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2.5),
                           )
                         : Text(
-                            '${AppFormat.won(totalPrice)} 결제하기',
+                            OrderTexts.payButton(AppFormat.won(totalPrice)),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,

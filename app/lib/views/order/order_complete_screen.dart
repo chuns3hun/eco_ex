@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
+import '../../models/order_texts.dart';
 
 /// 주문·예약 완료 화면 (Figma: docs/figma/order_complete.png)
 /// - 초록 체크 아이콘 + 완료 안내 문구
@@ -33,11 +34,13 @@ class OrderCompleteScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    final methodLabel = paymentMethod == 'BANK_TRANSFER' ? '계좌이체' : '신용/체크카드';
+    final methodLabel = paymentMethod == 'BANK_TRANSFER'
+        ? OrderTexts.bankTransferLabel
+        : OrderTexts.cardLabel;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('주문 완료'),
+        title: const Text(OrderTexts.orderCompleteTitle),
         automaticallyImplyLeading: false, // 결제 완료 후 뒤로 가기 차단
       ),
       body: SafeArea(
@@ -62,14 +65,14 @@ class OrderCompleteScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        '주문·예약이 완료되었습니다!',
+                        OrderTexts.completeHeadline,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '현장 방문 시 QR 수거증을 보여주세요.',
+                        OrderTexts.completeSubHeadline,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -88,7 +91,7 @@ class OrderCompleteScreen extends StatelessWidget {
                         child: Column(
                           children: [
                             Text(
-                              '수거증 번호',
+                              OrderTexts.qrCodeLabel,
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
@@ -121,25 +124,25 @@ class OrderCompleteScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '예약 상세 내역',
+                                OrderTexts.orderDetailTitle,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              _summaryRow(context, '자재명', materialName),
-                              _summaryRow(context, '구매 수량', '$quantity개'),
+                              _summaryRow(context, OrderTexts.labelMaterialName, materialName),
+                              _summaryRow(context, OrderTexts.labelQuantity, '$quantity개'),
                               _summaryRow(
                                 context,
-                                '결제 금액',
+                                OrderTexts.labelTotalPrice,
                                 AppFormat.won(totalPrice),
                                 isHighlight: true,
                               ),
-                              _summaryRow(context, '결제 수단', methodLabel),
-                              _summaryRow(context, '수거 장소', pickupLocation),
+                              _summaryRow(context, OrderTexts.labelPaymentMethod, methodLabel),
+                              _summaryRow(context, OrderTexts.labelPickupLocation, pickupLocation),
                               _summaryRow(
                                 context,
-                                '예약 일시',
+                                OrderTexts.labelPickupTime,
                                 AppFormat.dateTime(pickupTime),
                               ),
                             ],
@@ -159,7 +162,7 @@ class OrderCompleteScreen extends StatelessWidget {
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('주문 내역 화면은 준비 중입니다.'),
+                          content: Text(OrderTexts.historyComingSoon),
                           behavior: SnackBarBehavior.floating,
                         ),
                       );
@@ -170,7 +173,7 @@ class OrderCompleteScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppTheme.radius),
                       ),
                     ),
-                    child: const Text('주문 내역 보기'),
+                    child: const Text(OrderTexts.viewHistoryBtn),
                   ),
                   const SizedBox(height: 8),
                   FilledButton(
@@ -184,7 +187,7 @@ class OrderCompleteScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppTheme.radius),
                       ),
                     ),
-                    child: const Text('홈으로 가기'),
+                    child: const Text(OrderTexts.goHomeBtn),
                   ),
                 ],
               ),

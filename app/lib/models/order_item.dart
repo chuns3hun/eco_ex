@@ -1,66 +1,4 @@
-/// 주문 데이터: 주문 상태, 결제 수단, 주문 요청, 주문 응답. (API 명세 1-4 "주문", #11~#15)
-/// 주문·결제(08), 마이페이지(09), 후기(10), 주문 상태(12), QR 수거증(14)이 같이 쓴다.
-library;
-
-import 'material.dart';
-
-/// 주문 상태: 대기 → 수거 중 → 수거 완료 (한 칸씩만 앞으로)
-enum OrderStatus {
-  waiting('WAITING'), // 대기 (결제 직후)
-  pickingUp('PICKING_UP'), // 수거 중 (판매자가 QR 확인)
-  completed('COMPLETED'); // 수거 완료 (구매자가 "현장 수거 완료")
-
-  const OrderStatus(this.serverValue);
-
-  final String serverValue;
-
-  static OrderStatus fromServer(Object? value) => values.firstWhere(
-    (status) => status.serverValue == value,
-    orElse: () => throw FormatException('order_status 값이 이상함: $value'),
-  );
-}
-
-/// 결제 수단 두 가지 (API 명세 8장 4)
-enum PaymentMethod {
-  card('CARD'), // 신용/체크카드
-  bankTransfer('BANK_TRANSFER'); // 계좌이체
-
-  const PaymentMethod(this.serverValue);
-
-  final String serverValue;
-
-  static PaymentMethod fromServer(Object? value) => values.firstWhere(
-    (method) => method.serverValue == value,
-    orElse: () => throw FormatException('payment_method 값이 이상함: $value'),
-  );
-}
-
-/// 주문·결제 요청 `POST /orders/` (#11). 금액은 보내지 않는다 (서버가 계산).
-class OrderRequest {
-  const OrderRequest({
-    required this.materialId,
-    required this.pickupId,
-    required this.quantity,
-    required this.paymentMethod,
-  });
-
-  static const String path = '/orders/';
-
-  final int materialId;
-  final int pickupId;
-  final int quantity;
-  final PaymentMethod paymentMethod;
-
-  Map<String, dynamic> toJson() => {
-    'material_id': materialId,
-    'pickup_id': pickupId,
-    'quantity': quantity,
-    'payment_method': paymentMethod.serverValue,
-  };
-}
-
-/// 주문 응답 하나 (#11~#15). 응답의 묶음(material, seller, pickup, payment)은
-/// MaterialItem처럼 한 줄로 펴서 가진다. 값이 없거나 모양이 다르면 [FormatException].
+/// 주문 생성(#11) 및 주문 상세(#13) 응답 모델 (PRD 5장)
 class OrderItem {
   const OrderItem({
     required this.orderId,
@@ -69,114 +7,170 @@ class OrderItem {
     required this.orderedAt,
     required this.quantity,
     required this.orderPrice,
+    required this.material,
+    required this.seller,
+    required this.pickup,
+    required this.payment,
+    this.hasReview = false,
+  });
+
+  final int orderId;
+  final String qrCode;
+  final String orderStatus; // 'WAITING', 'PICKED_UP', 'CANCELLED'
+  final DateTime orderedAt;
+  final int quantity;
+  final int orderPrice;
+  final OrderMaterialSummary material;
+  final OrderSellerSummary seller;
+  final OrderPickupSummary pickup;
+  final OrderPaymentSummary payment;
+  final bool hasReview;
+
+  factory OrderItem.fromJson(Map<String, dynamic> json) {
+    return OrderItem(
+      orderId: json['order_id'] as int,
+      qrCode: json['qr_code'] as String,
+      orderStatus: json['order_status'] as String,
+      orderedAt: DateTime.parse(json['ordered_at'] as String),
+      quantity: json['quantity'] as int,
+      orderPrice: json['order_price'] as int,
+      material: OrderMaterialSummary.fromJson(json['material'] as Map<String, dynamic>),
+      seller: OrderSellerSummary.fromJson(json['seller'] as Map<String, dynamic>),
+      pickup: OrderPickupSummary.fromJson(json['pickup'] as Map<String, dynamic>),
+      payment: OrderPaymentSummary.fromJson(json['payment'] as Map<String, dynamic>),
+      hasReview: json['has_review'] as bool? ?? false,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'order_id': orderId,
+      'qr_code': qrCode,
+      'order_status': orderStatus,
+      'ordered_at': orderedAt.toIso8601String(),
+      'quantity': quantity,
+      'order_price': orderPrice,
+      'material': material.toJson(),
+      'seller': seller.toJson(),
+      'pickup': pickup.toJson(),
+      'payment': payment.toJson(),
+      'has_review': hasReview,
+    };
+  }
+}
+
+class OrderMaterialSummary {
+  const OrderMaterialSummary({
     required this.materialId,
-    required this.materialName,
+    required this.name,
     required this.category,
     required this.saleType,
     required this.photoUrl,
     required this.pickupLocation,
-    required this.sellerId,
-    required this.sellerName,
-    required this.pickupId,
-    required this.pickupTime,
-    required this.paymentId,
-    required this.paymentAmount,
-    required this.paymentMethod,
-    required this.hasReview,
   });
 
-  final int orderId;
-
-  /// 수거증 번호이자 QR 내용 (예: EX-260930-0142)
-  final String qrCode;
-  final OrderStatus orderStatus;
-  final DateTime orderedAt;
-  final int quantity;
-  final int orderPrice; // 1개 가격 × 수량
-
-  // material
   final int materialId;
-  final String materialName;
+  final String name;
   final String category;
-  final SaleType saleType;
+  final String saleType;
   final String? photoUrl;
   final String pickupLocation;
 
-  // seller (판매자는 기업만)
-  final int sellerId;
-  final String sellerName;
-
-  // pickup (수거 슬롯 시작 시각)
-  final int pickupId;
-  final DateTime pickupTime;
-
-  // payment (결제 금액 = 주문 가격, 수수료 없음)
-  final int paymentId;
-  final int paymentAmount;
-  final PaymentMethod paymentMethod;
-
-  final bool hasReview;
-
-  factory OrderItem.fromJson(Object? json) {
-    final map = _map(json, '주문');
-    final material = _map(map['material'], 'material');
-    final seller = _map(map['seller'], 'seller');
-    final pickup = _map(map['pickup'], 'pickup');
-    final payment = _map(map['payment'], 'payment');
-    return OrderItem(
-      orderId: _int(map, 'order_id'),
-      qrCode: _string(map, 'qr_code'),
-      orderStatus: OrderStatus.fromServer(map['order_status']),
-      orderedAt: _time(map, 'ordered_at'),
-      quantity: _int(map, 'quantity'),
-      orderPrice: _int(map, 'order_price'),
-      materialId: _int(material, 'material_id'),
-      materialName: _string(material, 'name'),
-      category: _string(material, 'category'),
-      saleType: SaleType.fromServer(material['sale_type']),
-      photoUrl: material['photo_url'] as String?,
-      pickupLocation: _string(material, 'pickup_location'),
-      sellerId: _int(seller, 'company_id'),
-      sellerName: _string(seller, 'company_name'),
-      pickupId: _int(pickup, 'pickup_id'),
-      pickupTime: _time(pickup, 'pickup_time'),
-      paymentId: _int(payment, 'payment_id'),
-      paymentAmount: _int(payment, 'payment_amount'),
-      paymentMethod: PaymentMethod.fromServer(payment['payment_method']),
-      hasReview: map['has_review'] == true,
+  factory OrderMaterialSummary.fromJson(Map<String, dynamic> json) {
+    return OrderMaterialSummary(
+      materialId: json['material_id'] as int,
+      name: json['name'] as String,
+      category: json['category'] as String,
+      saleType: json['sale_type'] as String,
+      photoUrl: json['photo_url'] as String?,
+      pickupLocation: json['pickup_location'] as String,
     );
   }
 
-  /// 응답 목록 → OrderItem 목록 (#12 내 주문 목록)
-  static List<OrderItem> listFromJson(Object? json) {
-    if (json is! List) throw const FormatException('주문 응답이 목록이 아님');
-    return [for (final item in json) OrderItem.fromJson(item)];
+  Map<String, dynamic> toJson() {
+    return {
+      'material_id': materialId,
+      'name': name,
+      'category': category,
+      'sale_type': saleType,
+      'photo_url': photoUrl,
+      'pickup_location': pickupLocation,
+    };
   }
 }
 
-// ---------- JSON 읽기 ----------
+class OrderSellerSummary {
+  const OrderSellerSummary({
+    required this.companyId,
+    required this.companyName,
+  });
 
-Map<dynamic, dynamic> _map(Object? json, String name) {
-  if (json is Map) return json;
-  throw FormatException('$name 응답이 JSON 객체가 아님');
+  final int companyId;
+  final String companyName;
+
+  factory OrderSellerSummary.fromJson(Map<String, dynamic> json) {
+    return OrderSellerSummary(
+      companyId: json['company_id'] as int,
+      companyName: json['company_name'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'company_id': companyId,
+      'company_name': companyName,
+    };
+  }
 }
 
-int _int(Map<dynamic, dynamic> map, String key) {
-  final value = map[key];
-  if (value is int) return value;
-  throw FormatException('$key가 없음');
+class OrderPickupSummary {
+  const OrderPickupSummary({
+    required this.pickupId,
+    required this.pickupTime,
+  });
+
+  final int pickupId;
+  final DateTime pickupTime;
+
+  factory OrderPickupSummary.fromJson(Map<String, dynamic> json) {
+    return OrderPickupSummary(
+      pickupId: json['pickup_id'] as int,
+      pickupTime: DateTime.parse(json['pickup_time'] as String),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'pickup_id': pickupId,
+      'pickup_time': pickupTime.toIso8601String(),
+    };
+  }
 }
 
-String _string(Map<dynamic, dynamic> map, String key) {
-  final value = map[key];
-  if (value is String && value.isNotEmpty) return value;
-  throw FormatException('$key가 없음');
-}
+class OrderPaymentSummary {
+  const OrderPaymentSummary({
+    required this.paymentId,
+    required this.paymentAmount,
+    required this.paymentMethod,
+  });
 
-/// "2026-09-30T14:00:00+09:00" → 폰 시각
-DateTime _time(Map<dynamic, dynamic> map, String key) {
-  final value = map[key];
-  final time = value is String ? DateTime.tryParse(value) : null;
-  if (time != null) return time.toLocal();
-  throw FormatException('$key가 날짜가 아님');
+  final int paymentId;
+  final int paymentAmount;
+  final String paymentMethod;
+
+  factory OrderPaymentSummary.fromJson(Map<String, dynamic> json) {
+    return OrderPaymentSummary(
+      paymentId: json['payment_id'] as int,
+      paymentAmount: json['payment_amount'] as int,
+      paymentMethod: json['payment_method'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'payment_id': paymentId,
+      'payment_amount': paymentAmount,
+      'payment_method': paymentMethod,
+    };
+  }
 }

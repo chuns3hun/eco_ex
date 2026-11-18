@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../models/material.dart';
+import '../../models/order_texts.dart';
 export 'order_slot_selector.dart';
 
 /// 주문·결제에 필요한 핵심 위젯 모음 (Figma: docs/figma/order_payment.png)
@@ -131,14 +132,14 @@ class OrderMaterialSummaryCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '수거 장소: ${item.pickupLocation}',
+                    '${OrderTexts.pickupLocationPrefix}${item.pickupLocation}',
                     style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '개당 ${AppFormat.won(unitPrice)}',
+                    '${OrderTexts.unitPricePrefix}${AppFormat.won(unitPrice)}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: colors.primary,
@@ -179,12 +180,12 @@ class OrderQuantityStepper extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '구매 수량',
+              OrderTexts.quantityTitle,
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 2),
             Text(
-              '남은 수량: $maxQuantity개',
+              OrderTexts.remainQuantity(maxQuantity),
               style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
@@ -284,15 +285,15 @@ class PaymentMethodSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '결제 수단',
+          OrderTexts.paymentMethodTitle,
           style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         Row(
           children: [
-            pill('신용/체크카드', 'CARD', Icons.credit_card),
+            pill(OrderTexts.cardLabel, 'CARD', Icons.credit_card),
             const SizedBox(width: 8),
-            pill('계좌이체', 'BANK_TRANSFER', Icons.account_balance),
+            pill(OrderTexts.bankTransferLabel, 'BANK_TRANSFER', Icons.account_balance),
           ],
         ),
       ],
