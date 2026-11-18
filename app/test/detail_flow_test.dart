@@ -146,7 +146,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(OrderPaymentScreen), findsOneWidget);
-      expect(find.text('주문·결제 화면 (자재 ID: 1)'), findsOneWidget);
+      expect(find.text('구매 수량'), findsOneWidget);
     });
   });
 }
