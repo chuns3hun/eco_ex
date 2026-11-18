@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../models/review_texts.dart';
 import 'review_modal.dart';
 import 'review_widgets.dart';
 import 'seller_materials_screen.dart';
@@ -22,7 +23,7 @@ class SellerProfileScreen extends StatefulWidget {
 }
 
 class _SellerProfileScreenState extends State<SellerProfileScreen> {
-  // 2단계 예시 더미 데이터 (레이아웃 확인용)
+  // 3단계 예시 데이터 (4단계에서 ReviewProvider 연동)
   late String _companyName;
   late String _industry;
   late int _salesCount;
@@ -89,7 +90,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
     if (result == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('후기 작성 완료 (UI 예시)'),
+          content: Text(ReviewTexts.reviewSubmitted),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -119,7 +120,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text('판매자 프로필'),
+        title: const Text(ReviewTexts.sellerProfileTitle),
         actions: [
           // 에뮬레이터에서 후기 작성 모달을 바로 띄워볼 수 있는 테스트 버튼
           IconButton(
@@ -131,7 +132,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
             padding: const EdgeInsets.only(right: 16),
             child: Center(
               child: Text(
-                'EcoEx',
+                ReviewTexts.logoText,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: AppTheme.primary,
                   fontWeight: FontWeight.bold,
@@ -164,7 +165,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '구매 후기 $_reviewCount',
+                    ReviewTexts.reviewSectionHeader(_reviewCount),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -172,7 +173,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
                   Row(
                     children: [
                       Text(
-                        '최신순',
+                        ReviewTexts.sortLatest,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -207,7 +208,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
               // 4. 하단 유의 문구
               Center(
                 child: Text(
-                  '※ 수거를 완료한 구매자만 후기를 작성할 수 있어요.',
+                  ReviewTexts.reviewNotice,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -224,7 +225,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: FilledButton(
             onPressed: _openSellerMaterials,
-            child: Text('판매 상품 $_sellingCount개 보기'),
+            child: Text(ReviewTexts.viewSellerMaterialsButton(_sellingCount)),
           ),
         ),
       ),
@@ -232,7 +233,7 @@ class _SellerProfileScreenState extends State<SellerProfileScreen> {
   }
 }
 
-/// 2단계 레이아웃용 예시 후기 데이터
+/// 3단계 레이아웃용 예시 후기 데이터
 class _DummyReview {
   const _DummyReview({
     required this.buyerName,

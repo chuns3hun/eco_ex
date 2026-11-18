@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../models/review_texts.dart';
 
 /// 별점 표시 및 터치 선택 위젯. (docs/figma/review.png, seller_profile.png)
 class RatingStarsWidget extends StatelessWidget {
@@ -50,24 +51,6 @@ class RatingStarsWidget extends StatelessWidget {
         );
       }),
     );
-  }
-}
-
-/// 별점 점수에 따른 설명 텍스트
-String ratingToDescription(int score) {
-  switch (score) {
-    case 5:
-      return '5점 · 아주 만족해요';
-    case 4:
-      return '4점 · 만족해요';
-    case 3:
-      return '3점 · 보통이에요';
-    case 2:
-      return '2점 · 아쉬워요';
-    case 1:
-      return '1점 · 별로예요';
-    default:
-      return '';
   }
 }
 
@@ -154,14 +137,14 @@ class SellerProfileCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '누적 판매',
+                      ReviewTexts.accumulatedSales,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '$salesCount건',
+                      ReviewTexts.salesCount(salesCount),
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -180,7 +163,7 @@ class SellerProfileCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '구매 후기 $reviewCount개',
+                      ReviewTexts.reviewCountLabel(reviewCount),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -196,7 +179,7 @@ class SellerProfileCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            '${ratingAverage!.toStringAsFixed(1)} / 5.0',
+                            ReviewTexts.ratingScore(ratingAverage!),
                             style: theme.textTheme.titleMedium?.copyWith(
                               color: AppTheme.primary,
                               fontWeight: FontWeight.bold,
@@ -206,7 +189,7 @@ class SellerProfileCard extends StatelessWidget {
                       )
                     else
                       Text(
-                        '평가 없음',
+                        ReviewTexts.noRating,
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.bold,
@@ -300,7 +283,7 @@ class ReviewCard extends StatelessWidget {
               border: Border.all(color: colorScheme.outlineVariant),
             ),
             child: Text(
-              '구매 상품 · $materialName',
+              '${ReviewTexts.purchasedItemPrefix} · $materialName',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -334,7 +317,7 @@ class EmptyReviewsWidget extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              '아직 등록된 후기가 없어요',
+              ReviewTexts.emptyReviews,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),

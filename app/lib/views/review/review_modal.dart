@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../models/review_texts.dart';
 import 'review_widgets.dart';
 
 /// 판매자 후기 작성 바텀시트 모달. (docs/figma/review.png)
@@ -77,7 +78,7 @@ class _ReviewModalState extends State<ReviewModal> {
   Future<void> _submitReview() async {
     if (_isSubmitting) return;
 
-    // 2단계 레이아웃: 예시 모드 (모의 제출)
+    // 2~3단계: 모의 제출 (4단계에서 ReviewProvider 연동)
     setState(() => _isSubmitting = true);
     await Future.delayed(const Duration(milliseconds: 600));
 
@@ -86,7 +87,7 @@ class _ReviewModalState extends State<ReviewModal> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('후기가 등록되었습니다.'),
+        content: Text(ReviewTexts.reviewSubmitted),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -128,7 +129,7 @@ class _ReviewModalState extends State<ReviewModal> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '판매자 후기 작성',
+                  ReviewTexts.reviewModalTitle,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -178,7 +179,7 @@ class _ReviewModalState extends State<ReviewModal> {
               child: Column(
                 children: [
                   Text(
-                    '거래는 어떠셨나요?',
+                    ReviewTexts.transactionQuestion,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -191,7 +192,7 @@ class _ReviewModalState extends State<ReviewModal> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    ratingToDescription(_rating),
+                    ReviewTexts.ratingDescription(_rating),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: AppTheme.primary,
                       fontWeight: FontWeight.bold,
@@ -204,7 +205,7 @@ class _ReviewModalState extends State<ReviewModal> {
 
             // 5. 후기 내용 입력 영역
             Text(
-              '후기 내용',
+              ReviewTexts.reviewContentLabel,
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -215,8 +216,8 @@ class _ReviewModalState extends State<ReviewModal> {
               maxLines: 5,
               maxLength: _maxChars,
               decoration: InputDecoration(
-                hintText: '사진과 상태가 같고 수거 시간도 정확했어요. 포장까지 도와주셔서 감사합니다!',
-                counterText: '$_charCount / $_maxChars자',
+                hintText: ReviewTexts.reviewContentHint,
+                counterText: ReviewTexts.charCount(_charCount, _maxChars),
                 counterStyle: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -236,7 +237,7 @@ class _ReviewModalState extends State<ReviewModal> {
                         color: Colors.white,
                       ),
                     )
-                  : const Text('후기 등록하기'),
+                  : const Text(ReviewTexts.submitReviewButton),
             ),
           ],
         ),

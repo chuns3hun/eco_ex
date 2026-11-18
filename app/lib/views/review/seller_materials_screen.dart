@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
+import '../../models/review_texts.dart';
 
 /// 판매자가 판매 중인 자재 목록 화면. (PRD 3-d)
 /// 판매자 프로필 화면의 "판매 상품 N개 보기" 버튼에서 연결된다.
@@ -22,7 +23,7 @@ class SellerMaterialsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    // 2단계 레이아웃용 예시 자재 목록
+    // 3단계 레이아웃용 예시 자재 목록 (4단계에서 실제/더미 API 연동)
     final sampleMaterials = [
       const _SampleMaterial(
         materialId: 7,
@@ -52,12 +53,12 @@ class SellerMaterialsScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text('$companyName의 판매 상품'),
+        title: Text(ReviewTexts.sellerMaterialsTitle(companyName)),
       ),
       body: sampleMaterials.isEmpty
           ? Center(
               child: Text(
-                '현재 판매 중인 자재가 없어요',
+                ReviewTexts.emptyMaterials,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -180,6 +181,7 @@ class _MaterialCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
+                // 규칙 2: 수량은 '${item.quantity}개'로 표기
                 Text(
                   '${AppFormat.won(item.price)} · 수량 ${item.quantity}개',
                   style: theme.textTheme.bodyMedium?.copyWith(
