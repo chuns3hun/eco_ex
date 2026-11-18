@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
+import '../../models/detail_texts.dart';
 import '../../models/material.dart';
 import '../../models/seller_profile.dart';
 
@@ -55,29 +56,13 @@ class ConditionGradeBadge extends StatelessWidget {
   (String label, Color color, String desc) _gradeInfo(ThemeData theme) {
     switch (grade) {
       case 'A':
-        return (
-          'A급 · 신품급',
-          theme.colorScheme.primary,
-          '신품급·미사용 자재입니다.\n파손, 휨, 흠집, 변색이 거의 없는 최상급 자재/소품입니다.',
-        );
+        return (DetailTexts.gradeA, theme.colorScheme.primary, DetailTexts.gradeADesc);
       case 'B':
-        return (
-          'B급 · 양호',
-          theme.colorScheme.secondary,
-          '경미한 사용감·스크래치가 있으나,\n구조적 결함이 없는 양호한 자재입니다.',
-        );
+        return (DetailTexts.gradeB, theme.colorScheme.secondary, DetailTexts.gradeBDesc);
       case 'C':
-        return (
-          'C급 · 사용감',
-          theme.colorScheme.error,
-          '외관 손상·오염이 있으나,\n보수 또는 부품용으로 재사용 가능한 자재입니다.',
-        );
+        return (DetailTexts.gradeC, theme.colorScheme.error, DetailTexts.gradeCDesc);
       default:
-        return (
-          '등급 분석 전',
-          theme.colorScheme.onSurfaceVariant,
-          'Vision AI가 사진을 바탕으로\n상태 등급을 판정하기 전입니다.',
-        );
+        return (DetailTexts.noGrade, theme.colorScheme.onSurfaceVariant, DetailTexts.gradeNoneDesc);
     }
   }
 
@@ -85,7 +70,7 @@ class ConditionGradeBadge extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Vision AI 상태 등급 안내'),
+        title: const Text(DetailTexts.gradeDialogTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,7 +80,7 @@ class ConditionGradeBadge extends StatelessWidget {
             const Divider(),
             const SizedBox(height: 8),
             Text(
-              'A급: 신품급 · 미사용\nB급: 경미한 스크래치 · 구조 양호\nC급: 외관 손상 · 부품 재사용용',
+              DetailTexts.gradeDialogSummary,
               style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: Colors.grey[700]),
             ),
           ],
@@ -103,7 +88,7 @@ class ConditionGradeBadge extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('확인'),
+            child: const Text(DetailTexts.confirm),
           ),
         ],
       ),
@@ -157,7 +142,7 @@ class SellerProfileCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        p?.companyName ?? '판매자 정보 로딩 중',
+                        p?.companyName ?? DetailTexts.sellerLoading,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -181,18 +166,18 @@ class SellerProfileCard extends StatelessWidget {
                           Text(
                             p?.ratingAverage != null
                                 ? p!.ratingAverage!.toStringAsFixed(1)
-                                : '평가 없음',
+                                : DetailTexts.noRating,
                             style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
                           ),
                           Text(
-                            '· 후기 ${p?.reviewCount ?? 0}개',
+                            DetailTexts.reviewCount(p?.reviewCount ?? 0),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.primary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
-                            '· 판매 ${p?.salesCount ?? 0}건',
+                            DetailTexts.salesCount(p?.salesCount ?? 0),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -223,7 +208,7 @@ class PickupSlotChips extends StatelessWidget {
     final theme = Theme.of(context);
     if (slots.isEmpty) {
       return Text(
-        '등록된 수거 가능 시간이 없습니다.',
+        DetailTexts.emptySlots,
         style: theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),
@@ -266,7 +251,7 @@ class _SlotChip extends StatelessWidget {
         ),
       ),
       child: Text(
-        isReserved ? '$timeStr (마감)' : timeStr,
+        isReserved ? '$timeStr ${DetailTexts.slotClosed}' : timeStr,
         style: theme.textTheme.bodySmall?.copyWith(
           color: isReserved
               ? theme.colorScheme.onSurfaceVariant

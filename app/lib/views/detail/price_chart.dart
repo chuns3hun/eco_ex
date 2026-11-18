@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
+import '../../models/detail_texts.dart';
 
 /// 타임세일 가격 하락 추이 선 그래프 (CustomPainter)
 class TimesalePriceChart extends StatelessWidget {
@@ -48,11 +49,11 @@ class TimesalePriceChart extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                '타임세일 가격 하락 추이',
+                DetailTexts.chartTitle,
                 style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               Text(
-                '시작 ${AppFormat.won(startPrice)} → 최저 ${AppFormat.won(minPrice)}',
+                DetailTexts.chartRange(startPrice, minPrice),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -71,13 +72,13 @@ class TimesalePriceChart extends StatelessWidget {
                 textColor: theme.colorScheme.onSurfaceVariant,
                 startPriceText: AppFormat.won(startPrice),
                 minPriceText: AppFormat.won(minPrice),
-                currentPriceText: AppFormat.won(currentPrice),
+                currentPriceText: DetailTexts.chartCurrent(currentPrice),
               ),
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            '시간당 정해진 금액만큼 가격이 하락하며 최저가 도달 시 유지됩니다.',
+            DetailTexts.chartDesc,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
               fontSize: 11,
@@ -145,7 +146,7 @@ class _PriceLinePainter extends CustomPainter {
 
     _drawText(canvas, startPriceText, Offset(padX, topY - 14), Alignment.centerLeft);
     _drawText(canvas, minPriceText, Offset(size.width - padX, bottomY + 2), Alignment.centerRight);
-    _drawText(canvas, '현재 $currentPriceText', Offset(currentX, currentY - 14), Alignment.center);
+    _drawText(canvas, currentPriceText, Offset(currentX, currentY - 14), Alignment.center);
   }
 
   void _drawText(Canvas canvas, String text, Offset offset, Alignment alignment) {

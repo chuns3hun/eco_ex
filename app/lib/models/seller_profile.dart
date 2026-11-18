@@ -51,4 +51,15 @@ class SellerProfile {
       sellingCount: count('selling_count'),
     );
   }
+
+  /// SellerProfile → JSON 맵
+  Map<String, dynamic> toJson() => {
+    'company_id': companyId,
+    'company_name': companyName,
+    'industry': industry,
+    'sales_count': salesCount,
+    'rating_average': ratingAverage,
+    'review_count': reviewCount,
+    'selling_count': sellingCount,
+  };
 }

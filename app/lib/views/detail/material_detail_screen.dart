@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
 import '../../features/sell/dummy_material_store.dart';
+import '../../models/detail_texts.dart';
 import '../../models/material.dart';
 import '../../models/seller_profile.dart';
 import 'detail_widgets.dart';
@@ -28,21 +29,21 @@ class MaterialDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final item = dummyItem ?? _findItem(materialId);
-    final seller = dummySeller ?? _fallbackSeller(item?.sellerId ?? 1, item?.sellerName ?? '판매자');
+    final seller = dummySeller ?? _fallbackSeller(item?.sellerId ?? 1, item?.sellerName ?? DetailTexts.defaultSellerName);
     final slots = dummySlots ?? _findSlots(materialId);
 
     if (item == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('상품 상세')),
+        appBar: AppBar(title: const Text(DetailTexts.appBarTitle)),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.error_outline, size: 48, color: Colors.grey),
               const SizedBox(height: 12),
-              const Text('자재를 찾을 수 없습니다.'),
+              const Text(DetailTexts.notFound),
               const SizedBox(height: 16),
-              OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('뒤로 가기')),
+              OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text(DetailTexts.backButton)),
             ],
           ),
         ),
@@ -57,14 +58,14 @@ class MaterialDetailScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('상품 상세', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(DetailTexts.appBarTitle, style: TextStyle(fontWeight: FontWeight.bold)),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
               child: Text(
-                'EcoEx',
+                DetailTexts.brandName,
                 style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 16),
               ),
             ),
@@ -84,7 +85,7 @@ class MaterialDetailScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(item.name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold, fontSize: 22)),
                 const SizedBox(height: 6),
-                Text('수량 ${item.quantity}개 · 중량 ${AppFormat.weight(item.weightKg)}kg',
+                Text(DetailTexts.spec(item.quantity, item.weightKg),
                     style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 const SizedBox(height: 8),
                 Row(
@@ -103,12 +104,12 @@ class MaterialDetailScreen extends StatelessWidget {
                   profile: seller,
                   onTap: () {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('판매자의 다른 상품 보기 기능은 준비 중입니다.')),
+                      const SnackBar(content: Text(DetailTexts.comingSoonSeller)),
                     );
                   },
                 ),
                 const Divider(height: 32),
-                Text('수거 가능 시간', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                Text(DetailTexts.pickupSectionTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
                 PickupSlotChips(slots: slots),
               ],
@@ -144,7 +145,7 @@ class MaterialDetailScreen extends StatelessWidget {
       children: [
         Chip(label: Text(MaterialCategory.chipLabel(item.category)), padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
         Chip(
-          label: Text(isFixed ? '고정가 자재' : '타임세일'),
+          label: Text(isFixed ? DetailTexts.fixedBadge : DetailTexts.timesaleBadge),
           backgroundColor: isFixed ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
           side: BorderSide.none,
           padding: EdgeInsets.zero,
@@ -163,7 +164,8 @@ class MaterialDetailScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(isTimesale ? '현재 타임세일 가격' : '고정 판매가', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(isTimesale ? DetailTexts.timesalePriceLabel : DetailTexts.fixedPriceLabel,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: 4),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -177,7 +179,8 @@ class MaterialDetailScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Text(isTimesale ? '마감 시한까지 실시간으로 가격이 내려갑니다.' : '시간에 따라 가격이 변하지 않아요.', style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey[600])),
+        Text(isTimesale ? DetailTexts.timesalePriceDesc : DetailTexts.fixedPriceDesc,
+            style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey[600])),
         if (isTimesale && item.timesale != null) ...[
           const SizedBox(height: 14),
           TimesalePriceChart(
@@ -194,9 +197,9 @@ class MaterialDetailScreen extends StatelessWidget {
 
   Widget _buildBottomBar(BuildContext context, bool canBuy, bool isSoldOut, bool isEnded) {
     final theme = Theme.of(context);
-    String buttonText = '즉시 구매';
-    if (isSoldOut) buttonText = '판매 완료 (품절)';
-    if (isEnded) buttonText = '타임세일 마감';
+    String buttonText = DetailTexts.buyButton;
+    if (isSoldOut) buttonText = DetailTexts.soldOutButton;
+    if (isEnded) buttonText = DetailTexts.endedButton;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -208,7 +211,7 @@ class MaterialDetailScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('결제 완료 순으로 구매 확정 · 슬롯 예약만으로 확보되지 않아요.',
+            Text(DetailTexts.bottomNotice,
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 11)),
             const SizedBox(height: 8),
             SizedBox(
@@ -221,7 +224,7 @@ class MaterialDetailScreen extends StatelessWidget {
                           onBuyPressed!();
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('자재 ID: $materialId (주문·결제 화면으로 이동)')),
+                            SnackBar(content: Text('자재 ID: $materialId (${DetailTexts.navigateOrderPayment})')),
                           );
                         }
                       }
