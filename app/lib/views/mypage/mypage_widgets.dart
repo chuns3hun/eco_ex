@@ -2,42 +2,27 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
+import '../../models/mypage_texts.dart';
 import '../../models/order_item.dart';
+import '../../models/user_info.dart';
 
 /// 회원 정보(프로필) 카드 위젯. (개인/기업 공용)
 class UserProfileCard extends StatelessWidget {
   const UserProfileCard({
     super.key,
-    required this.isCompany,
-    required this.name,
-    required this.email,
-    this.badge,
-    this.interestRegion,
-    this.interestCategory,
-    this.managerName,
-    this.industry,
-    this.businessNumber,
+    required this.user,
   });
 
-  final bool isCompany;
-  final String name;
-  final String email;
-  final String? badge;
-
-  // 개인 회원 부가 정보
-  final String? interestRegion;
-  final String? interestCategory;
-
-  // 기업 회원 부가 정보
-  final String? managerName;
-  final String? industry;
-  final String? businessNumber;
+  final UserInfo user;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final badgeLabel = badge ?? (isCompany ? '기업 회원' : '개인 회원');
+    final isCompany = user.isCompany;
+    final badgeLabel = isCompany
+        ? MypageTexts.badgeCompany
+        : MypageTexts.badgeIndividual;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -69,7 +54,7 @@ class UserProfileCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            name,
+                            user.name,
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
@@ -98,7 +83,7 @@ class UserProfileCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      email,
+                      user.email,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -113,15 +98,35 @@ class UserProfileCard extends StatelessWidget {
           Divider(color: colorScheme.outlineVariant, height: 1),
           const SizedBox(height: 10),
           if (isCompany) ...[
-            _buildInfoRow(context, '담당자', managerName ?? '—'),
+            _buildInfoRow(
+              context,
+              MypageTexts.labelManager,
+              user.managerName ?? MypageTexts.emptyValue,
+            ),
             const SizedBox(height: 4),
-            _buildInfoRow(context, '업종', industry ?? '—'),
+            _buildInfoRow(
+              context,
+              MypageTexts.labelIndustry,
+              user.industry ?? MypageTexts.emptyValue,
+            ),
             const SizedBox(height: 4),
-            _buildInfoRow(context, '사업자번호', businessNumber ?? '—'),
+            _buildInfoRow(
+              context,
+              MypageTexts.labelBusinessNumber,
+              user.businessNumber ?? MypageTexts.emptyValue,
+            ),
           ] else ...[
-            _buildInfoRow(context, '관심 지역', interestRegion ?? '—'),
+            _buildInfoRow(
+              context,
+              MypageTexts.labelInterestRegion,
+              user.interestRegion ?? MypageTexts.emptyValue,
+            ),
             const SizedBox(height: 4),
-            _buildInfoRow(context, '관심 카테고리', interestCategory ?? '—'),
+            _buildInfoRow(
+              context,
+              MypageTexts.labelInterestCategory,
+              user.interestCategory ?? MypageTexts.emptyValue,
+            ),
           ],
         ],
       ),
@@ -175,17 +180,17 @@ class OrderStatusBadge extends StatelessWidget {
 
     switch (status) {
       case OrderStatus.waiting:
-        text = '수거 대기';
+        text = MypageTexts.statusWaiting;
         bgColor = Colors.transparent;
         textColor = AppTheme.primary;
         border = Border.all(color: AppTheme.primary);
       case OrderStatus.pickingUp:
-        text = '수거 진행 중';
+        text = MypageTexts.statusPickingUp;
         bgColor = AppTheme.primary;
         textColor = Colors.white;
         border = null;
       case OrderStatus.completed:
-        text = '수거 완료';
+        text = MypageTexts.statusCompleted;
         bgColor = colorScheme.surfaceContainerHighest;
         textColor = colorScheme.onSurfaceVariant;
         border = null;
@@ -258,7 +263,8 @@ class MyOrderCard extends StatelessWidget {
                     ? Image.network(
                         photoUrl!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _buildPlaceholder(colorScheme),
+                        errorBuilder: (_, _, _) =>
+                            _buildPlaceholder(colorScheme),
                       )
                     : _buildPlaceholder(colorScheme),
               ),
@@ -296,7 +302,10 @@ class MyOrderCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '$quantity개 · ${AppFormat.won(orderPrice)}',
+                    MypageTexts.quantityAndPrice(
+                      quantity,
+                      AppFormat.won(orderPrice),
+                    ),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -345,14 +354,14 @@ class EmptyOrdersWidget extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              '아직 주문 내역이 없어요',
+              MypageTexts.emptyOrdersTitle,
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              '자재를 구매하면 이곳에서 주문 내역을 확인할 수 있어요',
+              MypageTexts.emptyOrdersSubtitle,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -410,7 +419,7 @@ class MypageErrorWidget extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppTheme.radius),
                 ),
               ),
-              child: const Text('다시 시도'),
+              child: const Text(MypageTexts.retry),
             ),
           ],
         ),
@@ -425,17 +434,17 @@ Future<bool?> showLogoutConfirmDialog(BuildContext context) {
     context: context,
     builder: (context) {
       return AlertDialog(
-        title: const Text('로그아웃'),
-        content: const Text('로그아웃 하시겠습니까?'),
+        title: const Text(MypageTexts.logoutConfirmTitle),
+        content: const Text(MypageTexts.logoutConfirmMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('취소'),
+            child: const Text(MypageTexts.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text(
-              '로그아웃',
+              MypageTexts.logout,
               style: TextStyle(color: Colors.red),
             ),
           ),
