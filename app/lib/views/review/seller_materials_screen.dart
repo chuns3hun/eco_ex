@@ -2,50 +2,69 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
+import '../../features/review/review_service.dart';
+import '../../models/material.dart';
 import '../../models/review_texts.dart';
 
 /// 판매자가 판매 중인 자재 목록 화면. (PRD 3-d)
 /// 판매자 프로필 화면의 "판매 상품 N개 보기" 버튼에서 연결된다.
-class SellerMaterialsScreen extends StatelessWidget {
+class SellerMaterialsScreen extends StatefulWidget {
   const SellerMaterialsScreen({
     super.key,
     required this.companyId,
     required this.companyName,
-    this.sellingCount = 2,
+    this.sellingCount = 0,
+    this.service,
   });
 
   final int companyId;
   final String companyName;
   final int sellingCount;
+  final ReviewService? service;
+
+  @override
+  State<SellerMaterialsScreen> createState() => _SellerMaterialsScreenState();
+}
+
+class _SellerMaterialsScreenState extends State<SellerMaterialsScreen> {
+  late final ReviewService _service;
+  List<MaterialItem> _materials = const [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _service = widget.service ?? ReviewService();
+    _loadMaterials();
+  }
+
+  Future<void> _loadMaterials() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final list = await _service.getSellerMaterials(widget.companyId);
+      if (!mounted) return;
+      setState(() {
+        _materials = list;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-
-    // 3단계 레이아웃용 예시 자재 목록 (4단계에서 실제/더미 API 연동)
-    final sampleMaterials = [
-      const _SampleMaterial(
-        materialId: 7,
-        name: '화이트 라운지 체어 · 4개 세트',
-        category: '가구',
-        conditionGrade: 'A',
-        saleType: 'TIMESALE',
-        price: 85000,
-        quantity: 4,
-        pickupLocation: 'KINTEX 제1전시장 4홀',
-      ),
-      const _SampleMaterial(
-        materialId: 8,
-        name: '알루미늄 트러스 300각 · 3m',
-        category: '금속',
-        conditionGrade: 'A',
-        saleType: 'FIXED',
-        price: 726000,
-        quantity: 12,
-        pickupLocation: 'KINTEX 제1전시장 3홀',
-      ),
-    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -53,26 +72,59 @@ class SellerMaterialsScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text(ReviewTexts.sellerMaterialsTitle(companyName)),
+        title: Text(ReviewTexts.sellerMaterialsTitle(widget.companyName)),
       ),
-      body: sampleMaterials.isEmpty
-          ? Center(
-              child: Text(
-                ReviewTexts.emptyMaterials,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+      body: _buildBody(theme, colorScheme),
+    );
+  }
+
+  Widget _buildBody(ThemeData theme, ColorScheme colorScheme) {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppTheme.primary),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _errorMessage!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: sampleMaterials.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final item = sampleMaterials[index];
-                return _MaterialCard(item: item);
-              },
             ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: _loadMaterials,
+              child: const Text(ReviewTexts.retryButton),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_materials.isEmpty) {
+      return Center(
+        child: Text(
+          ReviewTexts.emptyMaterials,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: _materials.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final item = _materials[index];
+        return _MaterialCard(item: item);
+      },
     );
   }
 }
@@ -80,12 +132,13 @@ class SellerMaterialsScreen extends StatelessWidget {
 class _MaterialCard extends StatelessWidget {
   const _MaterialCard({required this.item});
 
-  final _SampleMaterial item;
+  final MaterialItem item;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isTimesale = item.saleType == SaleType.timesale;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -161,9 +214,9 @@ class _MaterialCard extends StatelessWidget {
                     const Spacer(),
                     // 판매 방식
                     Text(
-                      item.saleType == 'TIMESALE' ? '타임세일' : '정가',
+                      isTimesale ? '타임세일' : '정가',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: item.saleType == 'TIMESALE'
+                        color: isTimesale
                             ? Colors.deepOrange
                             : colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.bold,
@@ -181,9 +234,9 @@ class _MaterialCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                // 규칙 2: 수량은 '${item.quantity}개'로 표기
+                // 규칙 3 준수: 수량은 '${item.quantity}개'로 표기
                 Text(
-                  '${AppFormat.won(item.price)} · 수량 ${item.quantity}개',
+                  '${AppFormat.won(item.currentPrice)} · 수량 ${item.quantity}개',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: AppTheme.primary,
                     fontWeight: FontWeight.bold,
@@ -203,26 +256,4 @@ class _MaterialCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _SampleMaterial {
-  const _SampleMaterial({
-    required this.materialId,
-    required this.name,
-    required this.category,
-    required this.conditionGrade,
-    required this.saleType,
-    required this.price,
-    required this.quantity,
-    required this.pickupLocation,
-  });
-
-  final int materialId;
-  final String name;
-  final String category;
-  final String conditionGrade;
-  final String saleType;
-  final int price;
-  final int quantity;
-  final String pickupLocation;
 }

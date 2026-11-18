@@ -60,16 +60,16 @@ void main() {
     });
 
     test('JSON 객체가 아니거나 필수 필드가 없으면 FormatException을 던진다', () {
-      expect(() => ReviewItem.fromJson('invalid'), throwsFormatException);
+      expect(() => ReviewItem.fromJson('invalid'), throwsA(isA<FormatException>()));
 
       final noReviewId = sampleReviewJson()..remove('review_id');
-      expect(() => ReviewItem.fromJson(noReviewId), throwsFormatException);
+      expect(() => ReviewItem.fromJson(noReviewId), throwsA(isA<FormatException>()));
 
       final noSeller = sampleReviewJson()..remove('seller');
-      expect(() => ReviewItem.fromJson(noSeller), throwsFormatException);
+      expect(() => ReviewItem.fromJson(noSeller), throwsA(isA<FormatException>()));
 
       final badDate = sampleReviewJson()..['created_at'] = 'invalid_date';
-      expect(() => ReviewItem.fromJson(badDate), throwsFormatException);
+      expect(() => ReviewItem.fromJson(badDate), throwsA(isA<FormatException>()));
     });
   });
 
