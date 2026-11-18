@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
 import '../../models/material.dart';
+import '../../models/search_texts.dart';
 import '../home/home_widgets.dart';
 import 'search_widgets.dart';
 
@@ -12,7 +13,7 @@ import 'search_widgets.dart';
 class SearchScreen extends StatefulWidget {
   const SearchScreen({
     super.key,
-    this.initialCategory = '전체',
+    this.initialCategory = SearchTexts.categoryAll,
     this.initialQuery = '',
   });
 
@@ -37,11 +38,6 @@ class _SearchScreenState extends State<SearchScreen> {
 
   // 2단계 레이아웃용 예시 자재 목록
   late List<MaterialItem> _sampleMaterials;
-
-  static const List<String> _categories = [
-    '전체',
-    ...MaterialCategory.all, // ['목재', '금속', '가전', '가구', '물류']
-  ];
 
   @override
   void initState() {
@@ -161,34 +157,20 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
-  void _onCategorySelected(String category) {
-    setState(() {
-      _selectedCategory = category;
-    });
-  }
+  void _onCategorySelected(String category) =>
+      setState(() => _selectedCategory = category);
 
-  void _onToggleSort() {
-    setState(() {
-      _isDeadlineSort = !_isDeadlineSort;
-    });
-  }
+  void _onToggleSort() => setState(() => _isDeadlineSort = !_isDeadlineSort);
 
   void _onSelectKeyword(String keyword) {
     _searchController.text = keyword;
     _onSearch(keyword);
   }
 
-  void _onRemoveKeyword(String keyword) {
-    setState(() {
-      _recentKeywords.remove(keyword);
-    });
-  }
+  void _onRemoveKeyword(String keyword) =>
+      setState(() => _recentKeywords.remove(keyword));
 
-  void _onClearAllKeywords() {
-    setState(() {
-      _recentKeywords.clear();
-    });
-  }
+  void _onClearAllKeywords() => setState(() => _recentKeywords.clear());
 
   Future<void> _onRefresh() async {
     await Future.delayed(const Duration(milliseconds: 500));
@@ -199,15 +181,12 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
 
-    // 2단계 필터링 예시 (카테고리 선택 반영)
+    // 카테고리 + 검색어 필터링
     final filtered = _sampleMaterials.where((item) {
-      if (_selectedCategory != '전체' && item.category != _selectedCategory) {
-        return false;
-      }
+      if (_selectedCategory != SearchTexts.categoryAll &&
+          item.category != _selectedCategory) return false;
       final query = _searchController.text.trim();
-      if (query.isNotEmpty && !item.name.contains(query)) {
-        return false;
-      }
+      if (query.isNotEmpty && !item.name.contains(query)) return false;
       return true;
     }).toList();
 
@@ -230,7 +209,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
             // 2. 가로 카테고리 칩 바
             CategoryChipBar(
-              categories: _categories,
+              categories: SearchTexts.categories,
               selectedCategory: _selectedCategory,
               onSelected: _onCategorySelected,
             ),
@@ -249,7 +228,7 @@ class _SearchScreenState extends State<SearchScreen> {
               resultCount: filtered.length,
               isDeadlineSort: _isDeadlineSort,
               onToggleSort: _onToggleSort,
-              categoryName: _selectedCategory,
+              selectedCategory: _selectedCategory,
             ),
 
             // 5. 검색 결과 그리드 (HomeMaterialCard 재사용)

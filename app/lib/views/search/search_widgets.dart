@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../models/search_texts.dart';
 
 /// 상단 검색바 위젯. (뒤로가기 + 둥근 검색창 + 돋보기 + 지우기 X)
 class SearchInputField extends StatelessWidget {
@@ -10,7 +11,6 @@ class SearchInputField extends StatelessWidget {
     required this.onSubmitted,
     required this.onClear,
     this.onChanged,
-    this.hintText = '자재명, 전시 소품 검색',
     this.autofocus = false,
   });
 
@@ -18,7 +18,6 @@ class SearchInputField extends StatelessWidget {
   final ValueChanged<String> onSubmitted;
   final VoidCallback onClear;
   final ValueChanged<String>? onChanged;
-  final String hintText;
   final bool autofocus;
 
   @override
@@ -63,7 +62,7 @@ class SearchInputField extends StatelessWidget {
                   color: AppTheme.primary,
                   size: 22,
                 ),
-                hintText: hintText,
+                hintText: SearchTexts.hint,
                 hintStyle: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -137,7 +136,8 @@ class CategoryChipBar extends StatelessWidget {
                 child: Text(
                   category,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    fontWeight:
+                        isSelected ? FontWeight.bold : FontWeight.normal,
                     color: isSelected
                         ? Colors.white
                         : colorScheme.onSurfaceVariant,
@@ -152,29 +152,25 @@ class CategoryChipBar extends StatelessWidget {
   }
 }
 
-/// 결과 건수 및 정렬 토글 바. (결과 N건 + 마감 임박순 토글)
+/// 결과 건수 및 정렬 토글 바.
 class SearchHeaderBar extends StatelessWidget {
   const SearchHeaderBar({
     super.key,
     required this.resultCount,
     required this.isDeadlineSort,
     required this.onToggleSort,
-    this.categoryName,
+    required this.selectedCategory,
   });
 
   final int resultCount;
   final bool isDeadlineSort;
   final VoidCallback onToggleSort;
-  final String? categoryName;
+  final String selectedCategory;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-
-    final countLabel = categoryName != null && categoryName != '전체'
-        ? '$categoryName $resultCount건'
-        : '검색 결과 $resultCount건';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -182,16 +178,16 @@ class SearchHeaderBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            countLabel,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+            SearchTexts.resultCount(selectedCategory, resultCount),
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           InkWell(
             onTap: onToggleSort,
             borderRadius: BorderRadius.circular(20),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: isDeadlineSort
                     ? AppTheme.primary.withValues(alpha: 0.12)
@@ -215,7 +211,9 @@ class SearchHeaderBar extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    isDeadlineSort ? '마감 임박순' : '최근 등록 순',
+                    isDeadlineSort
+                        ? SearchTexts.sortDeadline
+                        : SearchTexts.sortDefault,
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: isDeadlineSort
                           ? FontWeight.bold
@@ -266,7 +264,7 @@ class RecentKeywordsBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '최근 검색어',
+                SearchTexts.recentLabel,
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colorScheme.onSurfaceVariant,
@@ -275,10 +273,9 @@ class RecentKeywordsBar extends StatelessWidget {
               GestureDetector(
                 onTap: onClearAll,
                 child: Text(
-                  '전체 삭제',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+                  SearchTexts.clearAll,
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
                 ),
               ),
             ],
@@ -302,9 +299,8 @@ class RecentKeywordsBar extends StatelessWidget {
                       onTap: () => onTapKeyword(kw),
                       child: Text(
                         kw,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurface,
-                        ),
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: colorScheme.onSurface),
                       ),
                     ),
                     IconButton(
@@ -348,17 +344,15 @@ class EmptySearchResultWidget extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              '검색 결과가 없어요',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              SearchTexts.emptyTitle,
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(
-              '다른 검색어나 필터를 선택해 보세요',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+              SearchTexts.emptySubtitle,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
             ),
           ],
         ),
