@@ -1,12 +1,27 @@
 import 'package:app/core/app_theme.dart';
+import 'package:app/features/auth/auth_provider.dart';
 import 'package:app/features/order/order_service.dart';
 import 'package:app/features/sell/dummy_material_store.dart';
 import 'package:app/models/material.dart';
+import 'package:app/models/member_type.dart';
 import 'package:app/models/order_item.dart';
 import 'package:app/views/order/order_complete_screen.dart';
 import 'package:app/views/order/order_payment_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+/// 정해 둔 자재와 수거 시간을 돌려주는 가짜 서비스 (화면 모양 확인용)
+class _FakeService extends OrderService {
+  _FakeService(this.item, this.slots) : super(useDummy: true);
+
+  final MaterialItem item;
+  final List<PickupSlot> slots;
+
+  @override
+  Future<({MaterialItem material, List<PickupSlot> slots})>
+  fetchMaterialAndSlots(int materialId) async => (material: item, slots: slots);
+}
 
 void main() {
   setUp(() {
@@ -41,15 +56,29 @@ void main() {
     final base = DateTime(2026, 11, 20, 10, 0);
     return [
       PickupSlot(pickupId: 101, pickupTime: base, isReserved: false),
-      PickupSlot(pickupId: 102, pickupTime: base.add(const Duration(hours: 1)), isReserved: false),
-      PickupSlot(pickupId: 103, pickupTime: base.add(const Duration(hours: 2)), isReserved: true), // 마감
+      PickupSlot(
+        pickupId: 102,
+        pickupTime: base.add(const Duration(hours: 1)),
+        isReserved: false,
+      ),
+      PickupSlot(
+        pickupId: 103,
+        pickupTime: base.add(const Duration(hours: 2)),
+        isReserved: true,
+      ), // 마감
     ];
   }
 
+  /// 로그인한 개인 회원으로 화면을 띄운다
   Widget createTestWidget(Widget child) {
-    return MaterialApp(
-      theme: AppTheme.light,
-      home: child,
+    return ChangeNotifierProvider<AuthProvider>(
+      create: (_) => AuthProvider()
+        ..setMember(
+          memberType: MemberType.individual,
+          memberId: 1,
+          name: '김에코',
+        ),
+      child: MaterialApp(theme: AppTheme.light, home: child),
     );
   }
 
@@ -66,9 +95,7 @@ void main() {
         createTestWidget(
           OrderPaymentScreen(
             materialId: item.materialId,
-            service: OrderService(useDummy: true, dummyDelay: Duration.zero),
-            dummyItem: item,
-            dummySlots: slots,
+            service: _FakeService(item, slots),
             now: DateTime(2026, 11, 19),
           ),
         ),
@@ -105,9 +132,7 @@ void main() {
         createTestWidget(
           OrderPaymentScreen(
             materialId: item.materialId,
-            service: OrderService(useDummy: true, dummyDelay: Duration.zero),
-            dummyItem: item,
-            dummySlots: slots,
+            service: _FakeService(item, slots),
             now: DateTime(2026, 11, 19),
           ),
         ),
@@ -125,24 +150,19 @@ void main() {
       expect(find.text('30,000원 결제하기'), findsOneWidget);
     });
 
-    testWidgets('슬롯 미선택 후 결제 클릭 시 에러 안내, 슬롯 선택 후 결제 시 완료 화면으로 이동', (tester) async {
+    testWidgets('슬롯 미선택 후 결제 클릭 시 에러 안내, 슬롯 선택 후 결제 시 완료 화면으로 이동', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(400, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
       // 자재 1번의 2번 슬롯을 이용 (DummyMaterialStore에 실제 존재하는 슬롯)
-      final dummyMat = DummyMaterialStore.findMaterial(1)!;
-      final item = MaterialItem.fromJson(dummyMat);
-      final rawSlots = DummyMaterialStore.slotsOf(1);
-      final slots = PickupSlot.listFromJson(rawSlots);
-
       await tester.pumpWidget(
         createTestWidget(
           OrderPaymentScreen(
             materialId: 1,
             service: OrderService(useDummy: true, dummyDelay: Duration.zero),
-            dummyItem: item,
-            dummySlots: slots,
           ),
         ),
       );

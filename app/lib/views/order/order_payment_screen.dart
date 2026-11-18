@@ -6,7 +6,6 @@ import '../../core/app_theme.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/order/order_provider.dart';
 import '../../features/order/order_service.dart';
-import '../../models/material.dart';
 import '../../models/order_texts.dart';
 import 'order_complete_screen.dart';
 import 'order_widgets.dart';
@@ -17,15 +16,11 @@ class OrderPaymentScreen extends StatelessWidget {
     super.key,
     required this.materialId,
     this.service,
-    this.dummyItem,
-    this.dummySlots,
     this.now,
   });
 
   final int materialId;
   final OrderService? service;
-  final MaterialItem? dummyItem;
-  final List<PickupSlot>? dummySlots;
   final DateTime? now;
 
   @override
@@ -36,30 +31,15 @@ class OrderPaymentScreen extends StatelessWidget {
         try {
           auth = ctx.read<AuthProvider>();
         } catch (_) {}
-        final provider = OrderProvider(
-          service: service,
-          auth: auth,
-          initialMaterial: dummyItem,
-          initialSlots: dummySlots,
-        );
-        if (dummyItem == null) {
-          provider.load(materialId);
-        }
-        return provider;
+        return OrderProvider(service: service, auth: auth)..load(materialId);
       },
-      child: _OrderPaymentView(
-        materialId: materialId,
-        now: now,
-      ),
+      child: _OrderPaymentView(materialId: materialId, now: now),
     );
   }
 }
 
 class _OrderPaymentView extends StatelessWidget {
-  const _OrderPaymentView({
-    required this.materialId,
-    this.now,
-  });
+  const _OrderPaymentView({required this.materialId, this.now});
 
   final int materialId;
   final DateTime? now;
@@ -69,9 +49,8 @@ class _OrderPaymentView extends StatelessWidget {
     final mat = provider.material;
     if (mat == null) return;
 
-    final isMyMaterial = auth != null &&
-        auth.isCompany &&
-        auth.memberId == mat.sellerId;
+    final isMyMaterial =
+        auth != null && auth.isCompany && auth.memberId == mat.sellerId;
 
     final order = await provider.pay(isMyMaterial: isMyMaterial);
     if (order != null && context.mounted) {
@@ -143,7 +122,10 @@ class _OrderPaymentView extends StatelessWidget {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -198,7 +180,7 @@ class _OrderPaymentView extends StatelessWidget {
                 color: colors.surface,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withAlpha(10),
+                    color: colors.shadow.withAlpha(10),
                     blurRadius: 6,
                     offset: const Offset(0, -2),
                   ),
@@ -223,7 +205,9 @@ class _OrderPaymentView extends StatelessWidget {
                   ],
                   FilledButton(
                     key: const Key('order_pay_btn'),
-                    onPressed: provider.isPaying ? null : () => _handlePay(context, provider),
+                    onPressed: provider.isPaying
+                        ? null
+                        : () => _handlePay(context, provider),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(

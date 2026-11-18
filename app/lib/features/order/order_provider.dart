@@ -5,19 +5,12 @@ import '../../models/material.dart';
 import '../../models/order_item.dart';
 import '../../models/order_texts.dart';
 import '../auth/auth_provider.dart';
-import 'dummy_order_store.dart';
 import 'order_service.dart';
 
 /// 주문·결제 화면 상태 관리 Provider (PRD 3장, 4장)
 class OrderProvider extends ChangeNotifier {
-  OrderProvider({
-    OrderService? service,
-    this.auth,
-    MaterialItem? initialMaterial,
-    List<PickupSlot>? initialSlots,
-  })  : service = service ?? OrderService(),
-        _material = initialMaterial,
-        _slots = initialSlots ?? [];
+  OrderProvider({OrderService? service, this.auth})
+    : service = service ?? OrderService();
 
   final OrderService service;
   final AuthProvider? auth;
@@ -114,6 +107,15 @@ class OrderProvider extends ChangeNotifier {
       return null;
     }
 
+    // 로그인 정보가 없으면 주문하지 않는다
+    final type = auth?.memberType;
+    final id = auth?.memberId;
+    if (type == null || id == null) {
+      _payError = OrderTexts.loginRequired;
+      notifyListeners();
+      return null;
+    }
+
     _isPaying = true;
     _payError = null;
     notifyListeners();
@@ -125,12 +127,7 @@ class OrderProvider extends ChangeNotifier {
         quantity: _quantity,
         paymentMethod: _paymentMethod,
       );
-
-      final a = auth;
-      final buyer = (a != null && a.memberType != null && a.memberId != null && a.name != null)
-          ? (type: a.memberType!, id: a.memberId!, name: a.name!)
-          : DummyOrderStore.sampleBuyer;
-
+      final buyer = (type: type, id: id, name: auth?.name ?? '');
       final order = await service.createOrder(request, buyer: buyer);
       _createdOrder = order;
       return order;

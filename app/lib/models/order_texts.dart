@@ -37,6 +37,7 @@ class OrderTexts {
   static const String alreadyReservedError = '이미 예약된 수거 시간입니다.';
   static const String myMaterialOrderError = '내가 등록한 자재는 주문할 수 없습니다.';
   static const String closedMaterialError = '판매가 끝난 자재입니다.';
+  static const String loginRequired = '로그인 후 주문할 수 있어요.';
 
   // 완료 화면 (PRD 4-2)
   static const String completeHeadline = '주문·예약이 완료되었습니다!';

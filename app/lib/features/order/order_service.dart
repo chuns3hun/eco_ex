@@ -13,17 +13,16 @@ class OrderService {
     ApiClient? client,
     bool? useDummy,
     this.dummyDelay = const Duration(milliseconds: 300),
-  })  : _client = client ?? ApiClient(),
-        _useDummy = useDummy ?? ApiConfig.useDummy;
+  }) : _client = client ?? ApiClient(),
+       _useDummy = useDummy ?? ApiConfig.useDummy;
 
   final ApiClient _client;
   final bool _useDummy;
   final Duration dummyDelay;
 
   /// 자재 정보와 수거 슬롯 목록 조회 (#7 GET /materials/{id}/)
-  Future<({MaterialItem material, List<PickupSlot> slots})> fetchMaterialAndSlots(
-    int materialId,
-  ) async {
+  Future<({MaterialItem material, List<PickupSlot> slots})>
+  fetchMaterialAndSlots(int materialId) async {
     if (_useDummy) {
       if (dummyDelay > Duration.zero) await Future<void>.delayed(dummyDelay);
       final rawMaterial = DummyMaterialStore.findMaterial(materialId);
@@ -36,7 +35,10 @@ class OrderService {
           ? rawMaterial
           : {
               ...rawMaterial,
-              'current_price': HomeService.currentPrice(timesale, DateTime.now()),
+              'current_price': HomeService.currentPrice(
+                timesale,
+                DateTime.now(),
+              ),
             };
       final material = MaterialItem.fromJson(enriched);
       final rawSlots = DummyMaterialStore.slotsOf(materialId);
@@ -51,19 +53,21 @@ class OrderService {
     }
     final material = MaterialItem.fromJson(json);
     final rawSlots = json['pickup_slots'];
-    final slots = rawSlots is List ? PickupSlot.listFromJson(rawSlots) : <PickupSlot>[];
+    final slots = rawSlots is List
+        ? PickupSlot.listFromJson(rawSlots)
+        : <PickupSlot>[];
     return (material: material, slots: slots);
   }
 
   /// 주문 생성 (#11 POST /api/v1/orders/)
+  /// [buyer]는 더미 모드에서 산 사람으로 기록된다. (서버는 토큰으로 안다)
   Future<OrderItem> createOrder(
     OrderRequest request, {
-    DummyMember? buyer,
+    required DummyMember buyer,
   }) async {
     if (_useDummy) {
       if (dummyDelay > Duration.zero) await Future<void>.delayed(dummyDelay);
-      final b = buyer ?? DummyOrderStore.sampleBuyer;
-      final json = DummyOrderStore.create(request, b);
+      final json = DummyOrderStore.create(request, buyer);
       return OrderItem.fromJson(json);
     }
 
