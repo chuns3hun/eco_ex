@@ -164,3 +164,5 @@ if 'test' in sys.argv:
     MEDIA_ROOT = BASE_DIR / 'media' / 'test'
     # 비밀번호 해시를 빠른 방식으로 (테스트에서만. 실제 서버는 기본 PBKDF2)
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+    # .env에 진짜 키가 있어도 테스트에서는 OpenAI를 부르지 않는다
+    os.environ["OPENAI_API_KEY"] = ""
