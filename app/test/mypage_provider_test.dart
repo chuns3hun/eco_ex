@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:app/core/api_client.dart';
 import 'package:app/features/auth/auth_provider.dart';
 import 'package:app/features/mypage/mypage_provider.dart';
 import 'package:app/features/mypage/mypage_service.dart';
@@ -14,7 +15,8 @@ class _OkService extends MypageService {
   _OkService() : super(dummyDelay: Duration.zero, useDummy: false);
 
   @override
-  Future<UserInfo> fetchProfile({required bool isCompany}) async => const UserInfo(
+  Future<UserInfo> fetchProfile({required bool isCompany}) async =>
+      const UserInfo(
         memberType: MemberType.individual,
         memberId: 1,
         name: '테스트유저',
@@ -31,11 +33,31 @@ class _FailService extends MypageService {
 
   @override
   Future<UserInfo> fetchProfile({required bool isCompany}) async =>
-      throw Exception('서버 오류');
+      throw const ApiException('서버 오류');
 
   @override
   Future<List<OrderItem>> fetchOrders({required dynamic buyer}) async =>
-      throw Exception('서버 오류');
+      throw const ApiException('서버 오류');
+}
+
+/// ApiException이 아닌 오류 (연결 끊김 등)
+class _BrokenService extends MypageService {
+  _BrokenService() : super(dummyDelay: Duration.zero, useDummy: false);
+
+  @override
+  Future<UserInfo> fetchProfile({required bool isCompany}) async =>
+      throw Exception('알 수 없는 오류');
+}
+
+/// 주문 목록을 불렀는지 기록하는 서비스
+class _CountService extends _OkService {
+  int orderCalls = 0;
+
+  @override
+  Future<List<OrderItem>> fetchOrders({required dynamic buyer}) async {
+    orderCalls++;
+    return const [];
+  }
 }
 
 // ── 테스트 ───────────────────────────────────────────────────────────────────
@@ -71,15 +93,34 @@ void main() {
       expect(provider.orders, isEmpty);
     });
 
-    test('실패 시 error 에 메시지가 담긴다', () async {
+    test('실패 시 error 에 ApiException 메시지가 담긴다', () async {
       final auth = makeAuth();
       final provider = MypageProvider(auth: auth, service: _FailService());
 
       await provider.load();
 
       expect(provider.loading, isFalse);
-      expect(provider.error, isNotNull);
+      expect(provider.error, '서버 오류');
       expect(provider.profile, isNull);
+    });
+
+    test('그 밖의 오류는 연결 오류 문구', () async {
+      final auth = makeAuth();
+      final provider = MypageProvider(auth: auth, service: _BrokenService());
+
+      await provider.load();
+
+      expect(provider.error, ApiClient.connectionError);
+    });
+
+    test('로그인 정보가 없으면 주문을 불러오지 않는다', () async {
+      final service = _CountService();
+      final provider = MypageProvider(auth: AuthProvider(), service: service);
+
+      await provider.load();
+
+      expect(service.orderCalls, 0);
+      expect(provider.orders, isEmpty);
     });
   });
 
@@ -101,8 +142,14 @@ void main() {
 
       final result = await provider.refresh();
 
-      expect(result, isNotNull);
-      expect(result, contains('서버 오류'));
+      expect(result, '서버 오류');
+    });
+
+    test('그 밖의 오류는 연결 오류 문구 반환', () async {
+      final auth = makeAuth();
+      final provider = MypageProvider(auth: auth, service: _BrokenService());
+
+      expect(await provider.refresh(), ApiClient.connectionError);
     });
   });
 

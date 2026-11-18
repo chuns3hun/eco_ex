@@ -1,23 +1,19 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/api_client.dart';
 import '../../features/auth/auth_provider.dart';
-import '../../features/order/dummy_order_store.dart';
-import '../../models/member_type.dart';
 import '../../models/order_item.dart';
 import '../../models/user_info.dart';
 import 'mypage_service.dart';
 
 /// 마이페이지 상태 관리. (PRD 9장)
 ///
-/// - `load()`: 프로필 + 주문을 병렬로 불러온다.
+/// - `load()`: 프로필, 그다음 주문을 불러온다. (로그인 정보가 없으면 주문은 빈 목록)
 /// - `refresh()`: 재호출 — 성공 시 null, 실패 시 오류 메시지(SnackBar 용)를 반환한다.
 /// - 로그아웃: `AuthProvider.logout()` 을 호출한 뒤 `onLoggedOut` 콜백을 실행한다.
 class MypageProvider extends ChangeNotifier {
-  MypageProvider({
-    required this.auth,
-    MypageService? service,
-    this.onLoggedOut,
-  })  : _service = service ?? MypageService();
+  MypageProvider({required this.auth, MypageService? service, this.onLoggedOut})
+    : _service = service ?? MypageService();
 
   final AuthProvider auth;
   final MypageService _service;
@@ -45,8 +41,10 @@ class MypageProvider extends ChangeNotifier {
     _error = null;
     try {
       await _fetchAll();
-    } catch (e) {
-      _error = e.toString();
+    } on ApiException catch (e) {
+      _error = e.message;
+    } catch (_) {
+      _error = ApiClient.connectionError;
     } finally {
       _setLoading(false);
     }
@@ -62,8 +60,10 @@ class MypageProvider extends ChangeNotifier {
       _error = null;
       notifyListeners();
       return null;
-    } catch (e) {
-      return e.toString();
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return ApiClient.connectionError;
     }
   }
 
@@ -78,20 +78,18 @@ class MypageProvider extends ChangeNotifier {
   // ── 내부 ──────────────────────────────────────────────────────────
 
   Future<void> _fetchAll() async {
-    final buyer = _makeBuyer();
-    final results = await Future.wait([
-      _service.fetchProfile(isCompany: auth.isCompany),
-      _service.fetchOrders(buyer: buyer),
-    ]);
-    _profile = results[0] as UserInfo;
-    _orders = results[1] as List<OrderItem>;
-  }
+    _profile = await _service.fetchProfile(isCompany: auth.isCompany);
 
-  DummyMember _makeBuyer() {
-    final type = auth.memberType ?? MemberType.individual;
-    final id = auth.memberId ?? 1;
-    final name = auth.name ?? '';
-    return (type: type, id: id, name: name);
+    // 로그인 정보가 없으면 주문을 불러오지 않는다
+    final type = auth.memberType;
+    final id = auth.memberId;
+    if (type == null || id == null) {
+      _orders = const [];
+      return;
+    }
+    _orders = await _service.fetchOrders(
+      buyer: (type: type, id: id, name: auth.name ?? ''),
+    );
   }
 
   void _setLoading(bool value) {

@@ -9,6 +9,7 @@ import '../../models/mypage_texts.dart';
 import '../../models/order_item.dart';
 import '../../models/user_info.dart';
 import '../login/login_screen.dart';
+import 'mypage_order_widgets.dart';
 import 'mypage_widgets.dart';
 
 /// 마이페이지 화면. (docs/figma/mypage.png, PRD 9장)
@@ -36,10 +37,9 @@ class MypageScreen extends StatelessWidget {
     }
     final auth = context.read<AuthProvider>();
     return ChangeNotifierProvider(
-      create: (_) => MypageProvider(
-        auth: auth,
-        onLoggedOut: () => _goLogin(context),
-      )..load(),
+      create: (_) =>
+          MypageProvider(auth: auth, onLoggedOut: () => _goLogin(context))
+            ..load(),
       child: const _MypageView(),
     );
   }
@@ -98,7 +98,7 @@ class _MypageView extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         const SnackBar(
-          content: Text('QR 스캔 화면 (준비 중)'),
+          content: Text(MypageTexts.qrScanComingSoon),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -127,10 +127,7 @@ class _ContentView extends StatelessWidget {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
-              SnackBar(
-                content: Text(err),
-                behavior: SnackBarBehavior.floating,
-              ),
+              SnackBar(content: Text(err), behavior: SnackBarBehavior.floating),
             );
         }
       },
@@ -221,7 +218,7 @@ class _ContentView extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${order.materialName} 주문 상태 화면 (준비 중)'),
+          content: Text(MypageTexts.orderStatusComingSoon(order.materialName)),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -229,11 +226,11 @@ class _ContentView extends StatelessWidget {
 
   /// `profile` 이 null 일 때(로드 중 새로고침 등) 화면 깨짐 방지용 임시 값
   static UserInfo _fallbackProfile(bool isCompany) => UserInfo(
-        memberType: isCompany ? MemberType.company : MemberType.individual,
-        memberId: 0,
-        name: '',
-        email: '',
-      );
+    memberType: isCompany ? MemberType.company : MemberType.individual,
+    memberId: 0,
+    name: '',
+    email: '',
+  );
 }
 
 // ── 에러 뷰 ───────────────────────────────────────────────────────────────────
@@ -253,14 +250,14 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline,
-                size: 48, color: theme.colorScheme.error),
+            Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
             const SizedBox(height: 16),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.error),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
             ),
             const SizedBox(height: 16),
             FilledButton.icon(

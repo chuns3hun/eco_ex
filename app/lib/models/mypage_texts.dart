@@ -6,6 +6,11 @@ class MypageTexts {
   static const String title = '마이페이지';
   static const String qrScanTooltip = 'QR 스캔';
 
+  // ── 아직 없는 화면 (다른 담당) ─────────────────────────────────────────────
+  static const String qrScanComingSoon = 'QR 스캔 화면 (준비 중)';
+  static String orderStatusComingSoon(String materialName) =>
+      '$materialName 주문 상태 화면 (준비 중)';
+
   // ── 회원 정보 배지 및 필드 라벨 ─────────────────────────────────────────────
   static const String badgeIndividual = '개인 회원';
   static const String badgeCompany = '기업 회원';
@@ -28,8 +33,7 @@ class MypageTexts {
 
   // ── 빈 상태 ────────────────────────────────────────────────────────────────
   static const String emptyOrdersTitle = '아직 주문 내역이 없어요';
-  static const String emptyOrdersSubtitle =
-      '자재를 구매하면 이곳에서 주문 내역을 확인할 수 있어요';
+  static const String emptyOrdersSubtitle = '자재를 구매하면 이곳에서 주문 내역을 확인할 수 있어요';
 
   // ── 오류 및 재시도 ─────────────────────────────────────────────────────────
   static const String retry = '다시 시도';

@@ -10,16 +10,15 @@ import 'package:app/models/member_type.dart';
 import 'package:app/models/order_item.dart';
 import 'package:app/models/user_info.dart';
 import 'package:app/views/mypage/mypage_screen.dart';
+import 'package:app/views/mypage/mypage_order_widgets.dart';
 import 'package:app/views/mypage/mypage_widgets.dart';
 
 // ── 더미 서비스 ───────────────────────────────────────────────────────────────
 
 /// 테스트용: MypageService를 즉시 반환하는 더미로 대체
 class _FakeMypageService extends MypageService {
-  _FakeMypageService({
-    required this.profile,
-    required this.orders,
-  })  : super(dummyDelay: Duration.zero);
+  _FakeMypageService({required this.profile, required this.orders})
+    : super(dummyDelay: Duration.zero);
 
   final UserInfo profile;
   final List<OrderItem> orders;
@@ -28,8 +27,7 @@ class _FakeMypageService extends MypageService {
   Future<UserInfo> fetchProfile({required bool isCompany}) async => profile;
 
   @override
-  Future<List<OrderItem>> fetchOrders({required dynamic buyer}) async =>
-      orders;
+  Future<List<OrderItem>> fetchOrders({required dynamic buyer}) async => orders;
 }
 
 // ── 더미 UserInfo ─────────────────────────────────────────────────────────────
@@ -59,29 +57,33 @@ const _companyUser = UserInfo(
 List<OrderItem> _sampleOrders() {
   final now = DateTime.now();
   OrderItem makeOrder(
-          int id, String name, int qty, int price, OrderStatus status) =>
-      OrderItem(
-        orderId: id,
-        qrCode: 'EX-TEST-${id.toString().padLeft(4, '0')}',
-        orderStatus: status,
-        orderedAt: now.subtract(Duration(days: id)),
-        quantity: qty,
-        orderPrice: price,
-        materialId: id,
-        materialName: name,
-        category: '기타',
-        saleType: SaleType.fixed,
-        photoUrl: null,
-        pickupLocation: '서울',
-        sellerId: 1,
-        sellerName: '(주)그린전시',
-        pickupId: id,
-        pickupTime: now,
-        paymentId: id,
-        paymentAmount: price,
-        paymentMethod: PaymentMethod.card,
-        hasReview: false,
-      );
+    int id,
+    String name,
+    int qty,
+    int price,
+    OrderStatus status,
+  ) => OrderItem(
+    orderId: id,
+    qrCode: 'EX-TEST-${id.toString().padLeft(4, '0')}',
+    orderStatus: status,
+    orderedAt: now.subtract(Duration(days: id)),
+    quantity: qty,
+    orderPrice: price,
+    materialId: id,
+    materialName: name,
+    category: '기타',
+    saleType: SaleType.fixed,
+    photoUrl: null,
+    pickupLocation: '서울',
+    sellerId: 1,
+    sellerName: '(주)그린전시',
+    pickupId: id,
+    pickupTime: now,
+    paymentId: id,
+    paymentAmount: price,
+    paymentMethod: PaymentMethod.card,
+    hasReview: false,
+  );
   return [
     makeOrder(1, '알루미늄 트러스 300각', 12, 726000, OrderStatus.waiting),
     makeOrder(2, 'LED 스포트라이트', 4, 340000, OrderStatus.pickingUp),
@@ -125,9 +127,7 @@ void main() {
     testWidgets('개인 회원 프로필 카드 정보가 정상 렌더링된다', (tester) async {
       await tester.pumpWidget(
         buildTestWidget(
-          const Scaffold(
-            body: UserProfileCard(user: _individualUser),
-          ),
+          const Scaffold(body: UserProfileCard(user: _individualUser)),
         ),
       );
 
@@ -142,9 +142,7 @@ void main() {
     testWidgets('기업 회원 프로필 카드 정보가 정상 렌더링된다', (tester) async {
       await tester.pumpWidget(
         buildTestWidget(
-          const Scaffold(
-            body: UserProfileCard(user: _companyUser),
-          ),
+          const Scaffold(body: UserProfileCard(user: _companyUser)),
         ),
       );
 
@@ -203,8 +201,9 @@ void main() {
   });
 
   group('MypageScreen UI 레이아웃 통합', () {
-    testWidgets('개인 회원 화면 로드 시 QR 스캔 버튼이 보이지 않고 샘플 주문 3건이 렌더링된다',
-        (tester) async {
+    testWidgets('개인 회원 화면 로드 시 QR 스캔 버튼이 보이지 않고 샘플 주문 3건이 렌더링된다', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(800, 1600);
       addTearDown(tester.view.reset);
 
@@ -237,7 +236,8 @@ void main() {
 
     testWidgets('주문 목록이 비어 있으면 EmptyOrdersWidget이 표시된다', (tester) async {
       await tester.pumpWidget(
-          _buildProviderScreen(isCompany: false, orders: const []));
+        _buildProviderScreen(isCompany: false, orders: const []),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('총 0건'), findsOneWidget);

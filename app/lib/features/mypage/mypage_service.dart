@@ -1,4 +1,5 @@
 import '../../core/api_client.dart';
+import '../../core/api_config.dart';
 import '../../features/order/dummy_order_store.dart';
 import '../../models/member_type.dart';
 import '../../models/order_item.dart';
@@ -9,13 +10,10 @@ import '../../models/user_info.dart';
 /// - 더미 모드 (`useDummy: true`): `DummyOrderStore` + 하드코딩 `UserInfo` 반환
 /// - 실제 모드: `ApiClient` 를 통해 서버 호출
 class MypageService {
-  MypageService({
-    ApiClient? apiClient,
-    bool? useDummy,
-    Duration? dummyDelay,
-  })  : _apiClient = apiClient ?? ApiClient(),
-        _useDummy = useDummy ?? const bool.fromEnvironment('DUMMY', defaultValue: true),
-        _dummyDelay = dummyDelay ?? const Duration(milliseconds: 500);
+  MypageService({ApiClient? apiClient, bool? useDummy, Duration? dummyDelay})
+    : _apiClient = apiClient ?? ApiClient(),
+      _useDummy = useDummy ?? ApiConfig.useDummy,
+      _dummyDelay = dummyDelay ?? const Duration(milliseconds: 500);
 
   final ApiClient _apiClient;
   final bool _useDummy;
