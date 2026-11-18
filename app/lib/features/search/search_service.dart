@@ -83,6 +83,7 @@ class SearchService {
     required DateTime now,
   }) {
     final trimmedQ = q?.trim() ?? '';
+    final lowerQ = trimmedQ.toLowerCase();
     final hasCategory = category != null &&
         category.isNotEmpty &&
         category != SearchTexts.categoryAll;
@@ -100,8 +101,10 @@ class SearchService {
       // 2. 카테고리 필터
       if (hasCategory && item.category != category) continue;
 
-      // 3. 키워드 필터 (상품명 포함 여부)
-      if (trimmedQ.isNotEmpty && !item.name.contains(trimmedQ)) continue;
+      // 3. 키워드 필터 (대소문자 구분 없이 상품명 포함 여부)
+      if (lowerQ.isNotEmpty && !item.name.toLowerCase().contains(lowerQ)) {
+        continue;
+      }
 
       // 4. 타임세일 지금 가격 계산 반영
       if (timesale != null) {

@@ -68,11 +68,6 @@ class _SearchViewState extends State<_SearchView> {
     context.read<SearchProvider>().search(query: '');
   }
 
-  void _onSelectKeyword(String keyword) {
-    _controller.text = keyword;
-    _onSearch(keyword);
-  }
-
   Future<void> _onRefresh(BuildContext context) async {
     final provider = context.read<SearchProvider>();
     final error = await provider.refresh();
@@ -117,16 +112,7 @@ class _SearchViewState extends State<_SearchView> {
               },
             ),
 
-            // 3. 최근 검색어 영역 (검색창이 비어있을 때 표시)
-            if (_controller.text.isEmpty && provider.recentKeywords.isNotEmpty)
-              RecentKeywordsBar(
-                keywords: provider.recentKeywords,
-                onTapKeyword: _onSelectKeyword,
-                onRemoveKeyword: provider.removeRecentKeyword,
-                onClearAll: provider.clearRecentKeywords,
-              ),
-
-            // 4. 결과 건수 및 정렬 토글 바
+            // 3. 결과 건수 및 정렬 토글 바
             SearchHeaderBar(
               resultCount: items.length,
               isDeadlineSort: provider.isDeadlineSort,
@@ -175,7 +161,7 @@ class _SearchViewState extends State<_SearchView> {
     // 3) 검색 결과 없음
     if (items.isEmpty) {
       return const SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
+        physics: AlwaysScrollableScrollPhysics(),
         child: EmptySearchResultWidget(),
       );
     }

@@ -14,14 +14,10 @@ class SearchProvider extends ChangeNotifier {
     SearchService? service,
     String initialCategory = SearchTexts.categoryAll,
     String initialQuery = '',
-    List<String>? initialRecentKeywords,
     bool autoStartTimer = true,
   }) : _service = service ?? SearchService(),
        _selectedCategory = initialCategory,
-       _query = initialQuery,
-       _recentKeywords = List.of(
-         initialRecentKeywords ?? const ['트러스', 'LED', '합판', '의자'],
-       ) {
+       _query = initialQuery {
     if (autoStartTimer) {
       _startTimer();
     }
@@ -38,7 +34,6 @@ class SearchProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
 
-  final List<String> _recentKeywords;
   DateTime _now = DateTime.now();
 
   // ── Getter ────────────────────────────────────────────────────────────────
@@ -51,7 +46,6 @@ class SearchProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-  List<String> get recentKeywords => List.unmodifiable(_recentKeywords);
   DateTime get now => _now;
 
   void _startTimer() {
@@ -70,7 +64,6 @@ class SearchProvider extends ChangeNotifier {
   }) async {
     if (query != null) {
       _query = query;
-      addRecentKeyword(query);
     }
     if (category != null) {
       _selectedCategory = category;
@@ -128,34 +121,6 @@ class SearchProvider extends ChangeNotifier {
   void toggleSort() {
     _isDeadlineSort = !_isDeadlineSort;
     search(isDeadlineSort: _isDeadlineSort);
-  }
-
-  /// 최근 검색어 추가 (최대 5개, 중복 제거, 최신순)
-  void addRecentKeyword(String keyword) {
-    final trimmed = keyword.trim();
-    if (trimmed.isEmpty) return;
-
-    _recentKeywords.remove(trimmed);
-    _recentKeywords.insert(0, trimmed);
-    if (_recentKeywords.length > 5) {
-      _recentKeywords.removeRange(5, _recentKeywords.length);
-    }
-    notifyListeners();
-  }
-
-  /// 특정 최근 검색어 삭제
-  void removeRecentKeyword(String keyword) {
-    if (_recentKeywords.remove(keyword)) {
-      notifyListeners();
-    }
-  }
-
-  /// 최근 검색어 전체 삭제
-  void clearRecentKeywords() {
-    if (_recentKeywords.isNotEmpty) {
-      _recentKeywords.clear();
-      notifyListeners();
-    }
   }
 
   @override

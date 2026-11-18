@@ -51,6 +51,18 @@ void main() {
       }
     });
 
+    test('키워드 검색(q) 시 대소문자를 구분하지 않고 검색된다 ("mdf" -> "MDF 합판 패널")', () async {
+      final service = SearchService(
+        useDummy: true,
+        dummyDelay: Duration.zero,
+      );
+
+      final items = await service.search(q: 'mdf');
+
+      expect(items, isNotEmpty);
+      expect(items.any((item) => item.name.contains('MDF')), isTrue);
+    });
+
     test('카테고리 필터링이 올바르게 동작한다', () async {
       final service = SearchService(
         useDummy: true,
@@ -87,7 +99,7 @@ void main() {
   });
 
   group('SearchProvider', () {
-    test('초기 검색 및 최근 검색어 추가가 올바르게 동작한다', () async {
+    test('초기 검색이 올바르게 동작한다', () async {
       final service = SearchService(
         useDummy: true,
         dummyDelay: Duration.zero,
@@ -104,45 +116,6 @@ void main() {
 
       expect(provider.hasLoaded, isTrue);
       expect(provider.items, isNotEmpty);
-      expect(provider.recentKeywords.first, equals('트러스'));
-    });
-
-    test('최근 검색어는 최대 5개까지 유지되고 중복이 방지된다', () {
-      final provider = SearchProvider(
-        service: SearchService(useDummy: true, dummyDelay: Duration.zero),
-        initialRecentKeywords: [],
-        autoStartTimer: false,
-      );
-
-      provider.addRecentKeyword('A');
-      provider.addRecentKeyword('B');
-      provider.addRecentKeyword('C');
-      provider.addRecentKeyword('D');
-      provider.addRecentKeyword('E');
-      provider.addRecentKeyword('F'); // 6번째 -> A 제거됨
-
-      expect(provider.recentKeywords.length, equals(5));
-      expect(provider.recentKeywords.first, equals('F'));
-      expect(provider.recentKeywords.contains('A'), isFalse);
-
-      // 중복 추가 시 맨 앞으로 이동
-      provider.addRecentKeyword('C');
-      expect(provider.recentKeywords.length, equals(5));
-      expect(provider.recentKeywords.first, equals('C'));
-    });
-
-    test('최근 검색어 개별 삭제 및 전체 삭제가 동작한다', () {
-      final provider = SearchProvider(
-        service: SearchService(useDummy: true, dummyDelay: Duration.zero),
-        initialRecentKeywords: ['키워드1', '키워드2'],
-        autoStartTimer: false,
-      );
-
-      provider.removeRecentKeyword('키워드1');
-      expect(provider.recentKeywords, equals(['키워드2']));
-
-      provider.clearRecentKeywords();
-      expect(provider.recentKeywords, isEmpty);
     });
 
     test('카테고리 선택 및 정렬 토글 시 재검색이 수행된다', () async {

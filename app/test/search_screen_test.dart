@@ -72,17 +72,14 @@ void main() {
     expect(find.text(SearchTexts.emptyTitle), findsOneWidget);
   });
 
-  testWidgets('최근 검색어 칩을 탭하면 검색이 실행된다', (tester) async {
+  testWidgets('소문자 "mdf"로 검색해도 "MDF 합판 패널"이 검색된다', (tester) async {
     await tester.pumpWidget(buildTestWidget());
     await tester.pumpAndSettle();
 
-    // 기본 최근 검색어 중 '트러스' 칩 탭
-    final chipFinder = find.widgetWithText(GestureDetector, '트러스');
-    if (chipFinder.evaluate().isNotEmpty) {
-      await tester.tap(chipFinder.first);
-      await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'mdf');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
 
-      expect(find.text('알루미늄 트러스'), findsOneWidget);
-    }
+    expect(find.text('MDF 합판 패널'), findsOneWidget);
   });
 }
