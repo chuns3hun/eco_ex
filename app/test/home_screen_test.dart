@@ -3,6 +3,7 @@ import 'package:app/core/app_theme.dart';
 import 'package:app/features/home/home_service.dart';
 import 'package:app/features/sell/dummy_material_store.dart';
 import 'package:app/models/material.dart';
+import 'package:app/views/detail/material_detail_screen.dart';
 import 'package:app/views/home/home_screen.dart';
 import 'package:app/views/home/home_widgets.dart';
 import 'package:flutter/material.dart';
@@ -292,15 +293,11 @@ void main() {
       expect(find.text('고정가'), findsNWidgets(2));
     });
 
-    testWidgets('검색창·카테고리·카드를 누르면 준비 중 안내', (tester) async {
+    testWidgets('검색창·카테고리를 누르면 준비 중 안내', (tester) async {
       await openHome(tester, dummy());
       await loaded(tester);
 
-      for (final target in [
-        key('home_search'),
-        key('home_category_가구'),
-        find.text('MDF 합판 패널'),
-      ]) {
+      for (final target in [key('home_search'), key('home_category_가구')]) {
         await tester.tap(target);
         await tester.pump();
         expect(find.text('준비 중인 기능이에요'), findsOneWidget);
@@ -308,6 +305,15 @@ void main() {
             .removeCurrentSnackBar();
         await tester.pump(const Duration(seconds: 1));
       }
+    });
+
+    testWidgets('자재 카드를 누르면 상품 상세 화면으로 이동', (tester) async {
+      await openHome(tester, dummy());
+      await loaded(tester);
+
+      await tester.tap(find.text('MDF 합판 패널'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MaterialDetailScreen), findsOneWidget);
     });
   });
 }

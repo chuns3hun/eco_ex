@@ -8,6 +8,7 @@ import '../../features/home/home_provider.dart';
 import '../../features/home/home_service.dart';
 import '../../models/home_texts.dart';
 import '../../models/material.dart';
+import '../detail/material_detail_screen.dart';
 import 'home_widgets.dart';
 
 /// 앱 홈 (자재 목록). 로그인하면 처음 보이는 아래 탭의 홈. (앱 홈 PRD 3장, 4장)
@@ -80,6 +81,14 @@ class _HomeViewState extends State<_HomeView> {
     if (error != null && mounted) _showMessage(error);
   }
 
+  void _openDetail(int materialId) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MaterialDetailScreen(materialId: materialId),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<HomeProvider>();
@@ -94,7 +103,7 @@ class _HomeViewState extends State<_HomeView> {
         padding: const EdgeInsets.fromLTRB(_sidePadding, 12, _sidePadding, 24),
         children: [
           _SearchBar(onTap: comingSoon),
-          ..._materialSections(provider, now, comingSoon),
+          ..._materialSections(provider, now),
           HomeSectionTitle(
             title: HomeTexts.categoryTitle,
             subtitle: HomeTexts.categoryMore,
@@ -110,11 +119,7 @@ class _HomeViewState extends State<_HomeView> {
   }
 
   /// 두 구역 자리: 처음 로딩 / 처음 불러오기 실패 / 모두 빔 / 두 구역 (PRD 3-i)
-  List<Widget> _materialSections(
-    HomeProvider provider,
-    DateTime now,
-    VoidCallback onCardTap,
-  ) {
+  List<Widget> _materialSections(HomeProvider provider, DateTime now) {
     if (!provider.hasLoaded) {
       final error = provider.error;
       if (provider.isLoading || error == null) {
@@ -154,7 +159,11 @@ class _HomeViewState extends State<_HomeView> {
         key: Key(key),
         cards: [
           for (final item in items)
-            HomeMaterialCard(item: item, now: now, onTap: onCardTap),
+            HomeMaterialCard(
+              item: item,
+              now: now,
+              onTap: () => _openDetail(item.materialId),
+            ),
         ],
       );
     }
