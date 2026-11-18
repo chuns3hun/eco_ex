@@ -6,6 +6,7 @@ import 'package:app/features/detail/detail_service.dart';
 import 'package:app/features/sell/dummy_material_store.dart';
 import 'package:app/models/detail_texts.dart';
 import 'package:app/models/material.dart';
+import 'package:app/models/order_texts.dart';
 import 'package:app/models/member_type.dart';
 import 'package:app/views/detail/material_detail_screen.dart';
 import 'package:app/views/order/order_payment_screen.dart';
@@ -148,7 +149,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(OrderPaymentScreen), findsOneWidget);
-      expect(find.text('주문·결제 화면 (자재 ID: 1)'), findsOneWidget);
+      expect(find.text(OrderTexts.orderPaymentTitle), findsOneWidget);
     });
   });
 }
