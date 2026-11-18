@@ -23,9 +23,6 @@ DEBUG = os.getenv('DJANGO_DEBUG', 'False') == 'True'
 
 ALLOWED_HOSTS = ['*']
 
-# OpenAI Vision API (자재 외관 상태 등급 판정)
-OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', '')
-
 
 # Application definition
 

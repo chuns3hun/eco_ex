@@ -12,24 +12,11 @@ from . import client_for, make_company, photo_file
 class VisionJudgeGradeUnitTest(TestCase):
     """vision.py의 judge_grade 함수 단위 테스트"""
 
-    def test_grade_by_filename_helper(self):
-        """테스트 헬퍼: 파일명에 grade_a, grade_b, grade_c가 있으면 해당 등급을 즉시 반환한다."""
-        photo_a = SimpleUploadedFile("sample_grade_a.jpg", b"image_data", content_type="image/jpeg")
-        photo_b = SimpleUploadedFile("sample_grade_b.png", b"image_data", content_type="image/png")
-        photo_c = SimpleUploadedFile("sample_grade_c.webp", b"image_data", content_type="image/webp")
-
-        self.assertEqual(judge_grade(photo_a), 'A')
-        self.assertEqual(judge_grade(photo_b), 'B')
-        self.assertEqual(judge_grade(photo_c), 'C')
-
     def test_none_if_no_api_key(self):
-        """API 키가 설정되지 않았거나 기본 예시 값인 경우 None을 반환한다."""
+        """API 키가 설정되지 않은 경우 None을 반환한다."""
         photo = SimpleUploadedFile("normal.jpg", b"image_data", content_type="image/jpeg")
 
         with patch.dict('os.environ', {'OPENAI_API_KEY': ''}):
-            self.assertIsNone(judge_grade(photo))
-
-        with patch.dict('os.environ', {'OPENAI_API_KEY': 'your-openai-api-key-here'}):
             self.assertIsNone(judge_grade(photo))
 
     def test_none_if_empty_photo(self):
@@ -55,6 +42,11 @@ class VisionJudgeGradeUnitTest(TestCase):
 
             with patch.dict('os.environ', {'OPENAI_API_KEY': 'sk-test-key-1234'}):
                 self.assertEqual(judge_grade(photo), expected_grade)
+
+        # 10초만 기다리고 다시 시도하지 않는다
+        mock_openai_cls.assert_called_with(
+            api_key='sk-test-key-1234', timeout=10.0, max_retries=0
+        )
 
     @patch('openai.OpenAI')
     def test_invalid_model_response_returns_none(self, mock_openai_cls):
@@ -129,12 +121,3 @@ class VisionMaterialRegistrationIntegrationTest(TestCase):
 
         material = Material.objects.get(material_id=body['material_id'])
         self.assertIsNone(material.condition_grade)
-
-    def test_registration_with_filename_helper_grade(self):
-        """실제 judge_grade를 거쳐 파일명에 grade_b가 있으면 B등급으로 저장된다."""
-        photo_b = SimpleUploadedFile("material_grade_b.jpg", b"dummy_content", content_type="image/jpeg")
-        response = self.post_material(photo_b)
-
-        self.assertEqual(response.status_code, 201)
-        body = response.json()
-        self.assertEqual(body['condition_grade'], 'B')

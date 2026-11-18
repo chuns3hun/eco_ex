@@ -5,7 +5,7 @@
 - OpenAI 키는 backend/.env의 OPENAI_API_KEY를 os.getenv로 읽는다. (코드에 절대 하드코딩하지 않는다)
 - 무장애 원칙(Fault Tolerance): API 키 미설정, 네트워크 타임아웃, 모델 오류 발생 시 자재 등록을 중단하지 않고
   경고 로그만 남긴 뒤 None(등급 분석 전)을 반환한다.
-- 테스트 편의: 파일명에 'grade_a', 'grade_b', 'grade_c' 키워드가 있으면 해당 등급을 즉시 반환한다.
+- 10초 안에 답이 없으면 다시 시도하지 않고 None을 반환한다. (timeout=10.0, max_retries=0)
 """
 
 import base64
@@ -34,26 +34,18 @@ def judge_grade(photo) -> str | None:
     if not photo:
         return None
 
-    # 1. 파일명 기반 테스트 헬퍼 (PRD 3-d: 단위 테스트 및 개발 편의)
     photo_name = getattr(photo, 'name', '') or ''
-    photo_name_lower = photo_name.lower()
-    if 'grade_a' in photo_name_lower:
-        return 'A'
-    if 'grade_b' in photo_name_lower:
-        return 'B'
-    if 'grade_c' in photo_name_lower:
-        return 'C'
 
-    # 2. OpenAI API 키 확인
+    # 1. OpenAI API 키 확인
     api_key = os.getenv('OPENAI_API_KEY', '').strip()
-    if not api_key or api_key == 'your-openai-api-key-here':
+    if not api_key:
         logger.info("OPENAI_API_KEY가 설정되지 않아 AI 상태 등급 판정을 건너뜁니다.")
         return None
 
     try:
         from openai import OpenAI
 
-        # 3. 사진 파일 읽기 및 base64 인코딩
+        # 2. 사진 파일 읽기 및 base64 인코딩
         # 이후 저장 로직에서 파일을 정상적으로 읽을 수 있도록 읽은 후 포인터를 0으로 원복한다.
         if hasattr(photo, 'seek'):
             photo.seek(0)
@@ -73,8 +65,8 @@ def judge_grade(photo) -> str | None:
         base64_image = base64.b64encode(image_bytes).decode('utf-8')
         data_url = f"data:{mime_type};base64,{base64_image}"
 
-        # 4. OpenAI Vision API 호출 (gpt-4o-mini)
-        client = OpenAI(api_key=api_key, timeout=10.0)
+        # 3. OpenAI Vision API 호출 (gpt-4o-mini)
+        client = OpenAI(api_key=api_key, timeout=10.0, max_retries=0)
         response = client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[
@@ -97,7 +89,7 @@ def judge_grade(photo) -> str | None:
             temperature=0.1,
         )
 
-        # 5. 응답 파싱 및 검증
+        # 4. 응답 파싱 및 검증
         content = response.choices[0].message.content or ''
         grade = content.strip().upper()
         if grade in ('A', 'B', 'C'):
