@@ -12,8 +12,8 @@ import 'seller_materials_screen.dart';
 class SellerProfileScreen extends StatelessWidget {
   const SellerProfileScreen({
     super.key,
-    this.companyId = 1,
-    this.companyName = '(주)그린전시',
+    required this.companyId,
+    required this.companyName,
     this.provider,
   });
 

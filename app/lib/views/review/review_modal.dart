@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/api_client.dart';
+import '../../features/auth/auth_provider.dart';
 import '../../features/review/review_service.dart';
 import '../../models/order_item.dart';
+import '../../models/review_item.dart';
 import '../../models/review_texts.dart';
 import 'review_widgets.dart';
 
@@ -82,14 +86,15 @@ class _ReviewModalState extends State<ReviewModal> {
 
     try {
       final service = widget.service ?? ReviewService();
+      final buyerName =
+          context.read<AuthProvider>().name ?? '';
       await service.createReview(
-        orderId: widget.order.orderId,
-        rating: _rating,
-        content: _contentController.text,
         order: widget.order,
-        companyId: widget.order.sellerId,
-        materialName: widget.order.materialName,
-        buyerName: '김*코',
+        request: ReviewCreateRequest(
+          rating: _rating,
+          content: _contentController.text,
+        ),
+        buyerName: buyerName,
       );
 
       if (!mounted) return;
@@ -102,21 +107,13 @@ class _ReviewModalState extends State<ReviewModal> {
         ),
       );
       Navigator.of(context).pop(true);
-    } catch (e) {
+    } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
 
-      String errorMsg = e.toString();
-      final dynamic err = e;
-      try {
-        if (err.message is String) {
-          errorMsg = err.message as String;
-        }
-      } catch (_) {}
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(errorMsg),
+          content: Text(e.message),
           behavior: SnackBarBehavior.floating,
         ),
       );

@@ -146,29 +146,19 @@ class ReviewService {
   /// 규칙 4: OrderItem의 orderStatus와 hasReview 확인하여 검증.
   /// 규칙: 더미 모드에서는 반드시 DummyOrderStore.markReviewed(orderId)를 호출한다.
   Future<ReviewItem> createReview({
-    required int orderId,
-    int? rating,
-    String? content,
-    ReviewCreateRequest? request,
-    OrderItem? order,
-    int companyId = 1,
-    String materialName = '알루미늄 트러스 300각',
-    String buyerName = '김*코',
+    required OrderItem order,
+    required ReviewCreateRequest request,
+    required String buyerName,
   }) async {
-    final finalRating = rating ?? request?.rating ?? 5;
-    final finalContent = content ?? request?.content ?? '';
-    final req = request ??
-        ReviewCreateRequest(rating: finalRating, content: finalContent);
-
-    final validationError = req.validate();
+    final validationError = request.validate();
     if (validationError != null) {
       throw ApiException(
         ApiClient.badRequestError,
         statusCode: 400,
         fieldErrors: {
-          if (finalRating < 1 || finalRating > 5)
+          if (request.rating < 1 || request.rating > 5)
             'rating': [validationError],
-          if (finalContent.length > 500) 'content': [validationError],
+          if (request.content.length > 500) 'content': [validationError],
         },
       );
     }
@@ -177,38 +167,31 @@ class ReviewService {
       await Future<void>.delayed(_dummyDelay);
 
       // 주문 상태 및 후기 작성 여부 확인
-      final currentOrder = order ??
-          DummyOrderStore.mine(DummyOrderStore.sampleBuyer)
-              .map((j) => OrderItem.fromJson(j))
-              .where((o) => o.orderId == orderId)
-              .firstOrNull;
-
-      if (currentOrder != null) {
-        if (currentOrder.orderStatus != OrderStatus.completed) {
-          throw const ApiException(
-            ReviewTexts.onlyCompletedCanReview,
-            statusCode: 400,
-          );
-        }
-        if (currentOrder.hasReview) {
-          throw const ApiException(
-            ReviewTexts.alreadyReviewed,
-            statusCode: 400,
-          );
-        }
+      if (order.orderStatus != OrderStatus.completed) {
+        throw const ApiException(
+          ReviewTexts.onlyCompletedCanReview,
+          statusCode: 400,
+        );
+      }
+      if (order.hasReview) {
+        throw const ApiException(
+          ReviewTexts.alreadyReviewed,
+          statusCode: 400,
+        );
       }
 
       // 주문의 후기 작성 상태를 갱신
-      DummyOrderStore.markReviewed(orderId);
+      DummyOrderStore.markReviewed(order.orderId);
 
+      final companyId = order.sellerId;
       final seller = _dummySellers[companyId] ?? _dummySellers[1]!;
       final newReviewJson = {
         'review_id': 100 + (_dummyReviews[companyId]?.length ?? 0) + 1,
-        'order_id': orderId,
-        'rating': finalRating,
-        'content': finalContent,
+        'order_id': order.orderId,
+        'rating': request.rating,
+        'content': request.content,
         'created_at': DateTime.now().toIso8601String(),
-        'material_name': materialName,
+        'material_name': order.materialName,
         'seller': {
           'company_id': seller['company_id'],
           'company_name': seller['company_name'],
@@ -235,8 +218,8 @@ class ReviewService {
     }
 
     final json = await _client.post(
-      '/orders/$orderId/review/',
-      body: req.toJson(),
+      '/orders/${order.orderId}/review/',
+      body: request.toJson(),
     );
     return ReviewItem.fromJson(json);
   }

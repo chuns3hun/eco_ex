@@ -99,13 +99,10 @@ class ReviewProvider extends ChangeNotifier {
   /// 후기 등록 (모달에서 호출)
   /// 성공 시 true, 실패 시 false 반환.
   Future<bool> createReview({
-    required int orderId,
+    required OrderItem order,
     required int rating,
     String content = '',
-    required int companyId,
-    OrderItem? order,
-    String materialName = '알루미늄 트러스 300각',
-    String buyerName = '김*코',
+    required String buyerName,
   }) async {
     _isSubmitting = true;
     _errorMessage = null;
@@ -114,11 +111,8 @@ class ReviewProvider extends ChangeNotifier {
     try {
       final request = ReviewCreateRequest(rating: rating, content: content);
       final newReview = await _service.createReview(
-        orderId: orderId,
-        request: request,
         order: order,
-        companyId: companyId,
-        materialName: materialName,
+        request: request,
         buyerName: buyerName,
       );
 
@@ -126,7 +120,7 @@ class ReviewProvider extends ChangeNotifier {
       _reviews = [newReview, ..._reviews];
 
       // 판매자 프로필도 다시 불러와서 평점/후기 수 반영
-      final updatedProfile = await _service.getSellerProfile(companyId);
+      final updatedProfile = await _service.getSellerProfile(order.sellerId);
       _seller = updatedProfile;
 
       _errorMessage = null;

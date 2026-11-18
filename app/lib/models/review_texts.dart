@@ -31,7 +31,7 @@ class ReviewTexts {
 
   // ---------- 동적 서식 함수 ----------
   /// 최대 500자 카운터: "52 / 500자"
-  static String charCount(int current, int max) => '$current / ${max}자';
+  static String charCount(int current, int max) => '$current / $max자';
 
   /// 수량 표시: "4개" (AppFormat.pieces 대신 사용)
   static String pieces(int quantity) => '$quantity개';

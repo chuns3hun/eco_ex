@@ -2,7 +2,6 @@ import 'package:app/core/api_client.dart';
 import 'package:app/features/order/dummy_order_store.dart';
 import 'package:app/features/review/review_provider.dart';
 import 'package:app/features/review/review_service.dart';
-import 'package:app/models/material.dart';
 import 'package:app/models/order_item.dart';
 import 'package:app/models/review_item.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,12 +45,16 @@ void main() {
     test('수거 완료 상태가 아닌 주문(1번 대기 주문)으로 후기 작성 시 예외를 던진다', () async {
       final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
 
+      // 1번 주문: OrderStatus.waiting
+      final order = OrderItem.fromJson(
+        DummyOrderStore.find(1, DummyOrderStore.sampleBuyer),
+      );
       const request = ReviewCreateRequest(rating: 5, content: '좋아요');
       expect(
         () => service.createReview(
-          orderId: 1, // 1번 주문: OrderStatus.waiting
+          order: order,
           request: request,
-          companyId: 1,
+          buyerName: '김*코',
         ),
         throwsA(
           isA<ApiException>().having(
@@ -66,12 +69,16 @@ void main() {
     test('이미 후기를 작성한 주문(4번 주문)으로 후기 작성 시 예외를 던진다', () async {
       final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
 
+      // 4번 주문: hasReview == true
+      final order = OrderItem.fromJson(
+        DummyOrderStore.find(4, DummyOrderStore.sampleBuyer),
+      );
       const request = ReviewCreateRequest(rating: 5, content: '좋아요');
       expect(
         () => service.createReview(
-          orderId: 4, // 4번 주문: hasReview == true
+          order: order,
           request: request,
-          companyId: 1,
+          buyerName: '김*코',
         ),
         throwsA(
           isA<ApiException>().having(
@@ -87,16 +94,17 @@ void main() {
       final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
 
       const orderId = 3;
+      final order = OrderItem.fromJson(
+        DummyOrderStore.find(orderId, DummyOrderStore.sampleBuyer),
+      );
       const request = ReviewCreateRequest(
         rating: 5,
         content: '수거 위치 안내가 정확했습니다.',
       );
 
       final newReview = await service.createReview(
-        orderId: orderId,
+        order: order,
         request: request,
-        companyId: 1,
-        materialName: '전시용 냉장고',
         buyerName: '김*코',
       );
 
@@ -161,12 +169,14 @@ void main() {
       expect(provider.reviews.length, 1);
 
       // 3번 주문 (수거 완료, 후기 미작성)
+      final order = OrderItem.fromJson(
+        DummyOrderStore.find(3, DummyOrderStore.sampleBuyer),
+      );
       final success = await provider.createReview(
-        orderId: 3,
+        order: order,
         rating: 5,
         content: '아주 만족합니다.',
-        companyId: 1,
-        materialName: '전시용 냉장고',
+        buyerName: '김*코',
       );
 
       expect(success, isTrue);
