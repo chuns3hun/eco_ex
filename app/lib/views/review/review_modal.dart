@@ -13,11 +13,7 @@ import 'review_widgets.dart';
 /// 판매자 후기 작성 바텀시트 모달. (docs/figma/review.png)
 /// 주문 상태 화면에서 수거 완료 시 열린다.
 class ReviewModal extends StatefulWidget {
-  const ReviewModal({
-    super.key,
-    required this.order,
-    this.service,
-  });
+  const ReviewModal({super.key, required this.order, this.service});
 
   final OrderItem order;
 
@@ -34,10 +30,7 @@ class ReviewModal extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => ReviewModal(
-        order: order,
-        service: service,
-      ),
+      builder: (_) => ReviewModal(order: order, service: service),
     );
   }
 
@@ -86,8 +79,7 @@ class _ReviewModalState extends State<ReviewModal> {
 
     try {
       final service = widget.service ?? ReviewService();
-      final buyerName =
-          context.read<AuthProvider>().name ?? '';
+      final buyerName = context.read<AuthProvider>().name ?? '';
       await service.createReview(
         order: widget.order,
         request: ReviewCreateRequest(
@@ -112,8 +104,15 @@ class _ReviewModalState extends State<ReviewModal> {
       setState(() => _isSubmitting = false);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.message),
+        SnackBar(content: Text(e.message), behavior: SnackBarBehavior.floating),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(ApiClient.connectionError),
           behavior: SnackBarBehavior.floating,
         ),
       );
