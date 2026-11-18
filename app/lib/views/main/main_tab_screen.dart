@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../features/auth/auth_provider.dart';
 import '../common/coming_soon_view.dart';
 import '../home/home_screen.dart';
+import '../mypage/mypage_screen.dart';
 import '../sell/sell_screen.dart';
 
 /// 아래 탭 하나의 정보
@@ -72,7 +73,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
       label: '마이페이지',
       icon: Icons.person_outline,
       selectedIcon: Icons.person,
-      screen: ComingSoonView(title: '마이페이지'),
+      screen: MypageScreen(),
     ),
   ];
 
