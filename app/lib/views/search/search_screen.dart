@@ -2,16 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../core/app_theme.dart';
 import '../../models/material.dart';
+import '../../models/search_texts.dart';
 import '../home/home_widgets.dart';
 import 'search_widgets.dart';
 
-/// 자재 상세 검색 메인 화면 (2단계: 레이아웃 및 UI 위젯)
+/// 자재 상세 검색 메인 화면 (3단계: 모델 분리 적용)
 class SearchScreen extends StatefulWidget {
   const SearchScreen({
     super.key,
-    this.initialCategory = '전체',
+    this.initialCategory = SearchTexts.categoryAll,
     this.initialQuery = '',
   });
 
@@ -25,29 +25,16 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   late final TextEditingController _searchController;
   late String _selectedCategory;
-  String _selectedGrade = '전체';
+  String _selectedGrade = SearchTexts.gradeAll;
   int? _minPrice;
   int? _maxPrice;
-  String _selectedSort = '최근 등록 순';
+  String _selectedSort = SearchTexts.sortRecent;
   Timer? _timer;
 
   // 최근 검색어 샘플
   List<String> _recentKeywords = ['트러스', 'LED', '의자', '합판'];
 
-  // 카테고리 및 상태 등급 옵션
-  static const List<String> _categories = [
-    '전체',
-    ...MaterialCategory.all, // ['목재', '금속', '가전', '가구', '물류']
-  ];
-  static const List<String> _grades = ['전체', 'A등급', 'B등급', 'C등급'];
-  static const List<String> _sortOptions = [
-    '최근 등록 순',
-    '마감 임박순',
-    '가격 낮은 순',
-    '가격 높은 순',
-  ];
-
-  // 2단계 UI 확인용 샘플 자재
+  // 3단계 UI 확인용 샘플 자재
   late List<MaterialItem> _sampleMaterials;
 
   @override
@@ -187,12 +174,13 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
 
-    // 2단계 UI 확인용 인라인 필터링
+    // 3단계 UI 필터링
     final filtered = _sampleMaterials.where((item) {
-      if (_selectedCategory != '전체' && item.category != _selectedCategory) {
+      if (_selectedCategory != SearchTexts.categoryAll &&
+          item.category != _selectedCategory) {
         return false;
       }
-      if (_selectedGrade != '전체') {
+      if (_selectedGrade != SearchTexts.gradeAll) {
         final gradeLetter = _selectedGrade.replaceAll('등급', '');
         if (item.conditionGrade != gradeLetter) return false;
       }
@@ -226,7 +214,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
             // 2. 가로 카테고리 칩 바
             CategoryChipBar(
-              categories: _categories,
+              categories: SearchTexts.categories,
               selectedCategory: _selectedCategory,
               onSelected: (cat) => setState(() => _selectedCategory = cat),
             ),
@@ -234,7 +222,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
             // 3. 상태 등급 & 가격 상세 필터 바
             DetailFilterBar(
-              grades: _grades,
+              grades: SearchTexts.grades,
               selectedGrade: _selectedGrade,
               onGradeSelected: (grade) =>
                   setState(() => _selectedGrade = grade),
@@ -259,10 +247,10 @@ class _SearchScreenState extends State<SearchScreen> {
             // 5. 결과 건수 및 정렬 드롭다운 헤더
             SearchHeaderBar(
               resultCount: filtered.length,
-              sortOptions: _sortOptions,
+              sortOptions: SearchTexts.sortOptions,
               selectedSort: _selectedSort,
               onSortChanged: (sort) => setState(() => _selectedSort = sort),
-              categoryName: _selectedCategory,
+              selectedCategory: _selectedCategory,
             ),
 
             // 6. 결과 2열 그리드 (HomeMaterialCard 재사용)
@@ -292,7 +280,9 @@ class _SearchScreenState extends State<SearchScreen> {
                               ..hideCurrentSnackBar()
                               ..showSnackBar(
                                 SnackBar(
-                                  content: Text('${item.name} 상세 (준비 중)'),
+                                  content: Text(
+                                    '${item.name} ${SearchTexts.detailComingSoon}',
+                                  ),
                                   behavior: SnackBarBehavior.floating,
                                 ),
                               );

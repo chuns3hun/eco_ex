@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
+import '../../models/search_texts.dart';
 
 /// 상단 검색바 (뒤로가기 + 둥근 검색창 + 돋보기 + 지우기 X)
 class SearchInputField extends StatelessWidget {
@@ -11,7 +12,7 @@ class SearchInputField extends StatelessWidget {
     required this.onSubmitted,
     required this.onClear,
     this.onChanged,
-    this.hintText = '자재명, 전시 소품 검색',
+    this.hintText = SearchTexts.hint,
     this.autofocus = false,
   });
 
@@ -180,8 +181,8 @@ class DetailFilterBar extends StatelessWidget {
     final hasPriceFilter = minPrice != null || maxPrice != null;
 
     final priceLabel = hasPriceFilter
-        ? '${minPrice != null ? AppFormat.won(minPrice!) : '0원'} ~ ${maxPrice != null ? AppFormat.won(maxPrice!) : '무제한'}'
-        : '가격대 설정';
+        ? '${minPrice != null ? AppFormat.won(minPrice!) : '0${SearchTexts.priceWon}'} ~ ${maxPrice != null ? AppFormat.won(maxPrice!) : SearchTexts.unlimited}'
+        : SearchTexts.priceFilterDefault;
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -335,7 +336,7 @@ class _PriceRangeBottomSheetState extends State<PriceRangeBottomSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '가격 범위 설정',
+                SearchTexts.priceFilterTitle,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -345,7 +346,7 @@ class _PriceRangeBottomSheetState extends State<PriceRangeBottomSheet> {
                   widget.onReset();
                   Navigator.of(context).pop();
                 },
-                child: const Text('초기화'),
+                child: const Text(SearchTexts.reset),
               ),
             ],
           ),
@@ -357,8 +358,8 @@ class _PriceRangeBottomSheetState extends State<PriceRangeBottomSheet> {
                   controller: _minController,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: '최소 금액',
-                    suffixText: '원',
+                    labelText: SearchTexts.minPriceLabel,
+                    suffixText: SearchTexts.priceWon,
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -372,8 +373,8 @@ class _PriceRangeBottomSheetState extends State<PriceRangeBottomSheet> {
                   controller: _maxController,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: '최대 금액',
-                    suffixText: '원',
+                    labelText: SearchTexts.maxPriceLabel,
+                    suffixText: SearchTexts.priceWon,
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -396,7 +397,7 @@ class _PriceRangeBottomSheetState extends State<PriceRangeBottomSheet> {
                 borderRadius: BorderRadius.circular(AppTheme.radius),
               ),
             ),
-            child: const Text('적용하기'),
+            child: const Text(SearchTexts.apply),
           ),
         ],
       ),
@@ -435,7 +436,7 @@ class RecentKeywordsBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '최근 검색어',
+                SearchTexts.recentKeywordsTitle,
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colorScheme.onSurfaceVariant,
@@ -444,7 +445,7 @@ class RecentKeywordsBar extends StatelessWidget {
               GestureDetector(
                 onTap: onClearAll,
                 child: Text(
-                  '전체 삭제',
+                  SearchTexts.clearAll,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -503,23 +504,19 @@ class SearchHeaderBar extends StatelessWidget {
     required this.sortOptions,
     required this.selectedSort,
     required this.onSortChanged,
-    this.categoryName,
+    required this.selectedCategory,
   });
 
   final int resultCount;
   final List<String> sortOptions;
   final String selectedSort;
   final ValueChanged<String> onSortChanged;
-  final String? categoryName;
+  final String selectedCategory;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-
-    final countLabel = categoryName != null && categoryName != '전체'
-        ? '$categoryName $resultCount건'
-        : '검색 결과 $resultCount건';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -527,7 +524,7 @@ class SearchHeaderBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            countLabel,
+            SearchTexts.resultCount(selectedCategory, resultCount),
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -623,14 +620,14 @@ class EmptySearchResultWidget extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              '검색 결과가 없어요',
+              SearchTexts.emptyTitle,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              '다른 검색어나 필터를 선택해 보세요',
+              SearchTexts.emptySubtitle,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -687,7 +684,7 @@ class SearchErrorWidget extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppTheme.radius),
                 ),
               ),
-              child: const Text('다시 시도'),
+              child: const Text(SearchTexts.retry),
             ),
           ],
         ),
