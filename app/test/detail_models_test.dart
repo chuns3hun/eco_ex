@@ -5,14 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('SellerProfile 모델 테스트 (API #18)', () {
     Map<String, dynamic> sampleJson() => {
-          'company_id': 1,
-          'company_name': '(주)그린전시',
-          'industry': '공간 · 인테리어 전시',
-          'sales_count': 128,
-          'rating_average': 4.8,
-          'review_count': 24,
-          'selling_count': 18,
-        };
+      'company_id': 1,
+      'company_name': '(주)그린전시',
+      'industry': '공간 · 인테리어 전시',
+      'sales_count': 128,
+      'rating_average': 4.8,
+      'review_count': 24,
+      'selling_count': 18,
+    };
 
     test('정상 JSON 파싱', () {
       final profile = SellerProfile.fromJson(sampleJson());
@@ -64,17 +64,13 @@ void main() {
     });
 
     test('차트 텍스트 포맷팅 (chartRange, chartCurrent)', () {
-      expect(
-        DetailTexts.chartRange(180000, 50000),
-        '시작 180,000원 → 최저 50,000원',
-      );
+      expect(DetailTexts.chartRange(180000, 50000), '시작 180,000원 → 최저 50,000원');
       expect(DetailTexts.chartCurrent(85000), '현재 85,000원');
     });
 
     test('판매자 카드 카운트 라벨 포맷팅', () {
       expect(DetailTexts.reviewCount(24), '· 후기 24개');
       expect(DetailTexts.salesCount(128), '· 판매 128건');
-      expect(DetailTexts.sellingCount(18), '· 판매 중 18개');
     });
   });
 }

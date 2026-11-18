@@ -23,7 +23,9 @@ class TimesalePriceChart extends StatelessWidget {
     final theme = Theme.of(context);
     final currentTime = now ?? DateTime.now();
 
-    final totalSeconds = timesale.deadline.difference(timesale.startAt).inSeconds;
+    final totalSeconds = timesale.deadline
+        .difference(timesale.startAt)
+        .inSeconds;
     final elapsedSeconds = currentTime.difference(timesale.startAt).inSeconds;
     final progress = totalSeconds > 0
         ? (elapsedSeconds / totalSeconds).clamp(0.0, 1.0)
@@ -32,7 +34,9 @@ class TimesalePriceChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(
+          alpha: 0.35,
+        ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
@@ -46,7 +50,9 @@ class TimesalePriceChart extends StatelessWidget {
             children: [
               Text(
                 DetailTexts.chartTitle,
-                style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               Text(
                 DetailTexts.chartRange(timesale.startPrice, timesale.minPrice),
@@ -124,7 +130,11 @@ class _StaircasePriceLinePainter extends CustomPainter {
       ..color = lineColor.withValues(alpha: 0.2)
       ..strokeWidth = 1
       ..style = PaintingStyle.stroke;
-    canvas.drawLine(Offset(padX, bottomY), Offset(size.width - padX, bottomY), guidePaint);
+    canvas.drawLine(
+      Offset(padX, bottomY),
+      Offset(size.width - padX, bottomY),
+      guidePaint,
+    );
 
     final priceRange = timesale.startPrice - timesale.minPrice;
     double priceToY(int price) {
@@ -185,12 +195,37 @@ class _StaircasePriceLinePainter extends CustomPainter {
     canvas.drawCircle(currentPoint, 4.5, pointPaint);
 
     // 4) 텍스트 라벨
-    _drawText(canvas, startPriceText, Offset(padX, topY - 14), Alignment.centerLeft);
-    _drawText(canvas, minPriceText, Offset(size.width - padX, bottomY + 2), Alignment.centerRight);
-    _drawText(canvas, currentPriceText, Offset(currentX, currentY - 14), Alignment.center);
+    _drawText(
+      canvas,
+      size,
+      startPriceText,
+      Offset(padX, topY - 14),
+      Alignment.centerLeft,
+    );
+    _drawText(
+      canvas,
+      size,
+      minPriceText,
+      Offset(size.width - padX, bottomY + 2),
+      Alignment.centerRight,
+    );
+    _drawText(
+      canvas,
+      size,
+      currentPriceText,
+      Offset(currentX, currentY - 14),
+      Alignment.center,
+    );
   }
 
-  void _drawText(Canvas canvas, String text, Offset offset, Alignment alignment) {
+  /// 글자가 그래프 밖으로 나가지 않게 0 ~ (그래프 너비 - 글자 너비) 사이에 그린다
+  void _drawText(
+    Canvas canvas,
+    Size size,
+    String text,
+    Offset offset,
+    Alignment alignment,
+  ) {
     final span = TextSpan(
       text: text,
       style: TextStyle(
@@ -199,13 +234,16 @@ class _StaircasePriceLinePainter extends CustomPainter {
         color: textColor,
       ),
     );
-    final tp = TextPainter(text: span, textDirection: TextDirection.ltr)..layout();
+    final tp = TextPainter(text: span, textDirection: TextDirection.ltr)
+      ..layout();
     final dx = offset.dx - tp.width * (alignment.x + 1) / 2;
     final dy = offset.dy;
-    tp.paint(canvas, Offset(dx.clamp(0.0, 300.0), dy));
+    final maxX = size.width > tp.width ? size.width - tp.width : 0.0;
+    tp.paint(canvas, Offset(dx.clamp(0.0, maxX), dy));
   }
 
   @override
   bool shouldRepaint(covariant _StaircasePriceLinePainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.currentPrice != currentPrice;
+      oldDelegate.progress != progress ||
+      oldDelegate.currentPrice != currentPrice;
 }
