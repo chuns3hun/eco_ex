@@ -3,6 +3,7 @@ import 'package:app/features/auth/auth_provider.dart';
 import 'package:app/models/member_type.dart';
 import 'package:app/views/home/home_screen.dart';
 import 'package:app/views/main/main_tab_screen.dart';
+import 'package:app/views/mypage/mypage_screen.dart';
 import 'package:app/views/sell/sell_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,15 +43,24 @@ void main() {
     expect(find.text('준비 중'), findsNothing);
   });
 
-  testWidgets('지도·에코봇·마이페이지 탭을 누르면 각 준비 중 화면이 보인다', (tester) async {
+  testWidgets('지도·에코봇 탭을 누르면 각 준비 중 화면이 보인다', (tester) async {
     await openApp(tester);
 
-    for (final name in ['지도', '에코봇', '마이페이지']) {
+    for (final name in ['지도', '에코봇']) {
       await tester.tap(tab(name));
       await tester.pumpAndSettle();
       expect(find.text('$name 화면을 만들고 있어요.'), findsOneWidget);
       expect(find.text('준비 중'), findsOneWidget);
     }
+  });
+
+  testWidgets('마이페이지 탭을 누르면 마이페이지 화면이 보인다', (tester) async {
+    await openApp(tester);
+
+    await tester.tap(tab('마이페이지'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MypageScreen), findsOneWidget);
+    expect(find.text('준비 중'), findsNothing);
   });
 
   group('등록 탭', () {
