@@ -8,7 +8,9 @@ import '../../features/home/home_provider.dart';
 import '../../features/home/home_service.dart';
 import '../../models/home_texts.dart';
 import '../../models/material.dart';
+import '../../models/search_texts.dart';
 import '../detail/material_detail_screen.dart';
+import '../search/search_screen.dart';
 import 'home_widgets.dart';
 
 /// 앱 홈 (자재 목록). 로그인하면 처음 보이는 아래 탭의 홈. (앱 홈 PRD 3장, 4장)
@@ -66,7 +68,7 @@ class _HomeViewState extends State<_HomeView> {
     super.dispose();
   }
 
-  /// 검색창·카테고리·카드를 누르면 "준비 중" (PRD 3-d, 3-g)
+  /// 새로고침 실패 등 안내 문구를 아래에 잠깐 띄운다
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -89,11 +91,19 @@ class _HomeViewState extends State<_HomeView> {
     );
   }
 
+  /// 자재 검색 화면 열기. 카테고리를 안 주면 '전체'로 연다.
+  void _openSearch([String category = SearchTexts.categoryAll]) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SearchScreen(initialCategory: category),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<HomeProvider>();
     final now = widget.now();
-    void comingSoon() => _showMessage(HomeTexts.comingSoon);
 
     return RefreshIndicator(
       onRefresh: _onRefresh,
@@ -102,17 +112,14 @@ class _HomeViewState extends State<_HomeView> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(_sidePadding, 12, _sidePadding, 24),
         children: [
-          _SearchBar(onTap: comingSoon),
+          _SearchBar(onTap: _openSearch),
           ..._materialSections(provider, now),
           HomeSectionTitle(
             title: HomeTexts.categoryTitle,
             subtitle: HomeTexts.categoryMore,
-            onSubtitleTap: comingSoon,
+            onSubtitleTap: _openSearch,
           ),
-          HomeCategoryRow(
-            categories: MaterialCategory.all,
-            onTap: (_) => comingSoon(),
-          ),
+          HomeCategoryRow(categories: MaterialCategory.all, onTap: _openSearch),
         ],
       ),
     );

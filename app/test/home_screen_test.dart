@@ -6,6 +6,7 @@ import 'package:app/models/material.dart';
 import 'package:app/views/detail/material_detail_screen.dart';
 import 'package:app/views/home/home_screen.dart';
 import 'package:app/views/home/home_widgets.dart';
+import 'package:app/views/search/search_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -293,18 +294,28 @@ void main() {
       expect(find.text('고정가'), findsNWidgets(2));
     });
 
-    testWidgets('검색창·카테고리를 누르면 준비 중 안내', (tester) async {
+    // 검색 화면을 열고, 그 화면이 받은 카테고리를 돌려준다
+    Future<String> openSearch(WidgetTester tester, Finder target) async {
       await openHome(tester, dummy());
       await loaded(tester);
+      await tester.tap(target);
+      await tester.pump(); // 화면 이동 시작
+      await tester.pump(const Duration(seconds: 1)); // 이동 끝, 검색 더미 응답
+      return tester
+          .widget<SearchScreen>(find.byType(SearchScreen))
+          .initialCategory;
+    }
 
-      for (final target in [key('home_search'), key('home_category_가구')]) {
-        await tester.tap(target);
-        await tester.pump();
-        expect(find.text('준비 중인 기능이에요'), findsOneWidget);
-        ScaffoldMessenger.of(tester.element(find.byType(HomeScreen)))
-            .removeCurrentSnackBar();
-        await tester.pump(const Duration(seconds: 1));
-      }
+    testWidgets('검색창을 누르면 자재 검색 화면(전체)', (tester) async {
+      expect(await openSearch(tester, key('home_search')), '전체');
+    });
+
+    testWidgets('카테고리를 누르면 그 카테고리로 검색 화면', (tester) async {
+      expect(await openSearch(tester, key('home_category_가구')), '가구');
+    });
+
+    testWidgets('전체보기를 누르면 전체 카테고리로 검색 화면', (tester) async {
+      expect(await openSearch(tester, find.text('전체보기')), '전체');
     });
 
     testWidgets('자재 카드를 누르면 상품 상세 화면으로 이동', (tester) async {

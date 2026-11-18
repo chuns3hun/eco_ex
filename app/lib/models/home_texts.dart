@@ -16,9 +16,6 @@ class HomeTexts {
   static const String categoryTitle = '자재 카테고리';
   static const String categoryMore = '전체보기';
 
-  /// 검색창·카테고리·카드를 누르면 (자재 검색·상품 상세 프로그램 전까지)
-  static const String comingSoon = '준비 중인 기능이에요';
-
   // 안내 (PRD 3-i)
   static const String emptyAll = '아직 판매 중인 자재가 없어요';
   static const String emptyFixed = '판매 중인 전시 자재가 없어요';
