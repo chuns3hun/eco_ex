@@ -1,119 +1,125 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
-import '../../features/sell/dummy_material_store.dart';
+import '../../features/auth/auth_provider.dart';
+import '../../features/order/order_provider.dart';
+import '../../features/order/order_service.dart';
 import '../../models/material.dart';
 import '../../models/order_texts.dart';
 import 'order_complete_screen.dart';
 import 'order_widgets.dart';
 
 /// 주문·결제 화면 (Figma: docs/figma/order_payment.png)
-/// - 구매 수량 조절, 수거 시간 슬롯 선택, 결제 수단 선택
-/// - 실시간 총 예상 금액 산출 (단가 x 수량)
-/// - 결제 완료 시 OrderCompleteScreen 이동
-class OrderPaymentScreen extends StatefulWidget {
+class OrderPaymentScreen extends StatelessWidget {
   const OrderPaymentScreen({
     super.key,
     required this.materialId,
+    this.service,
     this.dummyItem,
     this.dummySlots,
     this.now,
   });
 
   final int materialId;
+  final OrderService? service;
   final MaterialItem? dummyItem;
   final List<PickupSlot>? dummySlots;
   final DateTime? now;
 
   @override
-  State<OrderPaymentScreen> createState() => _OrderPaymentScreenState();
-}
-
-class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
-  late MaterialItem? _item;
-  late List<PickupSlot> _slots;
-
-  int _quantity = 1;
-  int? _selectedSlotId;
-  String _paymentMethod = 'CARD';
-  String? _errorMessage;
-  bool _isLoading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.dummyItem != null) {
-      _item = widget.dummyItem;
-      _slots = widget.dummySlots ?? [];
-    } else {
-      final raw = DummyMaterialStore.findMaterial(widget.materialId);
-      if (raw != null) {
-        _item = MaterialItem.fromJson(raw);
-        _slots = PickupSlot.listFromJson(DummyMaterialStore.slotsOf(widget.materialId));
-      } else {
-        _item = null;
-        _slots = [];
-      }
-    }
-  }
-
-  int get _unitPrice => _item?.currentPrice ?? _item?.price ?? 0;
-
-  void _onQuantityChanged(int qty) {
-    setState(() {
-      _quantity = qty;
-      _errorMessage = null;
-    });
-  }
-
-  void _onSlotSelected(int slotId) {
-    setState(() {
-      _selectedSlotId = slotId;
-      _errorMessage = null;
-    });
-  }
-
-  void _onPaymentMethodChanged(String method) {
-    setState(() {
-      _paymentMethod = method;
-    });
-  }
-
-  void _handlePay() {
-    final item = _item;
-    if (item == null) return;
-
-    if (_selectedSlotId == null) {
-      setState(() {
-        _errorMessage = OrderTexts.selectSlotError;
-      });
-      return;
-    }
-
-    final selectedSlot = _slots.firstWhere((s) => s.pickupId == _selectedSlotId);
-    final totalPrice = _unitPrice * _quantity;
-
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => OrderCompleteScreen(
-          qrCode: 'EX-260930-0142',
-          materialName: item.name,
-          quantity: _quantity,
-          totalPrice: totalPrice,
-          paymentMethod: _paymentMethod,
-          pickupLocation: item.pickupLocation,
-          pickupTime: selectedSlot.pickupTime,
-        ),
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<OrderProvider>(
+      create: (_) {
+        final provider = OrderProvider(
+          service: service,
+          initialMaterial: dummyItem,
+          initialSlots: dummySlots,
+        );
+        if (dummyItem == null) {
+          provider.load(materialId);
+        }
+        return provider;
+      },
+      child: _OrderPaymentView(
+        materialId: materialId,
+        now: now,
       ),
     );
+  }
+}
+
+class _OrderPaymentView extends StatelessWidget {
+  const _OrderPaymentView({
+    required this.materialId,
+    this.now,
+  });
+
+  final int materialId;
+  final DateTime? now;
+
+  Future<void> _handlePay(BuildContext context, OrderProvider provider) async {
+    final auth = context.read<AuthProvider?>();
+    final mat = provider.material;
+    if (mat == null) return;
+
+    final isMyMaterial = auth != null &&
+        auth.isCompany &&
+        auth.memberId == mat.sellerId;
+
+    final order = await provider.pay(isMyMaterial: isMyMaterial);
+    if (order != null && context.mounted) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => OrderCompleteScreen(
+            qrCode: order.qrCode,
+            materialName: order.material.name,
+            quantity: order.quantity,
+            totalPrice: order.orderPrice,
+            paymentMethod: order.payment.paymentMethod,
+            pickupLocation: order.material.pickupLocation,
+            pickupTime: order.pickup.pickupTime,
+          ),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final item = _item;
+    final provider = context.watch<OrderProvider>();
+
+    if (provider.isLoading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text(OrderTexts.orderPaymentTitle)),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (provider.error != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text(OrderTexts.orderPaymentTitle)),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(provider.error!),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => provider.load(materialId),
+                child: const Text('다시 시도'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final item = provider.material;
+    final slots = provider.slots;
 
     if (item == null) {
       return Scaffold(
@@ -122,12 +128,11 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
       );
     }
 
-    final totalPrice = _unitPrice * _quantity;
+    final totalPrice = provider.totalPrice;
+    final errorMessage = provider.payError;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(OrderTexts.orderPaymentTitle),
-      ),
+      appBar: AppBar(title: const Text(OrderTexts.orderPaymentTitle)),
       body: SafeArea(
         child: Column(
           children: [
@@ -137,35 +142,26 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1. 자재 요약 카드
                     OrderMaterialSummaryCard(item: item),
                     const SizedBox(height: 16),
-
-                    // 2. 수량 선택
                     OrderQuantityStepper(
-                      quantity: _quantity,
+                      quantity: provider.quantity,
                       maxQuantity: item.quantity,
-                      onChanged: _onQuantityChanged,
+                      onChanged: provider.setQuantity,
                     ),
                     const SizedBox(height: 20),
-
-                    // 3. 수거 시간 슬롯 선택
                     OrderSlotSelector(
-                      slots: _slots,
-                      selectedSlotId: _selectedSlotId,
-                      onSelect: _onSlotSelected,
-                      now: widget.now,
+                      slots: slots,
+                      selectedSlotId: provider.selectedSlotId,
+                      onSelect: provider.selectSlot,
+                      now: now,
                     ),
                     const SizedBox(height: 20),
-
-                    // 4. 결제 수단 선택
                     PaymentMethodSelector(
-                      selectedMethod: _paymentMethod,
-                      onChanged: _onPaymentMethodChanged,
+                      selectedMethod: provider.paymentMethod,
+                      onChanged: provider.setPaymentMethod,
                     ),
                     const SizedBox(height: 24),
-
-                    // 5. 금액 요약 영역
                     const Divider(),
                     const SizedBox(height: 8),
                     Row(
@@ -191,8 +187,6 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                 ),
               ),
             ),
-
-            // 하단 결제 바
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -209,11 +203,11 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (_errorMessage != null) ...[
+                  if (errorMessage != null) ...[
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
-                        _errorMessage!,
+                        errorMessage,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.error,
                           fontWeight: FontWeight.bold,
@@ -224,14 +218,14 @@ class _OrderPaymentScreenState extends State<OrderPaymentScreen> {
                   ],
                   FilledButton(
                     key: const Key('order_pay_btn'),
-                    onPressed: _isLoading ? null : _handlePay,
+                    onPressed: provider.isPaying ? null : () => _handlePay(context, provider),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTheme.radius),
                       ),
                     ),
-                    child: _isLoading
+                    child: provider.isPaying
                         ? const SizedBox(
                             width: 24,
                             height: 24,

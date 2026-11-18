@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../models/material.dart';
+import '../../models/order_request.dart';
 import '../../models/order_texts.dart';
 export 'order_slot_selector.dart';
 
@@ -233,20 +234,20 @@ class PaymentMethodSelector extends StatelessWidget {
     required this.onChanged,
   });
 
-  final String selectedMethod; // 'CARD' | 'BANK_TRANSFER'
-  final ValueChanged<String> onChanged;
+  final PaymentMethod selectedMethod;
+  final ValueChanged<PaymentMethod> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    Widget pill(String label, String value, IconData icon) {
-      final isSelected = selectedMethod == value;
+    Widget pill(PaymentMethod method, IconData icon) {
+      final isSelected = selectedMethod == method;
       return Expanded(
         child: InkWell(
-          key: Key('payment_method_$value'),
-          onTap: () => onChanged(value),
+          key: Key('payment_method_${method.serverValue}'),
+          onTap: () => onChanged(method),
           borderRadius: BorderRadius.circular(AppTheme.radius),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -268,7 +269,7 @@ class PaymentMethodSelector extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  label,
+                  method.label,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                     color: isSelected ? colors.onPrimaryContainer : colors.onSurface,
@@ -291,9 +292,9 @@ class PaymentMethodSelector extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            pill(OrderTexts.cardLabel, 'CARD', Icons.credit_card),
+            pill(PaymentMethod.card, Icons.credit_card),
             const SizedBox(width: 8),
-            pill(OrderTexts.bankTransferLabel, 'BANK_TRANSFER', Icons.account_balance),
+            pill(PaymentMethod.bankTransfer, Icons.account_balance),
           ],
         ),
       ],

@@ -36,7 +36,7 @@ void main() {
       expect(request.materialId, 12);
       expect(request.pickupId, 50);
       expect(request.quantity, 4);
-      expect(request.paymentMethod, 'BANK_TRANSFER');
+      expect(request.paymentMethod, PaymentMethod.bankTransfer);
     });
   });
 
@@ -77,7 +77,7 @@ void main() {
 
       expect(order.orderId, 142);
       expect(order.qrCode, 'EX-260930-0142');
-      expect(order.orderStatus, 'WAITING');
+      expect(order.orderStatus, OrderStatus.waiting);
       expect(order.quantity, 2);
       expect(order.orderPrice, 120000);
       expect(order.hasReview, isFalse);
@@ -91,7 +91,7 @@ void main() {
 
       expect(order.pickup.pickupId, 31);
       expect(order.payment.paymentId, 98);
-      expect(order.payment.paymentMethod, 'CARD');
+      expect(order.payment.paymentMethod, PaymentMethod.card);
       expect(order.payment.paymentAmount, 120000);
     });
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
+import '../../models/order_request.dart';
 import '../../models/order_texts.dart';
 
 /// 주문·예약 완료 화면 (Figma: docs/figma/order_complete.png)
@@ -25,7 +26,7 @@ class OrderCompleteScreen extends StatelessWidget {
   final String materialName;
   final int quantity;
   final int totalPrice;
-  final String paymentMethod;
+  final PaymentMethod paymentMethod;
   final String pickupLocation;
   final DateTime pickupTime;
 
@@ -34,9 +35,7 @@ class OrderCompleteScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    final methodLabel = paymentMethod == 'BANK_TRANSFER'
-        ? OrderTexts.bankTransferLabel
-        : OrderTexts.cardLabel;
+    final methodLabel = paymentMethod.label;
 
     return Scaffold(
       appBar: AppBar(

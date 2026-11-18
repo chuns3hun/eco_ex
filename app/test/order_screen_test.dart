@@ -1,11 +1,17 @@
 import 'package:app/core/app_theme.dart';
+import 'package:app/features/order/order_service.dart';
+import 'package:app/features/sell/dummy_material_store.dart';
 import 'package:app/models/material.dart';
+import 'package:app/models/order_request.dart';
 import 'package:app/views/order/order_complete_screen.dart';
 import 'package:app/views/order/order_payment_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  setUp(() {
+    DummyMaterialStore.reset();
+  });
   MaterialItem createTestItem({
     int id = 1,
     String name = 'MDF 합판 패널',
@@ -59,6 +65,7 @@ void main() {
         createTestWidget(
           OrderPaymentScreen(
             materialId: item.materialId,
+            service: OrderService(useDummy: true, dummyDelay: Duration.zero),
             dummyItem: item,
             dummySlots: slots,
             now: DateTime(2026, 11, 19),
@@ -97,6 +104,7 @@ void main() {
         createTestWidget(
           OrderPaymentScreen(
             materialId: item.materialId,
+            service: OrderService(useDummy: true, dummyDelay: Duration.zero),
             dummyItem: item,
             dummySlots: slots,
             now: DateTime(2026, 11, 19),
@@ -128,6 +136,7 @@ void main() {
         createTestWidget(
           OrderPaymentScreen(
             materialId: item.materialId,
+            service: OrderService(useDummy: true, dummyDelay: Duration.zero),
             dummyItem: item,
             dummySlots: slots,
             now: DateTime(2026, 11, 19),
@@ -153,7 +162,7 @@ void main() {
       // OrderCompleteScreen으로 화면 이동 확인
       expect(find.byType(OrderCompleteScreen), findsOneWidget);
       expect(find.text('주문·예약이 완료되었습니다!'), findsOneWidget);
-      expect(find.text('EX-260930-0142'), findsOneWidget);
+      expect(find.textContaining('EX-260930-'), findsOneWidget);
       expect(find.byKey(const Key('order_complete_home_btn')), findsOneWidget);
     });
   });
@@ -171,7 +180,7 @@ void main() {
             materialName: '알루미늄 트러스',
             quantity: 3,
             totalPrice: 45000,
-            paymentMethod: 'CARD',
+            paymentMethod: PaymentMethod.card,
             pickupLocation: 'SETEC 전시장',
             pickupTime: DateTime(2026, 11, 25, 14, 0),
           ),

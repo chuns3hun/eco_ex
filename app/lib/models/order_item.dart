@@ -1,3 +1,24 @@
+import 'order_request.dart';
+export 'order_request.dart' show OrderRequest, PaymentMethod;
+
+/// 주문 상태
+enum OrderStatus {
+  waiting('WAITING', '수거 대기'),
+  pickingUp('PICKING_UP', '수거 중'),
+  completed('COMPLETED', '수거 완료'),
+  cancelled('CANCELLED', '주문 취소');
+
+  const OrderStatus(this.serverValue, this.label);
+
+  final String serverValue;
+  final String label;
+
+  static OrderStatus fromServer(Object? value) => values.firstWhere(
+        (s) => s.serverValue == value,
+        orElse: () => OrderStatus.waiting,
+      );
+}
+
 /// 주문 생성(#11) 및 주문 상세(#13) 응답 모델 (PRD 5장)
 class OrderItem {
   const OrderItem({
@@ -16,7 +37,7 @@ class OrderItem {
 
   final int orderId;
   final String qrCode;
-  final String orderStatus; // 'WAITING', 'PICKED_UP', 'CANCELLED'
+  final OrderStatus orderStatus;
   final DateTime orderedAt;
   final int quantity;
   final int orderPrice;
@@ -26,18 +47,28 @@ class OrderItem {
   final OrderPaymentSummary payment;
   final bool hasReview;
 
+  DateTime get pickupTime => pickup.pickupTime;
+  int get pickupId => pickup.pickupId;
+  int get paymentAmount => payment.paymentAmount;
+  PaymentMethod get paymentMethod => payment.paymentMethod;
+
+  static Map<String, dynamic> _toMap(dynamic val) {
+    if (val is Map) return Map<String, dynamic>.from(val);
+    return {};
+  }
+
   factory OrderItem.fromJson(Map<String, dynamic> json) {
     return OrderItem(
       orderId: json['order_id'] as int,
       qrCode: json['qr_code'] as String,
-      orderStatus: json['order_status'] as String,
+      orderStatus: OrderStatus.fromServer(json['order_status']),
       orderedAt: DateTime.parse(json['ordered_at'] as String),
       quantity: json['quantity'] as int,
       orderPrice: json['order_price'] as int,
-      material: OrderMaterialSummary.fromJson(json['material'] as Map<String, dynamic>),
-      seller: OrderSellerSummary.fromJson(json['seller'] as Map<String, dynamic>),
-      pickup: OrderPickupSummary.fromJson(json['pickup'] as Map<String, dynamic>),
-      payment: OrderPaymentSummary.fromJson(json['payment'] as Map<String, dynamic>),
+      material: OrderMaterialSummary.fromJson(_toMap(json['material'])),
+      seller: OrderSellerSummary.fromJson(_toMap(json['seller'])),
+      pickup: OrderPickupSummary.fromJson(_toMap(json['pickup'])),
+      payment: OrderPaymentSummary.fromJson(_toMap(json['payment'])),
       hasReview: json['has_review'] as bool? ?? false,
     );
   }
@@ -46,7 +77,7 @@ class OrderItem {
     return {
       'order_id': orderId,
       'qr_code': qrCode,
-      'order_status': orderStatus,
+      'order_status': orderStatus.serverValue,
       'ordered_at': orderedAt.toIso8601String(),
       'quantity': quantity,
       'order_price': orderPrice,
@@ -156,13 +187,13 @@ class OrderPaymentSummary {
 
   final int paymentId;
   final int paymentAmount;
-  final String paymentMethod;
+  final PaymentMethod paymentMethod;
 
   factory OrderPaymentSummary.fromJson(Map<String, dynamic> json) {
     return OrderPaymentSummary(
       paymentId: json['payment_id'] as int,
       paymentAmount: json['payment_amount'] as int,
-      paymentMethod: json['payment_method'] as String,
+      paymentMethod: PaymentMethod.fromServer(json['payment_method']),
     );
   }
 
@@ -170,7 +201,7 @@ class OrderPaymentSummary {
     return {
       'payment_id': paymentId,
       'payment_amount': paymentAmount,
-      'payment_method': paymentMethod,
+      'payment_method': paymentMethod.serverValue,
     };
   }
 }
