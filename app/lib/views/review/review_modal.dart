@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/api_client.dart';
 import '../../core/app_theme.dart';
+import '../../features/review/review_service.dart';
+import '../../models/review_item.dart';
 import '../../models/review_texts.dart';
 import 'review_widgets.dart';
 
@@ -10,20 +13,28 @@ class ReviewModal extends StatefulWidget {
   const ReviewModal({
     super.key,
     required this.orderId,
+    this.companyId = 1,
     required this.companyName,
     required this.materialName,
+    this.service,
   });
 
   final int orderId;
+  final int companyId;
   final String companyName;
   final String materialName;
+
+  /// 테스트 등에서 주입받을 ReviewService
+  final ReviewService? service;
 
   /// 모달 바텀시트를 여는 정적 헬퍼 함수
   static Future<bool?> show(
     BuildContext context, {
     int orderId = 142,
+    int companyId = 1,
     String companyName = '그린스테이지',
     String materialName = '화이트 라운지 체어 · 4개 세트',
+    ReviewService? service,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -31,8 +42,10 @@ class ReviewModal extends StatefulWidget {
       backgroundColor: Colors.transparent,
       builder: (_) => ReviewModal(
         orderId: orderId,
+        companyId: companyId,
         companyName: companyName,
         materialName: materialName,
+        service: service,
       ),
     );
   }
