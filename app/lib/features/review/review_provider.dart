@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
 import '../../models/material.dart';
+import '../../models/order_item.dart';
 import '../../models/review_item.dart';
 import '../../models/seller_profile.dart';
 import 'review_service.dart';
@@ -49,7 +50,7 @@ class ReviewProvider extends ChangeNotifier {
       _errorMessage = null;
     } on ApiException catch (e) {
       _errorMessage = e.message;
-    } catch (e) {
+    } catch (_) {
       _errorMessage = ApiClient.connectionError;
     } finally {
       _isLoading = false;
@@ -71,7 +72,7 @@ class ReviewProvider extends ChangeNotifier {
       return null;
     } on ApiException catch (e) {
       return e.message;
-    } catch (e) {
+    } catch (_) {
       return ApiClient.connectionError;
     }
   }
@@ -87,7 +88,7 @@ class ReviewProvider extends ChangeNotifier {
       _errorMessage = null;
     } on ApiException catch (e) {
       _errorMessage = e.message;
-    } catch (e) {
+    } catch (_) {
       _errorMessage = ApiClient.connectionError;
     } finally {
       _isLoading = false;
@@ -102,8 +103,9 @@ class ReviewProvider extends ChangeNotifier {
     required int rating,
     String content = '',
     required int companyId,
+    OrderItem? order,
     String materialName = '알루미늄 트러스 300각',
-    String buyerName = '김*지',
+    String buyerName = '김*코',
   }) async {
     _isSubmitting = true;
     _errorMessage = null;
@@ -114,6 +116,7 @@ class ReviewProvider extends ChangeNotifier {
       final newReview = await _service.createReview(
         orderId: orderId,
         request: request,
+        order: order,
         companyId: companyId,
         materialName: materialName,
         buyerName: buyerName,
@@ -131,7 +134,7 @@ class ReviewProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       _errorMessage = e.message;
       return false;
-    } catch (e) {
+    } catch (_) {
       _errorMessage = ApiClient.connectionError;
       return false;
     } finally {

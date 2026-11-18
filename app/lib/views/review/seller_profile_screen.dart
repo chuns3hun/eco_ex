@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../features/review/review_provider.dart';
 import '../../models/review_texts.dart';
-import 'review_modal.dart';
 import 'review_widgets.dart';
 import 'seller_materials_screen.dart';
 
@@ -15,7 +13,7 @@ class SellerProfileScreen extends StatelessWidget {
   const SellerProfileScreen({
     super.key,
     this.companyId = 1,
-    this.companyName = '그린스테이지',
+    this.companyName = '(주)그린전시',
     this.provider,
   });
 
@@ -46,32 +44,6 @@ class _SellerProfileView extends StatelessWidget {
   final int companyId;
   final String companyName;
 
-  void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
-  }
-
-  void _openReviewModal(BuildContext context, ReviewProvider provider) async {
-    final seller = provider.seller;
-    final name = seller?.companyName ?? companyName;
-
-    final created = await ReviewModal.show(
-      context,
-      orderId: 142,
-      companyId: companyId,
-      companyName: name,
-      materialName: '화이트 라운지 체어 · 4개 세트',
-    );
-
-    if (created == true && context.mounted) {
-      _showMessage(context, ReviewTexts.reviewSubmitted);
-      provider.refresh(companyId);
-    }
-  }
-
   void _openSellerMaterials(BuildContext context, int sellingCount) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -98,12 +70,6 @@ class _SellerProfileView extends StatelessWidget {
         ),
         title: const Text(ReviewTexts.sellerProfileTitle),
         actions: [
-          // 후기 작성 모달 테스트 버튼
-          IconButton(
-            icon: const Icon(Icons.rate_review_outlined),
-            tooltip: '후기 작성 모달',
-            onPressed: () => _openReviewModal(context, provider),
-          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
@@ -178,8 +144,6 @@ class _SellerProfileView extends StatelessWidget {
     }
 
     final seller = provider.seller;
-    if (seller == null) return const SizedBox.shrink();
-
     final reviews = provider.reviews;
 
     return RefreshIndicator(
@@ -187,80 +151,60 @@ class _SellerProfileView extends StatelessWidget {
       onRefresh: () async {
         final error = await provider.refresh(companyId);
         if (error != null && context.mounted) {
-          _showMessage(context, error);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(error), behavior: SnackBarBehavior.floating),
+          );
         }
       },
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. 판매자 프로필 카드
-            SellerProfileCard(
-              companyName: seller.companyName,
-              industry: seller.industry ?? '전시 자재 공급',
-              salesCount: seller.salesCount,
-              reviewCount: seller.reviewCount,
-              ratingAverage: seller.ratingAverage,
-            ),
+            // 1. 판매자 프로필 요약 카드
+            if (seller != null)
+              SellerProfileCard(
+                companyName: seller.companyName,
+                industry: seller.industry ?? '',
+                salesCount: seller.salesCount,
+                reviewCount: seller.reviewCount,
+                ratingAverage: seller.ratingAverage,
+              ),
             const SizedBox(height: 24),
 
-            // 2. 후기 섹션 제목 + 정렬
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  ReviewTexts.reviewSectionHeader(seller.reviewCount),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Row(
-                  children: [
-                    Text(
-                      ReviewTexts.sortLatest,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    Icon(
-                      Icons.keyboard_arrow_down,
-                      size: 18,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                ),
-              ],
+            // 2. 구매 후기 섹션 헤더 (구매 후기 N)
+            Text(
+              seller != null
+                  ? ReviewTexts.reviewSectionHeader(seller.reviewCount)
+                  : ReviewTexts.purchaseReviews,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 12),
 
-            // 3. 후기 카드 목록
+            // 3. 후기 목록 or 빈 상태
             if (reviews.isEmpty)
               const EmptyReviewsWidget()
             else
-              ...reviews.map(
-                (review) => ReviewCard(
-                  buyerName: review.buyerName,
-                  createdAt: AppFormat.date(review.createdAt),
-                  rating: review.rating,
-                  content: review.content,
-                  materialName: review.materialName,
-                ),
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: reviews.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final review = reviews[index];
+                  return ReviewCard(
+                    buyerName: review.buyerName,
+                    createdAt: review.createdAtFormatted,
+                    rating: review.rating,
+                    content: review.content,
+                    materialName: review.materialName,
+                  );
+                },
               ),
-
-            const SizedBox(height: 8),
-
-            // 4. 하단 안내 문구
-            Center(
-              child: Text(
-                ReviewTexts.reviewNotice,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 80),
           ],
         ),
       ),

@@ -32,6 +32,7 @@ void main() {
       expect(item.sellerCompanyName, '그린스테이지');
       expect(item.buyerName, '김민지');
       expect(item.createdAt, DateTime.parse('2026-09-30T16:02:00+09:00'));
+      expect(item.createdAtFormatted, '2026.09.30');
     });
 
     test('toJson()을 호출하면 API 명세와 일치하는 Map을 반환한다', () {

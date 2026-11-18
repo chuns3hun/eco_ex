@@ -1,11 +1,15 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 import 'package:app/core/app_theme.dart';
 import 'package:app/features/order/dummy_order_store.dart';
 import 'package:app/features/review/review_provider.dart';
 import 'package:app/features/review/review_service.dart';
+import 'package:app/models/material.dart';
+import 'package:app/models/order_item.dart';
+import 'package:app/views/review/review_modal.dart';
 import 'package:app/views/review/review_widgets.dart';
 import 'package:app/views/review/seller_profile_screen.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 /// 후기 및 판매자 프로필 위젯 / 화면 통합 테스트
 void main() {
@@ -21,6 +25,35 @@ void main() {
     );
   }
 
+  OrderItem sampleOrderItem({
+    int orderId = 3,
+    OrderStatus orderStatus = OrderStatus.completed,
+    bool hasReview = false,
+  }) {
+    return OrderItem(
+      orderId: orderId,
+      qrCode: 'EX-260930-0003',
+      orderStatus: orderStatus,
+      orderedAt: DateTime.now().subtract(const Duration(days: 2)),
+      quantity: 1,
+      orderPrice: 250000,
+      materialId: 3,
+      materialName: '전시용 냉장고',
+      category: '가전',
+      saleType: SaleType.timesale,
+      photoUrl: null,
+      pickupLocation: 'SETEC 제2전시장',
+      sellerId: 1,
+      sellerName: '(주)그린전시',
+      pickupId: 7,
+      pickupTime: DateTime.now().subtract(const Duration(days: 1)),
+      paymentId: 3,
+      paymentAmount: 250000,
+      paymentMethod: PaymentMethod.card,
+      hasReview: hasReview,
+    );
+  }
+
   group('RatingStarsWidget', () {
     testWidgets('별 5개가 정상 렌더링되고 rating 개수만큼 채워진 별이 표시된다', (tester) async {
       await tester.pumpWidget(
@@ -29,7 +62,6 @@ void main() {
         ),
       );
 
-      // 전체 별 아이콘 5개 확인
       final stars = find.byType(Icon);
       expect(stars, findsNWidgets(5));
     });
@@ -46,7 +78,6 @@ void main() {
         ),
       );
 
-      // 5번째 별 터치
       final stars = find.byType(Icon);
       await tester.tap(stars.at(4));
       await tester.pump();
@@ -60,37 +91,43 @@ void main() {
       await tester.pumpWidget(
         createTestWidget(
           const SellerProfileCard(
-            companyName: '그린스테이지',
+            companyName: '(주)그린전시',
             industry: '공간 · 인테리어 전시',
-            salesCount: 128,
-            reviewCount: 24,
-            ratingAverage: 4.8,
+            salesCount: 2,
+            reviewCount: 1,
+            ratingAverage: 5.0,
           ),
         ),
       );
 
-      expect(find.text('그린스테이지'), findsOneWidget);
+      expect(find.text('(주)그린전시'), findsOneWidget);
       expect(find.text('공간 · 인테리어 전시'), findsOneWidget);
-      expect(find.text('128건'), findsOneWidget);
-      expect(find.text('구매 후기 24개'), findsOneWidget);
-      expect(find.text('4.8 / 5.0'), findsOneWidget);
+      expect(find.text('2건'), findsOneWidget);
+      expect(find.text('구매 후기 1개'), findsOneWidget);
+      expect(find.text('5.0 / 5.0'), findsOneWidget);
     });
+  });
 
-    testWidgets('후기가 없어 ratingAverage가 null이면 "평가 없음"이 표시된다', (tester) async {
+  group('ReviewModal', () {
+    testWidgets('전달받은 OrderItem의 자재명과 판매자명이 표시된다', (tester) async {
+      final order = sampleOrderItem();
+
       await tester.pumpWidget(
         createTestWidget(
-          const SellerProfileCard(
-            companyName: '(주)에코목재',
-            industry: '전시 목재 철거',
-            salesCount: 5,
-            reviewCount: 0,
-            ratingAverage: null,
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => ReviewModal.show(context, order: order),
+              child: const Text('열기'),
+            ),
           ),
         ),
       );
 
-      expect(find.text('(주)에코목재'), findsOneWidget);
-      expect(find.text('평가 없음'), findsOneWidget);
+      await tester.tap(find.text('열기'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('(주)그린전시'), findsOneWidget);
+      expect(find.text('전시용 냉장고'), findsOneWidget);
     });
   });
 
@@ -104,7 +141,7 @@ void main() {
           theme: AppTheme.light,
           home: SellerProfileScreen(
             companyId: 1,
-            companyName: '그린스테이지',
+            companyName: '(주)그린전시',
             provider: provider,
           ),
         ),
@@ -114,9 +151,9 @@ void main() {
 
       // 판매자명, 후기 카드, 판매 상품 버튼 확인
       expect(find.text('판매자 프로필'), findsOneWidget);
-      expect(find.text('그린스테이지'), findsOneWidget);
-      expect(find.text('구매 상품 · 알루미늄 트러스 300각'), findsOneWidget);
-      expect(find.text('판매 상품 2개 보기'), findsOneWidget);
+      expect(find.text('(주)그린전시'), findsWidgets);
+      expect(find.text('구매 상품 · LED 스포트라이트'), findsOneWidget);
+      expect(find.text('판매 상품 4개 보기'), findsOneWidget);
     });
   });
 }

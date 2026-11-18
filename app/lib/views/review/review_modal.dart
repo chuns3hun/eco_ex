@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../core/api_client.dart';
 import '../../core/app_theme.dart';
 import '../../features/review/review_service.dart';
-import '../../models/review_item.dart';
+import '../../models/order_item.dart';
 import '../../models/review_texts.dart';
 import 'review_widgets.dart';
 
@@ -12,17 +11,11 @@ import 'review_widgets.dart';
 class ReviewModal extends StatefulWidget {
   const ReviewModal({
     super.key,
-    required this.orderId,
-    this.companyId = 1,
-    required this.companyName,
-    required this.materialName,
+    required this.order,
     this.service,
   });
 
-  final int orderId;
-  final int companyId;
-  final String companyName;
-  final String materialName;
+  final OrderItem order;
 
   /// 테스트 등에서 주입받을 ReviewService
   final ReviewService? service;
@@ -30,10 +23,7 @@ class ReviewModal extends StatefulWidget {
   /// 모달 바텀시트를 여는 정적 헬퍼 함수
   static Future<bool?> show(
     BuildContext context, {
-    int orderId = 142,
-    int companyId = 1,
-    String companyName = '그린스테이지',
-    String materialName = '화이트 라운지 체어 · 4개 세트',
+    required OrderItem order,
     ReviewService? service,
   }) {
     return showModalBottomSheet<bool>(
@@ -41,10 +31,7 @@ class ReviewModal extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => ReviewModal(
-        orderId: orderId,
-        companyId: companyId,
-        companyName: companyName,
-        materialName: materialName,
+        order: order,
         service: service,
       ),
     );
@@ -91,20 +78,49 @@ class _ReviewModalState extends State<ReviewModal> {
   Future<void> _submitReview() async {
     if (_isSubmitting) return;
 
-    // 2~3단계: 모의 제출 (4단계에서 ReviewProvider 연동)
     setState(() => _isSubmitting = true);
-    await Future.delayed(const Duration(milliseconds: 600));
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
+    try {
+      final service = widget.service ?? ReviewService();
+      await service.createReview(
+        orderId: widget.order.orderId,
+        rating: _rating,
+        content: _contentController.text,
+        order: widget.order,
+        companyId: widget.order.sellerId,
+        materialName: widget.order.materialName,
+        buyerName: '김*코',
+      );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(ReviewTexts.reviewSubmitted),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-    Navigator.of(context).pop(true);
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(ReviewTexts.reviewSubmitted),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+
+      String errorMsg = e.toString();
+      final dynamic err = e;
+      try {
+        if (err.message is String) {
+          errorMsg = err.message as String;
+        }
+      } catch (_) {}
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(errorMsg),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   @override
@@ -158,7 +174,7 @@ class _ReviewModalState extends State<ReviewModal> {
             ),
             const SizedBox(height: 16),
 
-            // 3. 주문 자재 요약 카드
+            // 3. 주문 자재 요약 카드 (전달받은 OrderItem에서 직접 추출)
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -170,14 +186,14 @@ class _ReviewModalState extends State<ReviewModal> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.companyName,
+                    widget.order.sellerName,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    widget.materialName,
+                    widget.order.materialName,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),

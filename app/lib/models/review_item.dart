@@ -39,6 +39,14 @@ class ReviewItem {
   /// 구매자 이름 (개인은 가운데 글자 마스킹된 이름, 기업은 상호명)
   final String buyerName;
 
+  /// YYYY.MM.DD 형식의 작성 일자 문자열
+  String get createdAtFormatted {
+    final y = createdAt.year.toString().padLeft(4, '0');
+    final m = createdAt.month.toString().padLeft(2, '0');
+    final d = createdAt.day.toString().padLeft(2, '0');
+    return '$y.$m.$d';
+  }
+
   /// 서버 JSON → ReviewItem. 값이 없거나 형식이 다르면 [FormatException] 던짐.
   factory ReviewItem.fromJson(Object? json) {
     if (json is! Map) {

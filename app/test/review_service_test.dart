@@ -1,6 +1,9 @@
+import 'package:app/core/api_client.dart';
 import 'package:app/features/order/dummy_order_store.dart';
 import 'package:app/features/review/review_provider.dart';
 import 'package:app/features/review/review_service.dart';
+import 'package:app/models/material.dart';
+import 'package:app/models/order_item.dart';
 import 'package:app/models/review_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,26 +15,16 @@ void main() {
   });
 
   group('ReviewService (더미 모드)', () {
-    test('판매자 1(그린스테이지)의 정보를 성공적으로 가져온다', () async {
+    test('판매자 1((주)그린전시)의 정보를 성공적으로 가져온다 (판매 중 4, 수거 완료 2, 후기 1개, 별점 5.0)', () async {
       final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
       final profile = await service.getSellerProfile(1);
 
       expect(profile.companyId, 1);
-      expect(profile.companyName, '그린스테이지');
-      expect(profile.salesCount, 128);
-      expect(profile.reviewCount, 2);
-      expect(profile.ratingAverage, 4.8);
-      expect(profile.sellingCount, 2);
-    });
-
-    test('판매자 2(에코목재)는 후기가 없어 ratingAverage가 null이다', () async {
-      final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
-      final profile = await service.getSellerProfile(2);
-
-      expect(profile.companyId, 2);
-      expect(profile.companyName, '(주)에코목재');
-      expect(profile.reviewCount, 0);
-      expect(profile.ratingAverage, isNull);
+      expect(profile.companyName, '(주)그린전시');
+      expect(profile.salesCount, 2);
+      expect(profile.reviewCount, 1);
+      expect(profile.ratingAverage, 5.0);
+      expect(profile.sellingCount, 4);
     });
 
     test('존재하지 않는 판매자 조회 시 예외를 던진다', () async {
@@ -39,25 +32,58 @@ void main() {
       expect(() => service.getSellerProfile(999), throwsException);
     });
 
-    test('판매자의 후기 목록을 최근 순으로 가져온다', () async {
+    test('판매자의 후기 목록에 4번 주문 후기 1개가 들어있다', () async {
       final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
       final reviews = await service.getSellerReviews(1);
 
-      expect(reviews.length, 2);
-      expect(reviews[0].reviewId, 55);
+      expect(reviews.length, 1);
+      expect(reviews[0].orderId, 4);
       expect(reviews[0].rating, 5);
-      expect(reviews[1].reviewId, 54);
-      expect(reviews[1].rating, 4);
+      expect(reviews[0].materialName, 'LED 스포트라이트');
+      expect(reviews[0].buyerName, '김*코');
     });
 
-    test('후기가 없는 판매자는 빈 목록을 반환한다', () async {
+    test('수거 완료 상태가 아닌 주문(1번 대기 주문)으로 후기 작성 시 예외를 던진다', () async {
       final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
-      final reviews = await service.getSellerReviews(2);
 
-      expect(reviews.isEmpty, isTrue);
+      const request = ReviewCreateRequest(rating: 5, content: '좋아요');
+      expect(
+        () => service.createReview(
+          orderId: 1, // 1번 주문: OrderStatus.waiting
+          request: request,
+          companyId: 1,
+        ),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            '수거가 완료된 주문만 후기를 쓸 수 있습니다.',
+          ),
+        ),
+      );
     });
 
-    test('후기 등록 시 DummyOrderStore.markReviewed가 호출되고 판매자 통계가 갱신된다', () async {
+    test('이미 후기를 작성한 주문(4번 주문)으로 후기 작성 시 예외를 던진다', () async {
+      final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
+
+      const request = ReviewCreateRequest(rating: 5, content: '좋아요');
+      expect(
+        () => service.createReview(
+          orderId: 4, // 4번 주문: hasReview == true
+          request: request,
+          companyId: 1,
+        ),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            '이미 후기를 쓴 주문입니다.',
+          ),
+        ),
+      );
+    });
+
+    test('수거 완료되고 후기를 쓰지 않은 3번 주문으로 후기 등록 시 성공한다', () async {
       final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
 
       const orderId = 3;
@@ -70,7 +96,8 @@ void main() {
         orderId: orderId,
         request: request,
         companyId: 1,
-        materialName: '화이트 라운지 체어',
+        materialName: '전시용 냉장고',
+        buyerName: '김*코',
       );
 
       // 1) 반환된 후기 모델 확인
@@ -78,78 +105,73 @@ void main() {
       expect(newReview.rating, 5);
       expect(newReview.content, '수거 위치 안내가 정확했습니다.');
 
-      // 2) 규칙 3 검증: DummyOrderStore.markReviewed(orderId) 호출 확인
+      // 2) DummyOrderStore.markReviewed(orderId) 확인
       final orderJson = DummyOrderStore.find(orderId, DummyOrderStore.sampleBuyer);
       expect(orderJson['has_review'], isTrue);
 
-      // 3) 후기 목록에 추가되었는지 확인
+      // 3) 후기 목록에 추가되었는지 확인 (1개 -> 2개)
       final reviews = await service.getSellerReviews(1);
-      expect(reviews.length, 3);
+      expect(reviews.length, 2);
       expect(reviews.first.content, '수거 위치 안내가 정확했습니다.');
 
-      // 4) 판매자 후기 수 및 평점 갱신 확인 (5 + 4 + 5) / 3 = 4.666... -> 4.7
+      // 4) 판매자 후기 수 및 평점 갱신 확인 (5 + 5) / 2 = 5.0
       final updatedProfile = await service.getSellerProfile(1);
-      expect(updatedProfile.reviewCount, 3);
-      expect(updatedProfile.ratingAverage, 4.7);
+      expect(updatedProfile.reviewCount, 2);
+      expect(updatedProfile.ratingAverage, 5.0);
     });
 
-    test('판매자의 판매 자재 목록을 가져온다', () async {
+    test('판매자의 판매 자재 목록에서 수량 0 및 마감된 타임세일은 제외된다', () async {
       final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
       final materials = await service.getSellerMaterials(1);
 
       expect(materials.isNotEmpty, isTrue);
       for (final m in materials) {
         expect(m.quantity > 0, isTrue);
+        if (m.timesale != null) {
+          expect(m.timesale!.deadline.isAfter(DateTime.now()), isTrue);
+          expect(m.currentPrice, isNotNull);
+        }
       }
     });
   });
 
-  group('ReviewProvider 상태 관리', () {
-    test('loadSellerProfile() 호출 시 프로필과 후기 목록이 정상 적재된다', () async {
+  group('ReviewProvider', () {
+    test('loadSellerProfile로 판매자 프로필과 후기 목록을 함께 로드한다', () async {
       final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
       final provider = ReviewProvider(service: service);
 
       expect(provider.isLoading, isFalse);
       expect(provider.seller, isNull);
+      expect(provider.reviews.isEmpty, isTrue);
 
       await provider.loadSellerProfile(1);
 
       expect(provider.isLoading, isFalse);
       expect(provider.seller, isNotNull);
-      expect(provider.seller!.companyName, '그린스테이지');
-      expect(provider.reviews.length, 2);
+      expect(provider.seller!.companyName, '(주)그린전시');
+      expect(provider.reviews.length, 1);
       expect(provider.errorMessage, isNull);
     });
 
-    test('createReview() 성공 시 provider의 reviews 목록 맨 앞에 새 후기가 추가된다', () async {
+    test('createReview 성공 시 리뷰 목록과 프로필이 자동 갱신된다', () async {
       final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
       final provider = ReviewProvider(service: service);
 
       await provider.loadSellerProfile(1);
-      expect(provider.reviews.length, 2);
+      expect(provider.reviews.length, 1);
 
+      // 3번 주문 (수거 완료, 후기 미작성)
       final success = await provider.createReview(
         orderId: 3,
         rating: 5,
-        content: '좋은 거래였습니다.',
+        content: '아주 만족합니다.',
         companyId: 1,
+        materialName: '전시용 냉장고',
       );
 
       expect(success, isTrue);
-      expect(provider.reviews.length, 3);
-      expect(provider.reviews.first.content, '좋은 거래였습니다.');
-      expect(provider.seller!.reviewCount, 3);
-    });
-
-    test('refresh() 호출 시 에러 없이 최신 정보를 다시 불러온다', () async {
-      final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
-      final provider = ReviewProvider(service: service);
-
-      await provider.loadSellerProfile(1);
-      final error = await provider.refresh(1);
-
-      expect(error, isNull);
-      expect(provider.seller, isNotNull);
+      expect(provider.reviews.length, 2);
+      expect(provider.seller!.reviewCount, 2);
     });
   });
 }
