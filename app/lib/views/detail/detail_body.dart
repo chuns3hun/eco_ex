@@ -105,8 +105,8 @@ class DetailBody extends StatelessWidget {
         child: url == null || url.isEmpty
             ? const Center(child: Icon(Icons.image_outlined, size: 64, color: Colors.grey))
             : url.startsWith('http')
-                ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder())
-                : Image.file(File(url), fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder()),
+                ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder())
+                : Image.file(File(url), fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder()),
       ),
     );
   }
