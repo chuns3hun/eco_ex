@@ -221,7 +221,7 @@ class DetailBody extends StatelessWidget {
     final price = isTimesale
         ? (item.currentPrice ?? item.price ?? 0)
         : (item.price ?? 0);
-    final originPrice = item.originPrice;
+    final strikePrice = item.strikePrice; // 홈 카드와 같은 규칙
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,10 +246,10 @@ class DetailBody extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            if (originPrice != null && originPrice > price) ...[
+            if (strikePrice != null) ...[
               const SizedBox(width: 8),
               Text(
-                AppFormat.won(originPrice),
+                AppFormat.won(strikePrice),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   decoration: TextDecoration.lineThrough,

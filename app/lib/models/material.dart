@@ -176,6 +176,22 @@ class MaterialItem {
 
   final MaterialTimesale? timesale; // 타임세일 조건 (정가는 null)
 
+  /// 취소선 가격. 홈 카드와 상품 상세가 같이 쓴다. 보일 필요가 없으면 null
+  /// - 정가: 원가가 판매가보다 클 때 원가 (원가가 없으면 null)
+  /// - 타임세일: 시작가가 지금 가격보다 클 때 시작가
+  int? get strikePrice {
+    final sale = timesale;
+    if (sale == null) {
+      final origin = originPrice;
+      final fixed = price;
+      if (origin != null && fixed != null && origin > fixed) return origin;
+      return null;
+    }
+    final current = currentPrice;
+    if (current != null && sale.startPrice > current) return sale.startPrice;
+    return null;
+  }
+
   factory MaterialItem.fromJson(Object? json) {
     final map = _map(json, '자재');
     final seller = _map(map['seller'], 'seller');

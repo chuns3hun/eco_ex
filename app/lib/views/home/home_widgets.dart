@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../models/home_texts.dart';
 import '../../models/material.dart';
@@ -105,7 +106,7 @@ class HomeMaterialCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final radius = BorderRadius.circular(AppTheme.radius);
-    final strikePrice = HomeTexts.strikePrice(item);
+    final strikePrice = item.strikePrice;
     return InkWell(
       onTap: onTap,
       borderRadius: radius,
@@ -166,7 +167,7 @@ class HomeMaterialCard extends StatelessWidget {
               if (strikePrice != null)
                 Flexible(
                   child: Text(
-                    strikePrice,
+                    AppFormat.won(strikePrice),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(

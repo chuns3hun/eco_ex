@@ -205,6 +205,9 @@ void main() {
       expect(find.text('B급 · 양호'), findsOneWidget);
       expect(find.text('현재 타임세일 가격'), findsOneWidget);
       expect(find.text('85,000원'), findsOneWidget);
+      // 취소선은 홈과 같이 시작가 (원가 300,000원이 아님)
+      expect(find.text('180,000원'), findsOneWidget);
+      expect(find.text('300,000원'), findsNothing);
 
       // 계단식 가격 하락 추이 차트 위젯 존재
       expect(find.byType(TimesalePriceChart), findsOneWidget);
