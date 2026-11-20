@@ -1,0 +1,19 @@
+# 에코엑스 서버를 gunicorn으로 켜 두는 systemd 설정 (GCP 서버용)
+# <사용자>는 서버의 리눅스 사용자 이름으로 바꾼다. (backend/README.md의 sed 명령)
+# 비밀번호·키는 여기에 쓰지 않는다. settings.py가 backend/.env를 읽는다.
+
+[Unit]
+Description=EcoEx Django server (gunicorn)
+After=network.target mariadb.service
+
+[Service]
+User=<사용자>
+WorkingDirectory=/home/<사용자>/eco_ex/backend
+ExecStart=/home/<사용자>/eco_ex/backend/venv/bin/gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2
+# 꺼지면 3초 뒤 다시 켠다
+Restart=always
+RestartSec=3
+
+[Install]
+# 서버를 다시 켜도 자동으로 시작한다
+WantedBy=multi-user.target
