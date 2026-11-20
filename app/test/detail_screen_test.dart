@@ -187,6 +187,35 @@ void main() {
       expect(screen.companyName, '그린스테이지');
     });
 
+    testWidgets('가격 그래프: 점이 왼쪽·오른쪽 절반 어디에 있어도 오류 없이 그린다', (tester) async {
+      final start = DateTime(2026, 11, 20, 9);
+      final timesale = MaterialTimesale(
+        startPrice: 180000,
+        minPrice: 50000,
+        dropPerHour: 5000,
+        startAt: start,
+        deadline: start.add(const Duration(hours: 12)),
+        isEnded: false,
+      );
+      // 2시간 지남(왼쪽 절반), 10시간 지남(오른쪽 절반)
+      for (final hours in [2, 10]) {
+        final now = start.add(Duration(hours: hours));
+        await tester.pumpWidget(
+          createTestWidget(
+            Scaffold(
+              body: TimesalePriceChart(
+                timesale: timesale,
+                currentPrice: 180000 - 5000 * hours,
+                now: now,
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.byType(TimesalePriceChart), findsOneWidget);
+      }
+    });
+
     testWidgets('타임세일 자재 가격 추이 차트 렌더링 확인', (tester) async {
       final service = FakeDetailService(
         data: MaterialDetailData(

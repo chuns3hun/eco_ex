@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/app_format.dart';
 import '../../features/home/home_service.dart';
 import '../../models/detail_texts.dart';
 import '../../models/material.dart';
@@ -74,8 +73,6 @@ class TimesalePriceChart extends StatelessWidget {
                 lineColor: theme.colorScheme.primary,
                 pointColor: theme.colorScheme.primary,
                 textColor: theme.colorScheme.onSurfaceVariant,
-                startPriceText: AppFormat.won(timesale.startPrice),
-                minPriceText: AppFormat.won(timesale.minPrice),
                 currentPriceText: DetailTexts.chartCurrent(currentPrice),
               ),
             ),
@@ -102,8 +99,6 @@ class _StaircasePriceLinePainter extends CustomPainter {
     required this.lineColor,
     required this.pointColor,
     required this.textColor,
-    required this.startPriceText,
-    required this.minPriceText,
     required this.currentPriceText,
   });
 
@@ -113,8 +108,6 @@ class _StaircasePriceLinePainter extends CustomPainter {
   final Color lineColor;
   final Color pointColor;
   final Color textColor;
-  final String startPriceText;
-  final String minPriceText;
   final String currentPriceText;
 
   @override
@@ -194,28 +187,28 @@ class _StaircasePriceLinePainter extends CustomPainter {
     canvas.drawCircle(currentPoint, 8, outerPointPaint);
     canvas.drawCircle(currentPoint, 4.5, pointPaint);
 
-    // 4) 텍스트 라벨
-    _drawText(
-      canvas,
-      size,
-      startPriceText,
-      Offset(padX, topY - 14),
-      Alignment.centerLeft,
-    );
-    _drawText(
-      canvas,
-      size,
-      minPriceText,
-      Offset(size.width - padX, bottomY + 2),
-      Alignment.centerRight,
-    );
-    _drawText(
-      canvas,
-      size,
-      currentPriceText,
-      Offset(currentX, currentY - 14),
-      Alignment.center,
-    );
+    // 4) 현재가 글자: 선이 없는 쪽에 쓴다
+    // (시작가·최저가는 그래프 위 "시작 → 최저" 줄에 있어서 그래프 안에는 쓰지 않는다)
+    // 선은 왼쪽 위 → 오른쪽 아래로 내려가므로
+    // - 점이 왼쪽 절반이면 점의 오른쪽 위 (오른쪽 선은 점보다 아래)
+    // - 점이 오른쪽 절반이면 점의 왼쪽 아래 (왼쪽 선은 점보다 위)
+    if (progress < 0.5) {
+      _drawText(
+        canvas,
+        size,
+        currentPriceText,
+        Offset(currentX + 10, currentY - 14),
+        Alignment.centerLeft,
+      );
+    } else {
+      _drawText(
+        canvas,
+        size,
+        currentPriceText,
+        Offset(currentX - 10, currentY + 4),
+        Alignment.centerRight,
+      );
+    }
   }
 
   /// 글자가 그래프 밖으로 나가지 않게 0 ~ (그래프 너비 - 글자 너비) 사이에 그린다
