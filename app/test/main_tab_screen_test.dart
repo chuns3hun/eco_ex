@@ -1,6 +1,10 @@
 import 'package:app/core/app_theme.dart';
 import 'package:app/features/auth/auth_provider.dart';
+import 'package:app/features/order/dummy_order_store.dart';
+import 'package:app/features/sell/dummy_material_store.dart';
 import 'package:app/models/member_type.dart';
+import 'package:app/models/mypage_texts.dart';
+import 'package:app/models/order_item.dart';
 import 'package:app/views/home/home_screen.dart';
 import 'package:app/views/main/main_tab_screen.dart';
 import 'package:app/views/mypage/mypage_screen.dart';
@@ -61,6 +65,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MypageScreen), findsOneWidget);
     expect(find.text('준비 중'), findsNothing);
+  });
+
+  testWidgets('마이페이지 탭을 다시 누르면 그사이 결제한 주문이 보인다', (tester) async {
+    DummyMaterialStore.reset();
+    DummyOrderStore.reset();
+    addTearDown(() {
+      DummyMaterialStore.reset();
+      DummyOrderStore.reset();
+    });
+    const buyer = DummyOrderStore.sampleBuyer;
+    final auth = AuthProvider()
+      ..setMember(memberType: buyer.type, memberId: buyer.id, name: buyer.name);
+    await openApp(tester, auth: auth);
+
+    final before = DummyOrderStore.mine(buyer).length;
+    await tester.tap(tab('마이페이지'));
+    await tester.pumpAndSettle();
+    expect(find.text(MypageTexts.orderCount(before)), findsOneWidget);
+
+    // 홈으로 갔다가 주문 하나를 결제한 뒤 마이페이지로 돌아온다
+    await tester.tap(tab('홈'));
+    await tester.pumpAndSettle();
+    DummyOrderStore.create(
+      const OrderRequest(
+        materialId: 1,
+        pickupId: 2,
+        quantity: 1,
+        paymentMethod: PaymentMethod.card,
+      ),
+      buyer,
+    );
+    await tester.tap(tab('마이페이지'));
+    await tester.pumpAndSettle();
+    expect(find.text(MypageTexts.orderCount(before + 1)), findsOneWidget);
   });
 
   group('등록 탭', () {
