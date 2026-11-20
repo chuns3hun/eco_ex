@@ -36,8 +36,8 @@ class DetailBody extends StatelessWidget {
     final theme = Theme.of(context);
     final isTimesale = item.saleType == SaleType.timesale;
 
+    // 바탕은 테마 바탕색(흰색)을 그대로 쓴다 (홈·검색과 같게)
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: const Text(
           DetailTexts.appBarTitle,
@@ -288,7 +288,7 @@ class DetailBody extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: theme.scaffoldBackgroundColor,
         boxShadow: [
           BoxShadow(
             color: theme.colorScheme.shadow.withValues(alpha: 0.05),

@@ -162,6 +162,43 @@ void main() {
       expect(find.textContaining('결제 완료 순으로 구매 확정'), findsOneWidget);
     });
 
+    testWidgets('화면 바탕과 판매자 카드는 테마 바탕색(흰색)', (tester) async {
+      final service = FakeDetailService(
+        data: MaterialDetailData(
+          material: testFixedItem,
+          pickupSlots: testSlots,
+        ),
+        seller: testSeller,
+      );
+      await openDetail(
+        tester,
+        MaterialDetailScreen(materialId: 1, service: service),
+      );
+      final background = AppTheme.light.scaffoldBackgroundColor;
+
+      // Scaffold가 그리는 바탕 Material의 색
+      final page = tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(Scaffold),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(page.color, background);
+
+      // 판매자 카드 상자의 색
+      final card = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byType(SellerProfileCard),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect((card.decoration as BoxDecoration).color, background);
+    });
+
     testWidgets('판매자 카드를 누르면 판매자 프로필 화면으로 이동', (tester) async {
       final service = FakeDetailService(
         data: MaterialDetailData(
