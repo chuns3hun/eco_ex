@@ -6,6 +6,7 @@ import 'package:app/models/material.dart';
 import 'package:app/models/seller_profile.dart';
 import 'package:app/views/detail/detail_widgets.dart';
 import 'package:app/views/detail/material_detail_screen.dart';
+import 'package:app/views/review/seller_profile_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,7 +25,10 @@ class FakeDetailService extends DetailService {
   Future<MaterialDetailData> getMaterialDetail(int materialId) async => data;
 
   @override
-  Future<SellerProfile> getSellerProfile(int companyId, {String? defaultName}) async {
+  Future<SellerProfile> getSellerProfile(
+    int companyId, {
+    String? defaultName,
+  }) async {
     if (sellerError || seller == null) {
       throw const ApiException(DetailTexts.sellerError);
     }
@@ -34,10 +38,7 @@ class FakeDetailService extends DetailService {
 
 void main() {
   Widget createTestWidget(Widget child) {
-    return MaterialApp(
-      theme: AppTheme.light,
-      home: child,
-    );
+    return MaterialApp(theme: AppTheme.light, home: child);
   }
 
   Future<void> openDetail(WidgetTester tester, Widget child) async {
@@ -117,16 +118,16 @@ void main() {
   group('상품 상세 레이아웃 및 렌더링 테스트', () {
     testWidgets('정가 자재 기본 화면 요소 렌더링 확인', (tester) async {
       final service = FakeDetailService(
-        data: MaterialDetailData(material: testFixedItem, pickupSlots: testSlots),
+        data: MaterialDetailData(
+          material: testFixedItem,
+          pickupSlots: testSlots,
+        ),
         seller: testSeller,
       );
 
       await openDetail(
         tester,
-        MaterialDetailScreen(
-          materialId: 1,
-          service: service,
-        ),
+        MaterialDetailScreen(materialId: 1, service: service),
       );
 
       // 상단 앱바 타이틀 & EcoEx 로고
@@ -161,18 +162,43 @@ void main() {
       expect(find.textContaining('결제 완료 순으로 구매 확정'), findsOneWidget);
     });
 
+    testWidgets('판매자 카드를 누르면 판매자 프로필 화면으로 이동', (tester) async {
+      final service = FakeDetailService(
+        data: MaterialDetailData(
+          material: testFixedItem,
+          pickupSlots: testSlots,
+        ),
+        seller: testSeller,
+      );
+      await openDetail(
+        tester,
+        MaterialDetailScreen(materialId: 1, service: service),
+      );
+      // 테스트 글꼴은 글자를 넓게 그려서, 판매자 프로필 화면은 400 너비에서 넘친다
+      tester.view.physicalSize = const Size(800, 1800);
+
+      await tester.tap(find.byType(SellerProfileCard));
+      await tester.pumpAndSettle();
+
+      final screen = tester.widget<SellerProfileScreen>(
+        find.byType(SellerProfileScreen),
+      );
+      expect(screen.companyId, 1);
+      expect(screen.companyName, '그린스테이지');
+    });
+
     testWidgets('타임세일 자재 가격 추이 차트 렌더링 확인', (tester) async {
       final service = FakeDetailService(
-        data: MaterialDetailData(material: testTimesaleItem, pickupSlots: testSlots),
+        data: MaterialDetailData(
+          material: testTimesaleItem,
+          pickupSlots: testSlots,
+        ),
         seller: testSeller,
       );
 
       await openDetail(
         tester,
-        MaterialDetailScreen(
-          materialId: 2,
-          service: service,
-        ),
+        MaterialDetailScreen(materialId: 2, service: service),
       );
 
       expect(find.text('타임세일'), findsOneWidget);
@@ -188,16 +214,16 @@ void main() {
 
     testWidgets('판매자 프로필 로드 실패 시 가짜 숫자 대신 에러 문구 표시', (tester) async {
       final service = FakeDetailService(
-        data: MaterialDetailData(material: testFixedItem, pickupSlots: testSlots),
+        data: MaterialDetailData(
+          material: testFixedItem,
+          pickupSlots: testSlots,
+        ),
         sellerError: true,
       );
 
       await openDetail(
         tester,
-        MaterialDetailScreen(
-          materialId: 1,
-          service: service,
-        ),
+        MaterialDetailScreen(materialId: 1, service: service),
       );
 
       expect(find.text(DetailTexts.sellerError), findsOneWidget);
@@ -207,11 +233,7 @@ void main() {
 
     testWidgets('등급 배지 클릭 시 설명 팝업 다이얼로그 표시', (tester) async {
       await tester.pumpWidget(
-        createTestWidget(
-          const Scaffold(
-            body: ConditionGradeBadge(grade: 'A'),
-          ),
-        ),
+        createTestWidget(const Scaffold(body: ConditionGradeBadge(grade: 'A'))),
       );
 
       expect(find.text('A급 · 신품급'), findsOneWidget);
@@ -253,10 +275,7 @@ void main() {
 
       await openDetail(
         tester,
-        MaterialDetailScreen(
-          materialId: 3,
-          service: service,
-        ),
+        MaterialDetailScreen(materialId: 3, service: service),
       );
 
       final buttonFinder = find.widgetWithText(FilledButton, '판매 완료 (품절)');

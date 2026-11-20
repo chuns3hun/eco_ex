@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
@@ -6,6 +7,7 @@ import '../../models/detail_texts.dart';
 import '../../models/material.dart';
 import '../../models/seller_profile.dart';
 import '../order/order_payment_screen.dart';
+import '../review/seller_profile_screen.dart';
 import 'detail_widgets.dart';
 
 /// 상품 상세 본문 뷰 (Figma: docs/figma/detail_2.png)
@@ -37,15 +39,25 @@ class DetailBody extends StatelessWidget {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        title: const Text(DetailTexts.appBarTitle, style: TextStyle(fontWeight: FontWeight.bold)),
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
+        title: const Text(
+          DetailTexts.appBarTitle,
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
               child: Text(
                 DetailTexts.brandName,
-                style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 16),
+                style: TextStyle(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
             ),
           ),
@@ -62,16 +74,37 @@ class DetailBody extends StatelessWidget {
               children: [
                 _buildTagsRow(context, item),
                 const SizedBox(height: 10),
-                Text(item.name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold, fontSize: 22)),
+                Text(
+                  item.name,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 22,
+                  ),
+                ),
                 const SizedBox(height: 6),
-                Text(DetailTexts.spec(item.quantity, item.weightKg),
-                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                Text(
+                  DetailTexts.spec(item.quantity, item.weightKg),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Icon(Icons.location_on_outlined, size: 16, color: theme.colorScheme.primary),
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 16,
+                      color: theme.colorScheme.primary,
+                    ),
                     const SizedBox(width: 4),
-                    Expanded(child: Text(item.pickupLocation, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500))),
+                    Expanded(
+                      child: Text(
+                        item.pickupLocation,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
                 const Divider(height: 32),
@@ -81,13 +114,16 @@ class DetailBody extends StatelessWidget {
                   profile: seller,
                   errorMessage: sellerError,
                   onTap: seller != null
-                      ? () => ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text(DetailTexts.comingSoonSeller)),
-                          )
+                      ? () => _openSeller(context, seller!)
                       : null,
                 ),
                 const Divider(height: 32),
-                Text(DetailTexts.pickupSectionTitle, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  DetailTexts.pickupSectionTitle,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 10),
                 PickupSlotChips(slots: slots),
               ],
@@ -99,20 +135,50 @@ class DetailBody extends StatelessWidget {
     );
   }
 
+  /// 판매자 카드를 누르면 판매자 프로필 화면(후기·판매자 프로필)으로 간다
+  void _openSeller(BuildContext context, SellerProfile seller) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SellerProfileScreen(
+          companyId: seller.companyId,
+          companyName: seller.companyName,
+        ),
+      ),
+    );
+  }
+
   Widget _buildPhoto(BuildContext context, String? url) {
     final theme = Theme.of(context);
     Widget placeholder() => Center(
-          child: Icon(Icons.broken_image_outlined, size: 64, color: theme.colorScheme.onSurfaceVariant),
-        );
+      child: Icon(
+        Icons.broken_image_outlined,
+        size: 64,
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
     return AspectRatio(
       aspectRatio: 4 / 3,
       child: Container(
         color: theme.colorScheme.surfaceContainerHighest,
         child: url == null || url.isEmpty
-            ? Center(child: Icon(Icons.image_outlined, size: 64, color: theme.colorScheme.onSurfaceVariant))
+            ? Center(
+                child: Icon(
+                  Icons.image_outlined,
+                  size: 64,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              )
             : url.startsWith('http')
-                ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder())
-                : Image.file(File(url), fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder()),
+            ? Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => placeholder(),
+              )
+            : Image.file(
+                File(url),
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => placeholder(),
+              ),
       ),
     );
   }
@@ -125,10 +191,18 @@ class DetailBody extends StatelessWidget {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Chip(label: Text(MaterialCategory.chipLabel(item.category)), padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
         Chip(
-          label: Text(isFixed ? DetailTexts.fixedBadge : DetailTexts.timesaleBadge),
-          backgroundColor: isFixed ? theme.colorScheme.secondaryContainer : theme.colorScheme.tertiaryContainer,
+          label: Text(MaterialCategory.chipLabel(item.category)),
+          padding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
+        ),
+        Chip(
+          label: Text(
+            isFixed ? DetailTexts.fixedBadge : DetailTexts.timesaleBadge,
+          ),
+          backgroundColor: isFixed
+              ? theme.colorScheme.secondaryContainer
+              : theme.colorScheme.tertiaryContainer,
           side: BorderSide.none,
           padding: EdgeInsets.zero,
           visualDensity: VisualDensity.compact,
@@ -138,37 +212,64 @@ class DetailBody extends StatelessWidget {
     );
   }
 
-  Widget _buildPriceSection(BuildContext context, MaterialItem item, bool isTimesale) {
+  Widget _buildPriceSection(
+    BuildContext context,
+    MaterialItem item,
+    bool isTimesale,
+  ) {
     final theme = Theme.of(context);
-    final price = isTimesale ? (item.currentPrice ?? item.price ?? 0) : (item.price ?? 0);
+    final price = isTimesale
+        ? (item.currentPrice ?? item.price ?? 0)
+        : (item.price ?? 0);
     final originPrice = item.originPrice;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(isTimesale ? DetailTexts.timesalePriceLabel : DetailTexts.fixedPriceLabel,
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(
+          isTimesale
+              ? DetailTexts.timesalePriceLabel
+              : DetailTexts.fixedPriceLabel,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 4),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text(AppFormat.won(price), style: theme.textTheme.headlineMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
+            Text(
+              AppFormat.won(price),
+              style: theme.textTheme.headlineMedium?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             if (originPrice != null && originPrice > price) ...[
               const SizedBox(width: 8),
-              Text(AppFormat.won(originPrice), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, decoration: TextDecoration.lineThrough)),
+              Text(
+                AppFormat.won(originPrice),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  decoration: TextDecoration.lineThrough,
+                ),
+              ),
             ],
           ],
         ),
         const SizedBox(height: 4),
-        Text(isTimesale ? DetailTexts.timesalePriceDesc : DetailTexts.fixedPriceDesc,
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(
+          isTimesale
+              ? DetailTexts.timesalePriceDesc
+              : DetailTexts.fixedPriceDesc,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
         if (isTimesale && item.timesale != null) ...[
           const SizedBox(height: 14),
-          TimesalePriceChart(
-            timesale: item.timesale!,
-            currentPrice: price,
-          ),
+          TimesalePriceChart(timesale: item.timesale!, currentPrice: price),
         ],
       ],
     );
@@ -179,10 +280,10 @@ class DetailBody extends StatelessWidget {
     final buttonText = isMyMaterial
         ? DetailTexts.myMaterialButton
         : item.quantity <= 0
-            ? DetailTexts.soldOutButton
-            : (item.timesale?.isEnded ?? false)
-                ? DetailTexts.endedButton
-                : DetailTexts.buyButton;
+        ? DetailTexts.soldOutButton
+        : (item.timesale?.isEnded ?? false)
+        ? DetailTexts.endedButton
+        : DetailTexts.buyButton;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -200,8 +301,13 @@ class DetailBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(DetailTexts.bottomNotice,
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, fontSize: 11)),
+            Text(
+              DetailTexts.bottomNotice,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontSize: 11,
+              ),
+            ),
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
@@ -211,12 +317,19 @@ class DetailBody extends StatelessWidget {
                     ? () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => OrderPaymentScreen(materialId: materialId),
+                            builder: (_) =>
+                                OrderPaymentScreen(materialId: materialId),
                           ),
                         );
                       }
                     : null,
-                child: Text(buttonText, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                child: Text(
+                  buttonText,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ),
           ],
