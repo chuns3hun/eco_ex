@@ -52,29 +52,26 @@ void main() {
     });
   });
 
-  group('가격', () {
+  group('가격 (취소선은 MaterialItem.strikePrice: 홈·상세 공용)', () {
     test('정가: 판매가, 원가가 더 크면 원가 취소선', () {
       final fixed = item(price: 264000, origin: 480000);
       expect(HomeTexts.price(fixed), '264,000원');
-      expect(HomeTexts.strikePrice(fixed), '480,000원');
+      expect(fixed.strikePrice, 480000);
     });
 
     test('정가: 원가가 없거나 판매가 이하면 취소선 없음', () {
-      expect(HomeTexts.strikePrice(item(price: 1000)), isNull);
-      expect(HomeTexts.strikePrice(item(price: 1000, origin: 800)), isNull);
+      expect(item(price: 1000).strikePrice, isNull);
+      expect(item(price: 1000, origin: 800).strikePrice, isNull);
     });
 
     test('타임세일: 지금 가격, 시작가가 더 크면 시작가 취소선', () {
       final sale = item(current: 120000, start: 250000, origin: 900000);
       expect(HomeTexts.price(sale), '120,000원');
-      expect(HomeTexts.strikePrice(sale), '250,000원'); // 원가가 아니라 시작가
+      expect(sale.strikePrice, 250000); // 원가가 아니라 시작가
     });
 
     test('타임세일: 아직 안 내려갔으면 취소선 없음', () {
-      expect(
-        HomeTexts.strikePrice(item(current: 250000, start: 250000)),
-        isNull,
-      );
+      expect(item(current: 250000, start: 250000).strikePrice, isNull);
     });
   });
 

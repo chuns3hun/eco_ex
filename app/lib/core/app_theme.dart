@@ -36,6 +36,13 @@ class AppTheme {
       colorScheme: colorScheme,
       // 화면 바탕은 흰색 (Figma)
       scaffoldBackgroundColor: Colors.white,
+      // 위쪽 앱바도 바탕과 같은 흰색.
+      // 목록을 스크롤해도 초록빛이 덮이지 않게 그림자색(tint)과 높이를 없앤다.
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+      ),
       textTheme: const TextTheme(
         titleLarge: TextStyle(fontSize: titleSize, fontWeight: FontWeight.bold),
         titleMedium: TextStyle(

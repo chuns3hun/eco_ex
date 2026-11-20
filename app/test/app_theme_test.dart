@@ -17,6 +17,37 @@ void main() {
       expect(theme.scaffoldBackgroundColor, Colors.white);
     });
 
+    testWidgets('앱바는 흰색이고, 목록을 스크롤해도 초록빛이 덮이지 않는다', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            appBar: AppBar(title: const Text('제목')),
+            body: ListView(
+              children: [for (var i = 0; i < 50; i++) Text('줄 $i')],
+            ),
+          ),
+        ),
+      );
+      Material appBarMaterial() => tester.widget<Material>(
+        find
+            .descendant(
+              of: find.byType(AppBar),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+
+      expect(appBarMaterial().color, Colors.white);
+
+      // 목록을 위로 밀어 앱바 밑으로 내용이 지나가게 한다
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(appBarMaterial().color, Colors.white);
+      expect(appBarMaterial().elevation, 0);
+      expect(appBarMaterial().surfaceTintColor, Colors.transparent);
+    });
+
     test('글자 크기 22/17/14/12, 제목·소제목은 굵게', () {
       final t = theme.textTheme;
       expect(t.titleLarge?.fontSize, 22);

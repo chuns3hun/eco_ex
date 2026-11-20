@@ -44,26 +44,6 @@ class HomeTexts {
       ? AppFormat.won(item.price)
       : AppFormat.won(item.currentPrice);
 
-  /// 취소선 가격. 보일 필요가 없으면 null (PRD 10-3, 10-4)
-  /// - 정가: 원가가 판매가보다 클 때 원가
-  /// - 타임세일: 시작가가 지금 가격보다 클 때 시작가
-  static String? strikePrice(MaterialItem item) {
-    final timesale = item.timesale;
-    if (timesale == null) {
-      final origin = item.originPrice;
-      final price = item.price;
-      if (origin != null && price != null && origin > price) {
-        return AppFormat.won(origin);
-      }
-      return null;
-    }
-    final current = item.currentPrice;
-    if (current != null && timesale.startPrice > current) {
-      return AppFormat.won(timesale.startPrice);
-    }
-    return null;
-  }
-
   /// 마감이 지났는지 (같은 시각이면 지난 것으로 본다)
   static bool isEnded(DateTime deadline, DateTime now) =>
       !deadline.isAfter(now);

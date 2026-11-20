@@ -7,8 +7,11 @@ import 'package:app/features/review/review_provider.dart';
 import 'package:app/features/review/review_service.dart';
 import 'package:app/models/material.dart';
 import 'package:app/models/order_item.dart';
+import 'package:app/views/detail/material_detail_screen.dart';
+import 'package:app/views/home/home_widgets.dart';
 import 'package:app/views/review/review_modal.dart';
 import 'package:app/views/review/review_widgets.dart';
+import 'package:app/views/review/seller_materials_screen.dart';
 import 'package:app/views/review/seller_profile_screen.dart';
 
 /// 후기 및 판매자 프로필 위젯 / 화면 통합 테스트
@@ -57,9 +60,7 @@ void main() {
   group('RatingStarsWidget', () {
     testWidgets('별 5개가 정상 렌더링되고 rating 개수만큼 채워진 별이 표시된다', (tester) async {
       await tester.pumpWidget(
-        createTestWidget(
-          const RatingStarsWidget(rating: 3, readOnly: true),
-        ),
+        createTestWidget(const RatingStarsWidget(rating: 3, readOnly: true)),
       );
 
       final stars = find.byType(Icon);
@@ -154,6 +155,36 @@ void main() {
       expect(find.text('(주)그린전시'), findsWidgets);
       expect(find.text('구매 상품 · LED 스포트라이트'), findsOneWidget);
       expect(find.text('판매 상품 4개 보기'), findsOneWidget);
+    });
+  });
+
+  group('SellerMaterialsScreen', () {
+    testWidgets('판매 상품 카드를 누르면 그 자재의 상품 상세 화면으로 이동', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: SellerMaterialsScreen(
+            companyId: 1,
+            companyName: '(주)그린전시',
+            service: ReviewService(useDummy: true, dummyDelay: Duration.zero),
+          ),
+        ),
+      );
+      // 1초마다 남은 시간을 고치는 타이머가 있어 pumpAndSettle 대신 pump를 쓴다
+      await tester.pump(const Duration(milliseconds: 100)); // 더미 응답
+      await tester.pump(); // 목록 그리기
+
+      final card = tester.widget<HomeMaterialCard>(
+        find.byType(HomeMaterialCard).first,
+      );
+      await tester.tap(find.byType(HomeMaterialCard).first);
+      await tester.pump(); // 화면 이동 시작
+      await tester.pump(const Duration(seconds: 1)); // 이동 끝, 상세 더미 응답
+
+      final detail = tester.widget<MaterialDetailScreen>(
+        find.byType(MaterialDetailScreen),
+      );
+      expect(detail.materialId, card.item.materialId);
     });
   });
 }

@@ -33,6 +33,9 @@ class MainTabScreen extends StatefulWidget {
   /// 등록 탭 위치
   static const int sellTabIndex = 2;
 
+  /// 마이페이지 탭 위치
+  static const int mypageTabIndex = 4;
+
   /// 기업 회원이 아닐 때 보여 줄 안내
   static const String companyOnlyMessage = '판매 등록은 기업 회원만 할 수 있어요';
 
@@ -69,11 +72,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
       selectedIcon: Icons.smart_toy,
       screen: ComingSoonView(title: '에코봇'),
     ),
+    // 마이페이지: 탭을 누를 때마다 새로 불러오도록 build에서 키를 붙여 만든다. (_mypageVersion)
     _Tab(
       label: '마이페이지',
       icon: Icons.person_outline,
       selectedIcon: Icons.person,
-      screen: MypageScreen(),
+      screen: SizedBox.shrink(),
     ),
   ];
 
@@ -83,12 +87,19 @@ class _MainTabScreenState extends State<MainTabScreen> {
   /// 목록을 다시 불러온다. (앱 홈 PRD 3-f)
   int _homeVersion = 0;
 
+  /// 마이페이지 탭을 누를 때마다 1씩 올린다. 키가 바뀌면 마이페이지를 새로 만들어
+  /// 회원 정보와 주문을 다시 불러온다. (결제한 주문이 바로 보이게)
+  int _mypageVersion = 0;
+
   void _onTabSelected(int index) {
     if (index == MainTabScreen.sellTabIndex) {
       _openSellScreen();
       return;
     }
-    setState(() => _index = index);
+    setState(() {
+      _index = index;
+      if (index == MainTabScreen.mypageTabIndex) _mypageVersion++;
+    });
   }
 
   /// 등록 탭: 기업 회원이면 판매 등록 화면을 위로 열고, 아니면 안내만 한다.
@@ -125,7 +136,10 @@ class _MainTabScreenState extends State<MainTabScreen> {
           index: _index,
           children: [
             HomeScreen(key: ValueKey(_homeVersion)),
-            for (final tab in _tabs.skip(1)) tab.screen,
+            // 지도, 등록, 에코봇
+            for (final tab in _tabs.sublist(1, MainTabScreen.mypageTabIndex))
+              tab.screen,
+            MypageScreen(key: ValueKey(_mypageVersion)),
           ],
         ),
       ),

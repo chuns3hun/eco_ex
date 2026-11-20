@@ -56,13 +56,29 @@ class ConditionGradeBadge extends StatelessWidget {
   (String label, Color color, String desc) _gradeInfo(ThemeData theme) {
     switch (grade) {
       case 'A':
-        return (DetailTexts.gradeA, theme.colorScheme.primary, DetailTexts.gradeADesc);
+        return (
+          DetailTexts.gradeA,
+          theme.colorScheme.primary,
+          DetailTexts.gradeADesc,
+        );
       case 'B':
-        return (DetailTexts.gradeB, theme.colorScheme.secondary, DetailTexts.gradeBDesc);
+        return (
+          DetailTexts.gradeB,
+          theme.colorScheme.secondary,
+          DetailTexts.gradeBDesc,
+        );
       case 'C':
-        return (DetailTexts.gradeC, theme.colorScheme.error, DetailTexts.gradeCDesc);
+        return (
+          DetailTexts.gradeC,
+          theme.colorScheme.error,
+          DetailTexts.gradeCDesc,
+        );
       default:
-        return (DetailTexts.noGrade, theme.colorScheme.onSurfaceVariant, DetailTexts.gradeNoneDesc);
+        return (
+          DetailTexts.noGrade,
+          theme.colorScheme.onSurfaceVariant,
+          DetailTexts.gradeNoneDesc,
+        );
     }
   }
 
@@ -81,9 +97,8 @@ class ConditionGradeBadge extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               DetailTexts.gradeDialogSummary,
-              style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                  ),
+              style: Theme.of(ctx).textTheme.bodySmall
+                  ?.copyWith(color: Theme.of(ctx).colorScheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -120,7 +135,9 @@ class SellerProfileCard extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+          color: theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: 0.35,
+          ),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: theme.colorScheme.outlineVariant),
         ),
@@ -143,7 +160,7 @@ class SellerProfileCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: theme.scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
@@ -163,7 +180,11 @@ class SellerProfileCard extends StatelessWidget {
                     color: theme.colorScheme.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(Icons.business, color: theme.colorScheme.primary, size: 28),
+                  child: Icon(
+                    Icons.business,
+                    color: theme.colorScheme.primary,
+                    size: 28,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -191,12 +212,18 @@ class SellerProfileCard extends StatelessWidget {
                         spacing: 4,
                         runSpacing: 2,
                         children: [
-                          Icon(Icons.star, size: 14, color: theme.colorScheme.tertiary),
+                          Icon(
+                            Icons.star,
+                            size: 14,
+                            color: theme.colorScheme.tertiary,
+                          ),
                           Text(
                             p.ratingAverage != null
                                 ? p.ratingAverage!.toStringAsFixed(1)
                                 : DetailTexts.noRating,
-                            style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           Text(
                             DetailTexts.reviewCount(p.reviewCount),
@@ -216,7 +243,10 @@ class SellerProfileCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
+                Icon(
+                  Icons.chevron_right,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ],
             ),
           ),
@@ -247,10 +277,7 @@ class PickupSlotChips extends StatelessWidget {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: [
-        for (final slot in slots)
-          _SlotChip(slot: slot, theme: theme),
-      ],
+      children: [for (final slot in slots) _SlotChip(slot: slot, theme: theme)],
     );
   }
 }

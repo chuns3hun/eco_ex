@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:app/features/search/search_service.dart';
 import 'package:app/features/sell/dummy_material_store.dart';
 import 'package:app/models/search_texts.dart';
+import 'package:app/views/detail/material_detail_screen.dart';
 import 'package:app/views/home/home_widgets.dart';
 import 'package:app/views/search/search_screen.dart';
 import 'package:app/views/search/search_widgets.dart';
@@ -25,10 +26,7 @@ void main() {
       home: SearchScreen(
         initialCategory: initialCategory,
         initialQuery: initialQuery,
-        searchService: SearchService(
-          useDummy: true,
-          dummyDelay: Duration.zero,
-        ),
+        searchService: SearchService(useDummy: true, dummyDelay: Duration.zero),
       ),
     );
   }
@@ -81,5 +79,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('MDF 합판 패널'), findsOneWidget);
+  });
+
+  testWidgets('검색 결과 카드를 누르면 그 자재의 상품 상세 화면으로 이동', (tester) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pumpAndSettle();
+
+    final card = tester.widget<HomeMaterialCard>(
+      find.byType(HomeMaterialCard).first,
+    );
+    await tester.tap(find.byType(HomeMaterialCard).first);
+    await tester.pumpAndSettle();
+
+    final detail = tester.widget<MaterialDetailScreen>(
+      find.byType(MaterialDetailScreen),
+    );
+    expect(detail.materialId, card.item.materialId);
   });
 }
