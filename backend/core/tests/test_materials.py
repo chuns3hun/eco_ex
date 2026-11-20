@@ -4,7 +4,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.conf import settings
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from core.models import Material, Order
@@ -129,6 +129,17 @@ class MaterialCreateTest(TestCase):
         self.assertIsNone(body['timesale'])
         self.assertTrue(body['photo_url'].startswith('http://testserver/media/materials/'))
         self.assertEqual(body['seller']['company_id'], self.seller.company_id)
+
+    @override_settings(DEBUG=False)
+    def test_photo_is_served_when_debug_false(self):
+        # 배포 서버(DEBUG=False)에서도 올린 사진 주소가 열린다
+        photo_url = self.post(self.seller).json()['photo_url']
+        path = photo_url.removeprefix('http://testserver')
+
+        response = self.client.get(path)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'image/jpeg')
 
     def test_vision_grade(self):
         # Vision AI(judge_grade)가 등급을 돌려주면 그대로 저장한다
