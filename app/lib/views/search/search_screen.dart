@@ -6,6 +6,7 @@ import '../../features/search/search_provider.dart';
 import '../../features/search/search_service.dart';
 import '../../models/material.dart';
 import '../../models/search_texts.dart';
+import '../detail/material_detail_screen.dart';
 import '../home/home_widgets.dart';
 import 'search_widgets.dart';
 
@@ -75,10 +76,7 @@ class _SearchViewState extends State<_SearchView> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(
-            content: Text(error),
-            behavior: SnackBarBehavior.floating,
-          ),
+          SnackBar(content: Text(error), behavior: SnackBarBehavior.floating),
         );
     }
   }
@@ -181,16 +179,12 @@ class _SearchViewState extends State<_SearchView> {
         return HomeMaterialCard(
           item: item,
           now: now,
-          onTap: () {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text('${item.name} 상세 (준비 중)'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-          },
+          // 카드를 누르면 상품 상세로 간다
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => MaterialDetailScreen(materialId: item.materialId),
+            ),
+          ),
         );
       },
     );
