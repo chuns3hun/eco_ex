@@ -1,38 +1,183 @@
 
+import 'package:app/features/auth/auth_provider.dart';
+import 'package:app/features/order/dummy_order_store.dart';
+import 'package:app/features/order/order_status_provider.dart';
 import 'package:app/models/order_item.dart';
 import 'package:app/views/order/order_status_widgets.dart';
+import 'package:app/views/review/review_modal.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class OrderStatusScreen extends StatelessWidget {
   const OrderStatusScreen({
     super.key,
-    required this.order,
+    required this.orderId,
   });
 
-  final OrderItem order;
+  final int orderId;
 
-  String get _status {
-    return order.orderStatus.toString().split('.').last.toUpperCase();
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.read<AuthProvider>();
+
+    final member = auth.memberType != null && auth.memberId != null
+        ? (
+            type: auth.memberType!,
+            id: auth.memberId!,
+            name: auth.name ?? '',
+          )
+        : null;
+
+    return ChangeNotifierProvider(
+      create: (_) {
+        final provider = OrderStatusProvider();
+
+        if (member != null) {
+          provider.loadOrder(orderId, member: member);
+        }
+
+        return provider;
+      },
+      child: _OrderStatusContent(
+        orderId: orderId,
+        member: member,
+      ),
+    );
+  }
+}
+
+class _OrderStatusContent extends StatelessWidget {
+  const _OrderStatusContent({
+    required this.orderId,
+    required this.member,
+  });
+
+  final int orderId;
+  final DummyMember? member;
+
+  String _paymentMethod(PaymentMethod method) {
+    switch (method) {
+      case PaymentMethod.card:
+        return '신용/체크카드';
+      case PaymentMethod.bankTransfer:
+        return '계좌이체';
+    }
   }
 
-  String get _paymentMethod {
-    final method = order.paymentMethod.toString().split('.').last;
+  Future<void> _refresh(
+    BuildContext context,
+    OrderStatusProvider provider,
+  ) async {
+    if (member == null) return;
 
-    switch (method.toUpperCase()) {
-      case 'CARD':
-        return '신용/체크카드';
-      case 'BANKTRANSFER':
-      case 'BANK_TRANSFER':
-        return '계좌이체';
-      default:
-        return method;
+    final error = await provider.refresh(
+      orderId: orderId,
+      member: member!,
+    );
+
+    if (error != null && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error)),
+      );
+    }
+  }
+
+  Future<void> _handleAction(
+    BuildContext context,
+    OrderStatusProvider provider,
+    OrderItem order,
+  ) async {
+    if (order.orderStatus != OrderStatus.completed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('준비 중입니다.')),
+      );
+      return;
+    }
+
+    if (order.hasReview) return;
+
+    final result = await ReviewModal.show(
+      context,
+      order: order,
+    );
+
+    if (result == true && context.mounted && member != null) {
+      await provider.refresh(
+        orderId: orderId,
+        member: member!,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isCompleted = _status == 'COMPLETED';
-    final hasReview = order.hasReview;
+    final provider = context.watch<OrderStatusProvider>();
+    final order = provider.order;
+
+    if (member == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('주문 상태'),
+          centerTitle: true,
+        ),
+        body: const Center(
+          child: Text('로그인 후 이용할 수 있습니다.'),
+        ),
+      );
+    }
+
+    if (provider.isLoading && order == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('주문 상태'),
+          centerTitle: true,
+        ),
+        body: const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (provider.error != null && order == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('주문 상태'),
+          centerTitle: true,
+        ),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(provider.error!),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () {
+                  provider.loadOrder(
+                    orderId,
+                    member: member!,
+                  );
+                },
+                child: const Text('다시 시도'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (order == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('주문 상태'),
+          centerTitle: true,
+        ),
+        body: const Center(
+          child: Text('주문 정보가 없습니다.'),
+        ),
+      );
+    }
+
+    final status = order.orderStatus.name.toUpperCase();
 
     return Scaffold(
       appBar: AppBar(
@@ -40,14 +185,15 @@ class OrderStatusScreen extends StatelessWidget {
         centerTitle: true,
       ),
       body: RefreshIndicator(
-        onRefresh: () async {},
+        onRefresh: () => _refresh(context, provider),
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            OrderStatusBanner(status: _status),
+            OrderStatusBanner(status: status),
             const SizedBox(height: 24),
 
-            OrderStatusProgress(status: _status),
+            OrderStatusProgress(status: status),
             const SizedBox(height: 24),
 
             OrderStatusMaterialCard(order: order),
@@ -67,7 +213,7 @@ class OrderStatusScreen extends StatelessWidget {
                 ),
                 OrderStatusInfoRow(
                   label: '판매자',
-                  value: order.sellerName.toString(),
+                  value: order.sellerName,
                 ),
               ],
             ),
@@ -83,7 +229,7 @@ class OrderStatusScreen extends StatelessWidget {
                 ),
                 OrderStatusInfoRow(
                   label: '결제 방법',
-                  value: _paymentMethod,
+                  value: _paymentMethod(order.paymentMethod),
                 ),
               ],
             ),
@@ -98,23 +244,13 @@ class OrderStatusScreen extends StatelessWidget {
             width: double.infinity,
             height: 52,
             child: FilledButton(
-              onPressed: () {
-                if (!isCompleted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('준비 중입니다.')),
-                  );
-                } else if (!hasReview) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('후기 작성 기능은 다음 단계에서 연결합니다.'),
-                    ),
-                  );
-                }
-              },
+              onPressed: order.hasReview
+                  ? null
+                  : () => _handleAction(context, provider, order),
               child: Text(
-                !isCompleted
+                order.orderStatus != OrderStatus.completed
                     ? 'QR 수거증 보기'
-                    : hasReview
+                    : order.hasReview
                         ? '후기 작성 완료'
                         : '판매자 후기 작성',
               ),
