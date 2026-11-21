@@ -17,6 +17,23 @@ void main() {
       expect(theme.scaffoldBackgroundColor, Colors.white);
     });
 
+    testWidgets('색을 주지 않은 카드는 흰색이고 초록빛 덧칠이 없다', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const Scaffold(body: Card(child: Text('카드'))),
+        ),
+      );
+      final material = tester.widget<Material>(
+        find
+            .descendant(of: find.byType(Card), matching: find.byType(Material))
+            .first,
+      );
+
+      expect(material.color, Colors.white);
+      expect(material.surfaceTintColor, Colors.transparent);
+    });
+
     testWidgets('앱바는 흰색이고, 목록을 스크롤해도 초록빛이 덮이지 않는다', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
