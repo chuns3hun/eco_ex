@@ -43,6 +43,11 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
       ),
+      // 카드도 흰 바탕 (Figma: 흰 카드 + 옅은 테두리). 초록빛 덧칠은 없앤다.
+      cardTheme: const CardThemeData(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+      ),
       textTheme: const TextTheme(
         titleLarge: TextStyle(fontSize: titleSize, fontWeight: FontWeight.bold),
         titleMedium: TextStyle(
