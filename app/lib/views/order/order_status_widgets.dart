@@ -1,58 +1,42 @@
-
-import 'package:app/core/app_format.dart';
-import 'package:app/models/order_item.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/app_format.dart';
+import '../../models/material.dart';
+import '../../models/order_item.dart';
+import '../../models/order_status_texts.dart';
 
 /// 주문 상태에 따라 상단에 표시되는 안내 배너
 class OrderStatusBanner extends StatelessWidget {
-  const OrderStatusBanner({
-    super.key,
-    required this.status,
-  });
+  const OrderStatusBanner({super.key, required this.status});
 
-  final String status;
+  final OrderStatus status;
 
   @override
   Widget build(BuildContext context) {
-    final title = switch (status) {
-      'WAITING' => '수거 예약 완료',
-      'PICKING_UP' => '수거 진행 중',
-      'COMPLETED' => '수거 완료',
-      _ => '주문 상태 확인 중',
-    };
-
-    final description = switch (status) {
-      'WAITING' => '지정하신 수거 시간에 현장을 방문해 주세요',
-      'PICKING_UP' => '현장에서 자재를 확인하고 수거 중입니다',
-      'COMPLETED' => '자재 수거가 성공적으로 완료되었습니다.',
-      _ => '주문 상태를 확인하고 있습니다.',
-    };
+    final colors = Theme.of(context).colorScheme;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary,
+        color: colors.primary,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
+            OrderStatusTexts.bannerTitle(status),
+            style: TextStyle(
+              color: colors.onPrimary,
               fontSize: 20,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            description,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-            ),
+            OrderStatusTexts.bannerDescription(status),
+            style: TextStyle(color: colors.onPrimary, fontSize: 14),
           ),
         ],
       ),
@@ -60,37 +44,32 @@ class OrderStatusBanner extends StatelessWidget {
   }
 }
 
-/// 주문의 진행 단계를 보여 주는 위젯
+/// 주문의 진행 단계를 보여 주는 위젯 (대기 → 수거 중 → 수거 완료)
 class OrderStatusProgress extends StatelessWidget {
-  const OrderStatusProgress({
-    super.key,
-    required this.status,
-  });
+  const OrderStatusProgress({super.key, required this.status});
 
-  final String status;
+  final OrderStatus status;
 
   @override
   Widget build(BuildContext context) {
     final currentStep = switch (status) {
-      'WAITING' => 0,
-      'PICKING_UP' => 1,
-      'COMPLETED' => 2,
-      _ => 0,
+      OrderStatus.waiting => 0,
+      OrderStatus.pickingUp => 1,
+      OrderStatus.completed => 2,
     };
-
-    const labels = ['수거 대기', '수거 진행', '수거 완료'];
-    final primary = Theme.of(context).colorScheme.primary;
+    const labels = OrderStatusTexts.progressLabels;
+    final colors = Theme.of(context).colorScheme;
 
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200),
+        side: BorderSide(color: colors.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
-          children: List.generate(3, (index) {
+          children: List.generate(labels.length, (index) {
             final isCompleted = index <= currentStep;
 
             return Expanded(
@@ -104,36 +83,36 @@ class OrderStatusProgress extends StatelessWidget {
                             : Container(
                                 height: 2,
                                 color: index <= currentStep
-                                    ? primary
-                                    : Colors.grey.shade300,
+                                    ? colors.primary
+                                    : colors.outlineVariant,
                               ),
                       ),
                       CircleAvatar(
                         radius: 15,
                         backgroundColor: isCompleted
-                            ? primary
-                            : Colors.grey.shade200,
+                            ? colors.primary
+                            : colors.surfaceContainerHighest,
                         child: isCompleted
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check,
-                                color: Colors.white,
+                                color: colors.onPrimary,
                                 size: 17,
                               )
                             : Text(
                                 '${index + 1}',
                                 style: TextStyle(
-                                  color: Colors.grey.shade600,
+                                  color: colors.onSurfaceVariant,
                                 ),
                               ),
                       ),
                       Expanded(
-                        child: index == 2
+                        child: index == labels.length - 1
                             ? const SizedBox()
                             : Container(
                                 height: 2,
                                 color: index < currentStep
-                                    ? primary
-                                    : Colors.grey.shade300,
+                                    ? colors.primary
+                                    : colors.outlineVariant,
                               ),
                       ),
                     ],
@@ -148,8 +127,8 @@ class OrderStatusProgress extends StatelessWidget {
                           ? FontWeight.bold
                           : FontWeight.normal,
                       color: isCompleted
-                          ? primary
-                          : Colors.grey.shade500,
+                          ? colors.primary
+                          : colors.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -164,23 +143,20 @@ class OrderStatusProgress extends StatelessWidget {
 
 /// 주문한 자재 정보 카드
 class OrderStatusMaterialCard extends StatelessWidget {
-  const OrderStatusMaterialCard({
-    super.key,
-    required this.order,
-  });
+  const OrderStatusMaterialCard({super.key, required this.order});
 
   final OrderItem order;
 
   @override
   Widget build(BuildContext context) {
-    final saleType = order.saleType.toString().split('.').last;
-    final category = order.category.toString().split('.').last;
+    final colors = Theme.of(context).colorScheme;
+    final photoUrl = order.photoUrl;
 
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200),
+        side: BorderSide(color: colors.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -189,15 +165,15 @@ class OrderStatusMaterialCard extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: order.photoUrl != null && order.photoUrl!.isNotEmpty
-                ? Image.network(
-                 order.photoUrl!,
-                 width: 88,
-                height: 88,
-                fit: BoxFit.cover,
-                 errorBuilder: (_, _, _) => _imagePlaceholder(),
-      )
-            : _imagePlaceholder(),
+              child: photoUrl != null && photoUrl.isNotEmpty
+                  ? Image.network(
+                      photoUrl,
+                      width: 88,
+                      height: 88,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => _imagePlaceholder(colors),
+                    )
+                  : _imagePlaceholder(colors),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -207,12 +183,12 @@ class OrderStatusMaterialCard extends StatelessWidget {
                   Wrap(
                     spacing: 6,
                     children: [
-                      _chip('#$category'),
+                      _chip(colors, MaterialCategory.chipLabel(order.category)),
                       _chip(
-                        saleType == 'timesale' ||
-                                saleType == 'TIMESALE'
-                            ? '타임세일'
-                            : '고정가',
+                        colors,
+                        order.saleType == SaleType.timesale
+                            ? OrderStatusTexts.timesale
+                            : OrderStatusTexts.fixed,
                       ),
                     ],
                   ),
@@ -229,7 +205,7 @@ class OrderStatusMaterialCard extends StatelessWidget {
                     '${order.quantity}개',
                     style: TextStyle(
                       fontSize: 13,
-                      color: Colors.grey.shade600,
+                      color: colors.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -238,7 +214,7 @@ class OrderStatusMaterialCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: colors.primary,
                     ),
                   ),
                 ],
@@ -250,33 +226,27 @@ class OrderStatusMaterialCard extends StatelessWidget {
     );
   }
 
-  Widget _imagePlaceholder() {
+  Widget _imagePlaceholder(ColorScheme colors) {
     return Container(
       width: 88,
       height: 88,
-      color: Colors.grey.shade200,
-      child: const Icon(
+      color: colors.surfaceContainerHighest,
+      child: Icon(
         Icons.image_outlined,
-        color: Colors.grey,
+        color: colors.onSurfaceVariant,
         size: 32,
       ),
     );
   }
 
-  Widget _chip(String label) {
+  Widget _chip(ColorScheme colors, String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 11),
-      ),
+      child: Text(label, style: const TextStyle(fontSize: 11)),
     );
   }
 }
@@ -305,7 +275,7 @@ class OrderStatusInfoRow extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 13,
-                color: Colors.grey.shade600,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -313,10 +283,7 @@ class OrderStatusInfoRow extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -340,11 +307,13 @@ class OrderStatusInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200),
+        side: BorderSide(color: colors.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -353,10 +322,7 @@ class OrderStatusInfoCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  icon,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                Icon(icon, color: colors.primary),
                 const SizedBox(width: 8),
                 Text(
                   title,

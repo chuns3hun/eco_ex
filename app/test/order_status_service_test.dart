@@ -1,4 +1,3 @@
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:app/features/order/dummy_order_store.dart';
@@ -10,56 +9,37 @@ import 'package:app/core/api_client.dart';
 void main() {
   late OrderStatusService service;
 
-  const buyer = (
-    type: MemberType.individual,
-    id: 1,
-    name: '김에코',
-  );
+  const buyer = (type: MemberType.individual, id: 1, name: '김에코');
 
   setUp(() {
     DummyOrderStore.reset();
 
-    service = OrderStatusService(
-      useDummy: true,
-      dummyDelay: Duration.zero,
-    );
+    service = OrderStatusService(useDummy: true, dummyDelay: Duration.zero);
   });
 
   group('주문 상태 Service', () {
     test('주문 번호로 상세 정보를 조회한다', () async {
-      final order = await service.fetchOrder(
-        1,
-        member: buyer,
-      );
+      final order = await service.fetchOrder(1, member: buyer);
 
       expect(order.orderId, 1);
       expect(order.orderStatus, OrderStatus.waiting);
     });
 
     test('수거 중인 주문 상태를 조회한다', () async {
-      final order = await service.fetchOrder(
-        2,
-        member: buyer,
-      );
+      final order = await service.fetchOrder(2, member: buyer);
 
       expect(order.orderStatus, OrderStatus.pickingUp);
     });
 
     test('수거 완료 및 후기 미작성 주문을 조회한다', () async {
-      final order = await service.fetchOrder(
-        3,
-        member: buyer,
-      );
+      final order = await service.fetchOrder(3, member: buyer);
 
       expect(order.orderStatus, OrderStatus.completed);
       expect(order.hasReview, false);
     });
 
     test('후기 작성 완료 주문을 조회한다', () async {
-      final order = await service.fetchOrder(
-        4,
-        member: buyer,
-      );
+      final order = await service.fetchOrder(4, member: buyer);
 
       expect(order.orderStatus, OrderStatus.completed);
       expect(order.hasReview, true);
