@@ -5,6 +5,12 @@ import '../../core/app_theme.dart';
 import '../../models/order_item.dart';
 import '../../models/order_texts.dart';
 
+import 'package:provider/provider.dart';
+
+import '../../features/pickup/pickup_qr_provider.dart';
+import '../pickup/pickup_qr_screen.dart';
+import '../../features/auth/auth_provider.dart';
+
 /// 주문·예약 완료 화면 (Figma: docs/figma/order_complete.png)
 /// - 초록 체크 아이콘 + 완료 안내 문구
 /// - 수거증 번호 (QR 코드 번호) 표시
@@ -20,6 +26,7 @@ class OrderCompleteScreen extends StatelessWidget {
     required this.paymentMethod,
     required this.pickupLocation,
     required this.pickupTime,
+    this.order,
   });
 
   final String qrCode;
@@ -29,6 +36,7 @@ class OrderCompleteScreen extends StatelessWidget {
   final PaymentMethod paymentMethod;
   final String pickupLocation;
   final DateTime pickupTime;
+  final OrderItem? order;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +67,11 @@ class OrderCompleteScreen extends StatelessWidget {
                           color: colors.primary.withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(Icons.check_circle, size: 56, color: colors.primary),
+                        child: Icon(
+                          Icons.check_circle,
+                          size: 56,
+                          color: colors.primary,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -80,7 +92,10 @@ class OrderCompleteScreen extends StatelessWidget {
                       // 수거증 번호 영역
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 16,
+                        ),
                         decoration: BoxDecoration(
                           color: colors.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(AppTheme.radius),
@@ -127,16 +142,32 @@ class OrderCompleteScreen extends StatelessWidget {
                               ),
                             ),
                             const Divider(height: 24),
-                            _summaryRow(context, OrderTexts.labelMaterialName, materialName),
-                            _summaryRow(context, OrderTexts.labelQuantity, '$quantity개'),
+                            _summaryRow(
+                              context,
+                              OrderTexts.labelMaterialName,
+                              materialName,
+                            ),
+                            _summaryRow(
+                              context,
+                              OrderTexts.labelQuantity,
+                              '$quantity개',
+                            ),
                             _summaryRow(
                               context,
                               OrderTexts.labelTotalPrice,
                               AppFormat.won(totalPrice),
                               isHighlight: true,
                             ),
-                            _summaryRow(context, OrderTexts.labelPaymentMethod, methodLabel),
-                            _summaryRow(context, OrderTexts.labelPickupLocation, pickupLocation),
+                            _summaryRow(
+                              context,
+                              OrderTexts.labelPaymentMethod,
+                              methodLabel,
+                            ),
+                            _summaryRow(
+                              context,
+                              OrderTexts.labelPickupLocation,
+                              pickupLocation,
+                            ),
                             _summaryRow(
                               context,
                               OrderTexts.labelPickupTime,
@@ -155,14 +186,20 @@ class OrderCompleteScreen extends StatelessWidget {
                 children: [
                   OutlinedButton(
                     key: const Key('order_complete_qr_btn'),
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(OrderTexts.qrComingSoon),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
+                    onPressed: order == null
+                        ? null
+                        : () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ChangeNotifierProvider(
+                                  create: (_) => PickupQrProvider(
+                                    auth: context.read<AuthProvider>(),
+                                  )..load(order!.orderId),
+                                  child: PickupQrScreen(order: order!),
+                                ),
+                              ),
+                            );
+                          },
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(50),
                       shape: RoundedRectangleBorder(
