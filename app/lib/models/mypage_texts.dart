@@ -8,8 +8,6 @@ class MypageTexts {
 
   // ── 아직 없는 화면 (다른 담당) ─────────────────────────────────────────────
   static const String qrScanComingSoon = 'QR 스캔 화면 (준비 중)';
-  static String orderStatusComingSoon(String materialName) =>
-      '$materialName 주문 상태 화면 (준비 중)';
 
   // ── 회원 정보 배지 및 필드 라벨 ─────────────────────────────────────────────
   static const String badgeIndividual = '개인 회원';

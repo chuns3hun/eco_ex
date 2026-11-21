@@ -12,6 +12,8 @@ import 'package:app/models/user_info.dart';
 import 'package:app/views/mypage/mypage_screen.dart';
 import 'package:app/views/mypage/mypage_order_widgets.dart';
 import 'package:app/views/mypage/mypage_widgets.dart';
+import 'package:app/views/order/order_status_screen.dart';
+import 'package:provider/provider.dart';
 
 // ── 더미 서비스 ───────────────────────────────────────────────────────────────
 
@@ -223,6 +225,34 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
       await tester.pumpAndSettle();
       expect(find.text('로그아웃'), findsOneWidget);
+    });
+
+    testWidgets('주문 카드를 누르면 그 주문의 주문 상태 화면이 열린다', (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      addTearDown(tester.view.reset);
+
+      // 주문 상태 화면은 로그인 정보(AuthProvider)를 읽는다
+      final auth = AuthProvider()
+        ..setMember(
+          memberType: MemberType.individual,
+          memberId: 1,
+          name: '김에코',
+        );
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: auth,
+          child: _buildProviderScreen(isCompany: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('LED 스포트라이트'));
+      await tester.pumpAndSettle();
+
+      final screen = tester.widget<OrderStatusScreen>(
+        find.byType(OrderStatusScreen),
+      );
+      expect(screen.orderId, 2);
     });
 
     testWidgets('기업 회원 화면 로드 시 상단에 QR 스캔 버튼이 표시된다', (tester) async {
