@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../models/material.dart';
+import '../../models/pickup_location_group.dart';
+import '../../models/pickup_map_texts.dart';
 import '../detail/material_detail_screen.dart';
 import 'pickup_map_widgets.dart';
 
@@ -69,29 +71,27 @@ class _PickupMapScreenState extends State<PickupMapScreen> {
   Widget build(BuildContext context) {
     final keyword = _searchController.text.trim().toLowerCase();
 
-    final filtered = _items.where((item) {
-      final matchesSearch = item.pickupLocation.toLowerCase().contains(keyword);
-      final matchesCategory =
-          _selectedCategory == null || item.category == _selectedCategory;
-      return matchesSearch && matchesCategory;
-    }).toList();
+    final groups = PickupLocationGroup.filterAndGroup(
+      items: _items,
+      query: keyword,
+      category: _selectedCategory,
+    );
 
-    final locations = filtered
-        .map((item) => item.pickupLocation)
-        .toSet()
-        .toList();
+    final filtered = [for (final group in groups) ...group.materials];
+
+    final locations = groups.map((group) => group.location).toList();
 
     final selected = locations.contains(_selectedLocation)
         ? _selectedLocation
         : (locations.isEmpty ? null : locations.first);
 
-    final selectedItems = filtered
-        .where((item) => item.pickupLocation == selected)
-        .toList();
+    final selectedItems = selected == null
+        ? <MaterialItem>[]
+        : groups.firstWhere((group) => group.location == selected).materials;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('수거 지도'),
+        title: const Text(PickupMapTexts.screenTitle),
         actions: [
           IconButton(
             tooltip: '새로고침',
@@ -111,7 +111,7 @@ class _PickupMapScreenState extends State<PickupMapScreen> {
               controller: _searchController,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: '수거 장소명 또는 전시장 검색',
+                hintText: PickupMapTexts.searchHint,
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: keyword.isEmpty
                     ? null
@@ -133,7 +133,7 @@ class _PickupMapScreenState extends State<PickupMapScreen> {
               child: Row(
                 children: [
                   ChoiceChip(
-                    label: const Text('전체'),
+                    label: const Text(PickupMapTexts.allCategories),
                     selected: _selectedCategory == null,
                     onSelected: (_) {
                       setState(() => _selectedCategory = null);
@@ -154,7 +154,7 @@ class _PickupMapScreenState extends State<PickupMapScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('현장 수거 가능 지점 ${locations.length}곳'),
+            Text(PickupMapTexts.locationCount(locations.length)),
             const SizedBox(height: 12),
             PickupMapCanvas(
               locations: locations,
@@ -166,7 +166,7 @@ class _PickupMapScreenState extends State<PickupMapScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              selected ?? '검색 조건에 맞는 수거 장소가 없어요',
+              selected ?? PickupMapTexts.emptyLocations,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),

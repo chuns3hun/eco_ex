@@ -1,7 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
 import '../../models/material.dart';
+import '../../models/pickup_map_texts.dart';
 
 /// 주소 문자열 기반 가상 지도.
 /// 실제 지리적 위치가 아닌 시각적 배치이다.
@@ -135,7 +136,7 @@ class PickupLocationPin extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  '$count건',
+                  PickupMapTexts.materialCount(count),
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
@@ -210,9 +211,13 @@ class PickupMapMaterialCard extends StatelessWidget {
                       children: [
                         _InfoTag(MaterialCategory.chipLabel(item.category)),
                         _InfoTag(
-                          item.saleType == SaleType.fixed ? '고정가' : '타임세일',
+                          item.saleType == SaleType.fixed
+                              ? PickupMapTexts.fixedPrice
+                              : PickupMapTexts.timesale,
                         ),
-                        _InfoTag(item.conditionGrade ?? '등급 분석 전'),
+                        _InfoTag(
+  item.conditionGrade ?? PickupMapTexts.gradePending,
+),
                       ],
                     ),
                     const SizedBox(height: 7),
@@ -224,7 +229,9 @@ class PickupMapMaterialCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      price == null ? '가격 정보 없음' : AppFormat.won(price),
+                      price == null
+                          ? PickupMapTexts.priceUnavailable
+                          : AppFormat.won(price),
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: colors.primary,
                         fontWeight: FontWeight.bold,
@@ -232,7 +239,10 @@ class PickupMapMaterialCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${item.quantity}개 · ${item.weightKg}kg',
+                      PickupMapTexts.materialQuantity(
+                        item.quantity,
+                        item.weightKg,
+                      ),
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
@@ -316,4 +326,3 @@ class _MapBackgroundPainter extends CustomPainter {
     return old.roadColor != roadColor || old.parkColor != parkColor;
   }
 }
-
