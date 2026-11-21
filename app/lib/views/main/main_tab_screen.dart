@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../features/auth/auth_provider.dart';
 import '../common/coming_soon_view.dart';
 import '../home/home_screen.dart';
+import '../map/pickup_map_screen.dart';
 import '../mypage/mypage_screen.dart';
 import '../sell/sell_screen.dart';
 
@@ -30,6 +31,9 @@ class MainTabScreen extends StatefulWidget {
   /// 홈 탭 위치
   static const int homeTabIndex = 0;
 
+  /// 지도 탭 위치
+  static const int mapTabIndex = 1;
+
   /// 등록 탭 위치
   static const int sellTabIndex = 2;
 
@@ -52,11 +56,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
       selectedIcon: Icons.home,
       screen: SizedBox.shrink(),
     ),
+    // 지도: 탭을 누를 때마다 새로 불러오도록 build에서 키를 붙여 만든다. (_mapVersion)
     _Tab(
       label: '지도',
       icon: Icons.map_outlined,
       selectedIcon: Icons.map,
-      screen: ComingSoonView(title: '지도'),
+      screen: SizedBox.shrink(),
     ),
     // 등록: 탭 화면을 바꾸지 않고 위로 판매 등록 화면을 연다. (_openSellScreen)
     // 이 탭은 아래 화면 자리를 쓰지 않으므로 빈 위젯을 둔다.
@@ -91,6 +96,10 @@ class _MainTabScreenState extends State<MainTabScreen> {
   /// 회원 정보와 주문을 다시 불러온다. (결제한 주문이 바로 보이게)
   int _mypageVersion = 0;
 
+  /// 지도 탭을 누를 때마다 1씩 올린다. 키가 바뀌면 수거 지도를 새로 만들어
+  /// 자재를 다시 불러온다. (새로 등록하거나 팔린 자재가 바로 반영되게)
+  int _mapVersion = 0;
+
   void _onTabSelected(int index) {
     if (index == MainTabScreen.sellTabIndex) {
       _openSellScreen();
@@ -98,6 +107,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
     }
     setState(() {
       _index = index;
+      if (index == MainTabScreen.mapTabIndex) _mapVersion++;
       if (index == MainTabScreen.mypageTabIndex) _mypageVersion++;
     });
   }
@@ -136,8 +146,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
           index: _index,
           children: [
             HomeScreen(key: ValueKey(_homeVersion)),
-            // 지도, 등록, 에코봇
-            for (final tab in _tabs.sublist(1, MainTabScreen.mypageTabIndex))
+            PickupMapScreen(key: ValueKey(_mapVersion)),
+            // 등록, 에코봇
+            for (final tab in _tabs.sublist(
+              MainTabScreen.sellTabIndex,
+              MainTabScreen.mypageTabIndex,
+            ))
               tab.screen,
             MypageScreen(key: ValueKey(_mypageVersion)),
           ],
