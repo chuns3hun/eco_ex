@@ -57,7 +57,6 @@ class _OrderPaymentView extends StatelessWidget {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => OrderCompleteScreen(
-            order: order,
             qrCode: order.qrCode,
             materialName: order.materialName,
             quantity: order.quantity,
