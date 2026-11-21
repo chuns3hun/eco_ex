@@ -9,6 +9,7 @@ import '../../models/mypage_texts.dart';
 import '../../models/order_item.dart';
 import '../../models/user_info.dart';
 import '../login/login_screen.dart';
+import '../order/order_status_screen.dart';
 import 'mypage_order_widgets.dart';
 import 'mypage_widgets.dart';
 
@@ -212,16 +213,13 @@ class _ContentView extends StatelessWidget {
     }
   }
 
+  /// 주문 카드를 누르면 그 주문의 주문 상태 화면으로 간다
   void _handleOrderTap(BuildContext context, OrderItem order) {
-    // OrderStatusScreen 은 별도 담당 (준비 중)
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(MypageTexts.orderStatusComingSoon(order.materialName)),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrderStatusScreen(orderId: order.orderId),
+      ),
+    );
   }
 
   /// `profile` 이 null 일 때(로드 중 새로고침 등) 화면 깨짐 방지용 임시 값
