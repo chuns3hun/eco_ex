@@ -13,6 +13,7 @@ import 'package:app/views/mypage/mypage_screen.dart';
 import 'package:app/views/mypage/mypage_order_widgets.dart';
 import 'package:app/views/mypage/mypage_widgets.dart';
 import 'package:app/views/order/order_status_screen.dart';
+import 'package:app/views/pickup/qr_scan_screen.dart';
 import 'package:provider/provider.dart';
 
 // ── 더미 서비스 ───────────────────────────────────────────────────────────────
@@ -262,6 +263,28 @@ void main() {
       expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
       expect(find.text('(주)그린전시'), findsOneWidget);
       expect(find.text('기업 회원'), findsOneWidget);
+    });
+
+    testWidgets('기업 회원이 QR 스캔 버튼을 누르면 판매자 QR 확인 화면이 열린다', (tester) async {
+      // QR 확인 화면은 로그인 정보(AuthProvider)를 읽는다
+      final auth = AuthProvider()
+        ..setMember(
+          memberType: MemberType.company,
+          memberId: 1,
+          name: '(주)그린전시',
+        );
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: auth,
+          child: _buildProviderScreen(isCompany: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.qr_code_scanner));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(QrScanScreen), findsOneWidget);
     });
 
     testWidgets('주문 목록이 비어 있으면 EmptyOrdersWidget이 표시된다', (tester) async {
