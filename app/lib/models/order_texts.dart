@@ -52,7 +52,6 @@ class OrderTexts {
   static const String labelPickupTime = '예약 일시';
   static const String viewQrBtn = 'QR 수거증 보기 →';
   static const String goHomeBtn = '홈으로';
-  static const String qrComingSoon = 'QR 수거증은 준비 중입니다.';
 }
 
 extension PaymentMethodLabel on PaymentMethod {

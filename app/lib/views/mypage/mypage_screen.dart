@@ -10,6 +10,7 @@ import '../../models/order_item.dart';
 import '../../models/user_info.dart';
 import '../login/login_screen.dart';
 import '../order/order_status_screen.dart';
+import '../pickup/qr_scan_screen.dart';
 import 'mypage_order_widgets.dart';
 import 'mypage_widgets.dart';
 
@@ -93,16 +94,10 @@ class _MypageView extends StatelessWidget {
     return _ContentView(provider: provider);
   }
 
+  /// 기업 회원(판매자)이 구매자의 QR 수거증 번호를 확인하는 화면으로 간다
   void _handleQrScan(BuildContext context) {
-    // QR 스캔 화면은 별도 담당 (준비 중)
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(MypageTexts.qrScanComingSoon),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const QrScanScreen()));
   }
 }
 
