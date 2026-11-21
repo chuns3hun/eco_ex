@@ -4,6 +4,7 @@ import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../models/order_item.dart';
 import '../../models/order_texts.dart';
+import '../pickup/pickup_qr_screen.dart';
 
 /// 주문·예약 완료 화면 (Figma: docs/figma/order_complete.png)
 /// - 초록 체크 아이콘 + 완료 안내 문구
@@ -13,6 +14,7 @@ import '../../models/order_texts.dart';
 class OrderCompleteScreen extends StatelessWidget {
   const OrderCompleteScreen({
     super.key,
+    required this.orderId,
     required this.qrCode,
     required this.materialName,
     required this.quantity,
@@ -22,6 +24,7 @@ class OrderCompleteScreen extends StatelessWidget {
     required this.pickupTime,
   });
 
+  final int orderId; // QR 수거증 화면을 열 때 쓴다
   final String qrCode;
   final String materialName;
   final int quantity;
@@ -155,14 +158,11 @@ class OrderCompleteScreen extends StatelessWidget {
                 children: [
                   OutlinedButton(
                     key: const Key('order_complete_qr_btn'),
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(OrderTexts.qrComingSoon),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => PickupQrScreen(orderId: orderId),
+                      ),
+                    ),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(50),
                       shape: RoundedRectangleBorder(

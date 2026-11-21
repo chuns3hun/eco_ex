@@ -7,6 +7,7 @@ import 'package:app/models/member_type.dart';
 import 'package:app/models/order_item.dart';
 import 'package:app/views/order/order_complete_screen.dart';
 import 'package:app/views/order/order_payment_screen.dart';
+import 'package:app/views/pickup/pickup_qr_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -199,6 +200,7 @@ void main() {
       await tester.pumpWidget(
         createTestWidget(
           OrderCompleteScreen(
+            orderId: 1,
             qrCode: 'EX-TEST-9999',
             materialName: '알루미늄 트러스',
             quantity: 3,
@@ -222,6 +224,34 @@ void main() {
       expect(find.byKey(const Key('order_complete_qr_btn')), findsOneWidget);
       expect(find.text('QR 수거증 보기 →'), findsOneWidget);
       expect(find.text('홈으로'), findsOneWidget);
+    });
+
+    testWidgets('QR 수거증 보기를 누르면 그 주문의 QR 수거증 화면이 열린다', (tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        createTestWidget(
+          OrderCompleteScreen(
+            orderId: 1,
+            qrCode: 'EX-TEST-9999',
+            materialName: '알루미늄 트러스',
+            quantity: 3,
+            totalPrice: 45000,
+            paymentMethod: PaymentMethod.card,
+            pickupLocation: 'SETEC 전시장',
+            pickupTime: DateTime(2026, 11, 25, 14, 0),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('order_complete_qr_btn')));
+      await tester.pumpAndSettle();
+
+      final screen = tester.widget<PickupQrScreen>(find.byType(PickupQrScreen));
+      expect(screen.orderId, 1);
     });
   });
 }
