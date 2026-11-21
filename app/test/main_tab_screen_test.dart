@@ -7,6 +7,7 @@ import 'package:app/models/mypage_texts.dart';
 import 'package:app/models/order_item.dart';
 import 'package:app/views/home/home_screen.dart';
 import 'package:app/views/main/main_tab_screen.dart';
+import 'package:app/views/map/pickup_map_screen.dart';
 import 'package:app/views/mypage/mypage_screen.dart';
 import 'package:app/views/sell/sell_screen.dart';
 import 'package:flutter/material.dart';
@@ -47,15 +48,36 @@ void main() {
     expect(find.text('준비 중'), findsNothing);
   });
 
-  testWidgets('지도·에코봇 탭을 누르면 각 준비 중 화면이 보인다', (tester) async {
+  testWidgets('에코봇 탭을 누르면 준비 중 화면이 보인다', (tester) async {
     await openApp(tester);
 
-    for (final name in ['지도', '에코봇']) {
-      await tester.tap(tab(name));
-      await tester.pumpAndSettle();
-      expect(find.text('$name 화면을 만들고 있어요.'), findsOneWidget);
-      expect(find.text('준비 중'), findsOneWidget);
-    }
+    await tester.tap(tab('에코봇'));
+    await tester.pumpAndSettle();
+    expect(find.text('에코봇 화면을 만들고 있어요.'), findsOneWidget);
+    expect(find.text('준비 중'), findsOneWidget);
+  });
+
+  testWidgets('지도 탭을 누르면 수거 지도 화면이 보이고, 누를 때마다 새로 만든다', (tester) async {
+    await openApp(tester);
+
+    Key? mapKey() => tester
+        .widget<PickupMapScreen>(
+          find.byType(PickupMapScreen, skipOffstage: false),
+        )
+        .key;
+
+    await tester.tap(tab('지도'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PickupMapScreen), findsOneWidget);
+    expect(find.text('준비 중'), findsNothing);
+    final first = mapKey();
+
+    // 홈에 갔다가 지도를 다시 누르면 키가 바뀌어 새로 불러온다
+    await tester.tap(tab('홈'));
+    await tester.pumpAndSettle();
+    await tester.tap(tab('지도'));
+    await tester.pumpAndSettle();
+    expect(mapKey(), isNot(first));
   });
 
   testWidgets('마이페이지 탭을 누르면 마이페이지 화면이 보인다', (tester) async {
