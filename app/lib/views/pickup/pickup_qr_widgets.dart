@@ -1,17 +1,14 @@
-
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../models/order_item.dart';
+import '../../models/pickup_qr_texts.dart';
 
-/// QR 수거증의 QR 그래픽 카드
+/// QR 수거증의 QR 그래픽 카드. QR 안에는 수거증 번호(qr_code)만 넣는다.
 class PickupQrCodeCard extends StatelessWidget {
-  const PickupQrCodeCard({
-    super.key,
-    required this.qrCode,
-  });
+  const PickupQrCodeCard({super.key, required this.qrCode});
 
   final String qrCode;
 
@@ -19,10 +16,11 @@ class PickupQrCodeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    // QR은 흰 바탕이어야 잘 읽힌다 (테마 바탕색 = 흰색)
+    final background = theme.scaffoldBackgroundColor;
 
     return Card(
       elevation: 0,
-      color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radius),
         side: BorderSide(color: colors.outlineVariant),
@@ -32,7 +30,7 @@ class PickupQrCodeCard extends StatelessWidget {
         child: Column(
           children: [
             Text(
-              'QR 수거증',
+              PickupQrTexts.screenTitle,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -41,16 +39,16 @@ class PickupQrCodeCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: background,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: QrImageView(
-  data: qrCode,
-  version: QrVersions.auto,
-  size: 216,
-  backgroundColor: Colors.white,
-  errorCorrectionLevel: QrErrorCorrectLevel.M,
-),
+                data: qrCode,
+                version: QrVersions.auto,
+                size: 216,
+                backgroundColor: background,
+                errorCorrectionLevel: QrErrorCorrectLevel.M,
+              ),
             ),
             const SizedBox(height: 16),
             Text(
@@ -63,7 +61,7 @@ class PickupQrCodeCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '수거 시 판매자에게 이 QR 번호를 보여 주세요.',
+              PickupQrTexts.qrCodeDescription,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
@@ -76,15 +74,9 @@ class PickupQrCodeCard extends StatelessWidget {
   }
 }
 
-/// QR 모양의 시각적 매트릭스.
-/// 실제 스캔용 인코딩이 아닌 PRD의 화면 표시용 모의 그래픽이다.
-
 /// 주문 수거 상태 배지
 class PickupQrStatusBadge extends StatelessWidget {
-  const PickupQrStatusBadge({
-    super.key,
-    required this.status,
-  });
+  const PickupQrStatusBadge({super.key, required this.status});
 
   final OrderStatus status;
 
@@ -95,17 +87,17 @@ class PickupQrStatusBadge extends StatelessWidget {
 
     final (label, background, foreground) = switch (status) {
       OrderStatus.waiting => (
-        '수거 대기',
+        PickupQrTexts.waiting,
         colors.secondaryContainer,
         colors.onSecondaryContainer,
       ),
       OrderStatus.pickingUp => (
-        '수거 진행 중',
+        PickupQrTexts.pickingUp,
         colors.primaryContainer,
         colors.onPrimaryContainer,
       ),
       OrderStatus.completed => (
-        '수거 완료',
+        PickupQrTexts.completed,
         colors.tertiaryContainer,
         colors.onTertiaryContainer,
       ),
@@ -130,10 +122,7 @@ class PickupQrStatusBadge extends StatelessWidget {
 
 /// 주문의 자재 및 수거 예약 정보 카드
 class PickupQrDetailCard extends StatelessWidget {
-  const PickupQrDetailCard({
-    super.key,
-    required this.order,
-  });
+  const PickupQrDetailCard({super.key, required this.order});
 
   final OrderItem order;
 
@@ -146,7 +135,7 @@ class PickupQrDetailCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: theme.scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(AppTheme.radius),
         border: Border.all(color: colors.outlineVariant),
       ),
@@ -154,21 +143,25 @@ class PickupQrDetailCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '예약 상세 정보',
+            PickupQrTexts.orderInfoTitle,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
           const Divider(height: 24),
-          _detailRow(context, '자재명', order.materialName),
-          _detailRow(context, '수량', '${order.quantity}개'),
-          _detailRow(context, '수거 장소', order.pickupLocation),
+          _detailRow(context, PickupQrTexts.materialName, order.materialName),
+          _detailRow(context, PickupQrTexts.quantity, '${order.quantity}개'),
           _detailRow(
             context,
-            '예약 일시',
+            PickupQrTexts.pickupLocation,
+            order.pickupLocation,
+          ),
+          _detailRow(
+            context,
+            PickupQrTexts.pickupTime,
             AppFormat.dateTime(order.pickupTime),
           ),
-          _detailRow(context, '판매 기업', order.sellerName),
+          _detailRow(context, PickupQrTexts.sellerName, order.sellerName),
         ],
       ),
     );

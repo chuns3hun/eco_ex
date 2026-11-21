@@ -1,33 +1,41 @@
-
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../features/auth/auth_provider.dart';
+import '../../features/pickup/pickup_qr_provider.dart';
+import '../../features/pickup/pickup_qr_service.dart';
+import '../../models/pickup_qr_texts.dart';
 
-/// 판매자가 QR 번호를 입력해 수거를 확인하는 화면의 레이아웃
-class QrScanScreen extends StatefulWidget {
-  const QrScanScreen({
-    super.key,
-    this.currentQrCode,
-    this.onConfirm,
-  });
+/// 판매자가 구매자의 QR 수거증 번호를 입력해 수거를 시작하는 화면.
+/// 확인을 누르면 #14(POST /orders/scan/)를 불러 대기 → 수거 중으로 바꾼다.
+class QrScanScreen extends StatelessWidget {
+  const QrScanScreen({super.key, this.service});
 
-  final String? currentQrCode;
-  final ValueChanged<String>? onConfirm;
-
-  @override
-  State<QrScanScreen> createState() => _QrScanScreenState();
-}
-
-class _QrScanScreenState extends State<QrScanScreen> {
-  late final TextEditingController _controller;
+  /// 테스트에서 넣는 서비스 (없으면 기본 서비스)
+  final PickupQrService? service;
 
   @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(
-      text: widget.currentQrCode ?? '',
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) => PickupQrProvider(
+        service: service,
+        auth: context.read<AuthProvider>(),
+      ),
+      child: const _QrScanView(),
     );
   }
+}
+
+class _QrScanView extends StatefulWidget {
+  const _QrScanView();
+
+  @override
+  State<_QrScanView> createState() => _QrScanViewState();
+}
+
+class _QrScanViewState extends State<_QrScanView> {
+  final _controller = TextEditingController();
 
   @override
   void dispose() {
@@ -35,36 +43,24 @@ class _QrScanScreenState extends State<QrScanScreen> {
     super.dispose();
   }
 
-  void _fillCurrentCode() {
-    final code = widget.currentQrCode;
-    if (code == null || code.isEmpty) return;
-
-    setState(() {
-      _controller.text = code;
-    });
-  }
-
-  void _confirm() {
-    final code = _controller.text.trim();
-    if (code.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('QR 번호를 입력해 주세요.')),
-      );
-      return;
-    }
-
-    widget.onConfirm?.call(code);
+  Future<void> _confirm() async {
+    final provider = context.read<PickupQrProvider>();
+    final result = await provider.scanQr(_controller.text);
+    if (result != null && mounted) _controller.clear();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final provider = context.watch<PickupQrProvider>();
+
+    // 성공 문구(초록) 또는 서버·더미가 보낸 실패 문구(빨강)
+    final message = provider.error ?? provider.message;
+    final isError = provider.error != null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('판매자 QR 확인'),
-      ),
+      appBar: AppBar(title: const Text(PickupQrTexts.scanScreenTitle)),
       body: SafeArea(
         child: Column(
           children: [
@@ -82,7 +78,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      '수거 QR 번호 확인',
+                      PickupQrTexts.scanHeadline,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.bold,
@@ -90,7 +86,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '구매자가 보여 주는 QR 수거증 번호를 입력해 주세요.',
+                      PickupQrTexts.scanGuide,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
@@ -98,7 +94,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
                     ),
                     const SizedBox(height: 32),
                     Text(
-                      'QR 번호',
+                      PickupQrTexts.qrInputLabel,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -108,45 +104,31 @@ class _QrScanScreenState extends State<QrScanScreen> {
                       key: const Key('pickup_qr_code_input'),
                       controller: _controller,
                       textCapitalization: TextCapitalization.characters,
-                      decoration: InputDecoration(
-                        hintText: '예: EX-260930-0142',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(
-                            AppTheme.radius,
-                          ),
-                        ),
-                        prefixIcon: const Icon(Icons.qr_code),
+                      decoration: const InputDecoration(
+                        hintText: PickupQrTexts.qrInputHint,
+                        prefixIcon: Icon(Icons.qr_code),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      key: const Key('pickup_qr_fill_btn'),
-                      onPressed: widget.currentQrCode == null
-                          ? null
-                          : _fillCurrentCode,
-                      icon: const Icon(Icons.content_paste),
-                      label: const Text('현재 주문 QR 번호 채우기'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            AppTheme.radius,
-                          ),
+                    if (message != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        message,
+                        key: const Key('pickup_qr_scan_message'),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: isError ? colors.error : colors.primary,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 20),
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: colors.secondaryContainer,
-                        borderRadius: BorderRadius.circular(
-                          AppTheme.radius,
-                        ),
+                        borderRadius: BorderRadius.circular(AppTheme.radius),
                       ),
                       child: Text(
-                        'QR 번호를 확인하면 해당 주문의 수거가 시작됩니다. '
-                        '잘못된 주문 번호가 아닌지 확인해 주세요.',
+                        PickupQrTexts.scanNotice,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSecondaryContainer,
                         ),
@@ -159,7 +141,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: colors.surface,
+                color: theme.scaffoldBackgroundColor,
                 boxShadow: [
                   BoxShadow(
                     color: colors.shadow.withAlpha(10),
@@ -168,16 +150,20 @@ class _QrScanScreenState extends State<QrScanScreen> {
                   ),
                 ],
               ),
-              child: FilledButton(
-                key: const Key('pickup_qr_confirm_btn'),
-                onPressed: _confirm,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppTheme.radius),
-                  ),
+              child: SizedBox(
+                width: double.infinity,
+                height: AppTheme.buttonHeight,
+                child: FilledButton(
+                  key: const Key('pickup_qr_confirm_btn'),
+                  onPressed: provider.isProcessing ? null : _confirm,
+                  child: provider.isProcessing
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        )
+                      : const Text(PickupQrTexts.confirmPickup),
                 ),
-                child: const Text('수거 확인'),
               ),
             ),
           ],

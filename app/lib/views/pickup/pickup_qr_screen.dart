@@ -2,53 +2,39 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../features/auth/auth_provider.dart';
 import '../../features/pickup/pickup_qr_provider.dart';
+import '../../features/pickup/pickup_qr_service.dart';
 import '../../models/member_type.dart';
 import '../../models/order_item.dart';
 import '../../models/pickup_qr_texts.dart';
 import 'pickup_qr_widgets.dart';
-import 'qr_scan_screen.dart';
 
-/// 구매자 QR 수거증 화면.
-/// 기존 order 전달 방식을 유지하면서 Provider 상태를 반영한다.
+/// 구매자 QR 수거증 화면. 주문 번호로 #13 주문 상세를 불러와 QR을 보여 준다.
+/// 수거 중일 때 "현장 수거 완료"(#15)를 누를 수 있다.
 class PickupQrScreen extends StatelessWidget {
-  const PickupQrScreen({super.key, required this.order, this.onBack});
+  const PickupQrScreen({super.key, required this.orderId, this.service});
 
-  final OrderItem order;
-  final VoidCallback? onBack;
+  final int orderId;
 
-  Future<void> _openSellerScan(
-    BuildContext context,
-    PickupQrProvider provider,
-  ) async {
-    if (provider.auth?.memberType != MemberType.company) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('판매자 계정에서만 QR을 확인할 수 있습니다.')),
-      );
-      return;
-    }
+  /// 테스트에서 넣는 서비스 (없으면 기본 서비스)
+  final PickupQrService? service;
 
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (scanContext) => QrScanScreen(
-          currentQrCode: provider.order?.qrCode ?? order.qrCode,
-          onConfirm: (code) async {
-            final result = await provider.scanQr(code);
-
-            if (!scanContext.mounted) return;
-
-            if (result != null) {
-              Navigator.of(scanContext).pop();
-            } else {
-              ScaffoldMessenger.of(scanContext).showSnackBar(
-                SnackBar(content: Text(provider.error ?? 'QR 확인에 실패했습니다.')),
-              );
-            }
-          },
-        ),
-      ),
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) =>
+          PickupQrProvider(service: service, auth: context.read<AuthProvider>())
+            ..load(orderId),
+      child: _PickupQrView(orderId: orderId),
     );
   }
+}
+
+class _PickupQrView extends StatelessWidget {
+  const _PickupQrView({required this.orderId});
+
+  final int orderId;
 
   Future<void> _completePickup(
     BuildContext context,
@@ -62,11 +48,11 @@ class PickupQrScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('취소'),
+            child: const Text(PickupQrTexts.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('확인'),
+            child: const Text(PickupQrTexts.close),
           ),
         ],
       ),
@@ -75,7 +61,6 @@ class PickupQrScreen extends StatelessWidget {
     if (confirmed != true || !context.mounted) return;
 
     final result = await provider.completePickup();
-
     if (!context.mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -83,9 +68,17 @@ class PickupQrScreen extends StatelessWidget {
         content: Text(
           result != null
               ? PickupQrTexts.pickupCompleted
-              : provider.error ?? '수거 완료 처리에 실패했습니다.',
+              : provider.error ?? PickupQrTexts.pickupStartRequired,
         ),
       ),
+    );
+  }
+
+  /// 앱바만 있는 안내 화면 (로딩·오류·로그인 안 됨)
+  Widget _simplePage(Widget body) {
+    return Scaffold(
+      appBar: AppBar(title: const Text(PickupQrTexts.screenTitle)),
+      body: Center(child: body),
     );
   }
 
@@ -93,31 +86,37 @@ class PickupQrScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final provider = context.watch<PickupQrProvider>();
+    final order = provider.order;
 
-    // Provider가 없는 기존 호출 화면에서도 레이아웃을 표시한다.
-    final provider = context.watch<PickupQrProvider?>();
-    final currentOrder = provider?.order ?? order;
+    if (provider.isLoading && order == null) {
+      return _simplePage(const CircularProgressIndicator());
+    }
 
-    final isBuyer = provider?.auth?.memberType == MemberType.individual;
-    final canComplete =
-        isBuyer &&
-        provider?.canComplete == true &&
-        currentOrder.orderStatus == OrderStatus.pickingUp;
+    if (order == null) {
+      // 로그인 안 됨이면 다시 시도 버튼 없이 안내만
+      final loggedIn = provider.auth?.memberType != null;
+      return _simplePage(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(provider.error ?? PickupQrTexts.loadOrderFirst),
+            if (loggedIn) ...[
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => provider.load(orderId),
+                child: const Text(PickupQrTexts.retry),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    final isBuyer = provider.auth?.memberType == MemberType.individual;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(PickupQrTexts.screenTitle),
-        actions: [
-          if (provider != null)
-            TextButton(
-              key: const Key('pickup_qr_seller_scan_btn'),
-              onPressed: provider.isProcessing
-                  ? null
-                  : () => _openSellerScan(context, provider),
-              child: const Text('판매자 확인'),
-            ),
-        ],
-      ),
+      appBar: AppBar(title: const Text(PickupQrTexts.screenTitle)),
       body: SafeArea(
         child: Column(
           children: [
@@ -138,7 +137,7 @@ class PickupQrScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '수거증을 준비했어요',
+                      PickupQrTexts.headline,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.bold,
@@ -146,7 +145,7 @@ class PickupQrScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '수거 장소에서 판매자에게 QR 수거증을 보여 주세요.',
+                      PickupQrTexts.subHeadline,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
@@ -154,14 +153,12 @@ class PickupQrScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     Center(
-                      child: PickupQrStatusBadge(
-                        status: currentOrder.orderStatus,
-                      ),
+                      child: PickupQrStatusBadge(status: order.orderStatus),
                     ),
                     const SizedBox(height: 20),
-                    PickupQrCodeCard(qrCode: currentOrder.qrCode),
+                    PickupQrCodeCard(qrCode: order.qrCode),
                     const SizedBox(height: 20),
-                    PickupQrDetailCard(order: currentOrder),
+                    PickupQrDetailCard(order: order),
                     const SizedBox(height: 20),
                     Container(
                       padding: const EdgeInsets.all(14),
@@ -188,7 +185,7 @@ class PickupQrScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (provider?.isProcessing == true) ...[
+                    if (provider.isProcessing) ...[
                       const SizedBox(height: 16),
                       const Center(child: CircularProgressIndicator()),
                     ],
@@ -200,7 +197,7 @@ class PickupQrScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: colors.surface,
+                color: theme.scaffoldBackgroundColor,
                 boxShadow: [
                   BoxShadow(
                     color: colors.shadow.withAlpha(10),
@@ -212,13 +209,15 @@ class PickupQrScreen extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // 구매자만, 수거 완료 전까지 보인다. 수거 중일 때만 눌린다.
                   if (isBuyer &&
-                      currentOrder.orderStatus != OrderStatus.completed) ...[
+                      order.orderStatus != OrderStatus.completed) ...[
                     SizedBox(
                       width: double.infinity,
+                      height: AppTheme.buttonHeight,
                       child: FilledButton(
                         key: const Key('pickup_qr_complete_btn'),
-                        onPressed: canComplete && provider != null
+                        onPressed: provider.canComplete
                             ? () => _completePickup(context, provider)
                             : null,
                         child: const Text(PickupQrTexts.completePickup),
@@ -228,11 +227,11 @@ class PickupQrScreen extends StatelessWidget {
                   ],
                   SizedBox(
                     width: double.infinity,
+                    height: AppTheme.buttonHeight,
                     child: OutlinedButton(
                       key: const Key('pickup_qr_back_btn'),
-                      onPressed:
-                          onBack ?? () => Navigator.of(context).maybePop(),
-                      child: const Text('확인'),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: const Text(PickupQrTexts.close),
                     ),
                   ),
                 ],
