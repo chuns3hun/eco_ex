@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/api_client.dart';
 import '../../models/material.dart';
 import '../../models/pickup_location_group.dart';
+import '../../models/pickup_map_texts.dart';
 import 'pickup_map_service.dart';
 
 /// 수거 지도 화면의 데이터와 사용자 선택 상태를 관리한다.
@@ -68,7 +69,7 @@ class PickupMapProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       _error = e.message;
     } catch (_) {
-      _error = '수거 장소를 불러오지 못했습니다';
+      _error = PickupMapTexts.loadError;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -93,7 +94,7 @@ class PickupMapProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       return e.message;
     } catch (_) {
-      return '수거 장소를 새로고침하지 못했습니다';
+      return PickupMapTexts.refreshError;
     } finally {
       _isRefreshing = false;
       notifyListeners();

@@ -1,200 +1,199 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../features/map/pickup_map_provider.dart';
+import '../../features/map/pickup_map_service.dart';
 import '../../models/material.dart';
-
 import '../../models/pickup_map_texts.dart';
 import '../detail/material_detail_screen.dart';
+import '../home/home_widgets.dart';
 import 'pickup_map_widgets.dart';
-import '../../features/map/pickup_map_provider.dart';
 
-/// 수거 지도 화면 - 2단계 레이아웃
-/// 실제 API와 Provider 연결은 4단계에서 진행한다.
-class PickupMapScreen extends StatefulWidget {
-  const PickupMapScreen({super.key});
+/// 수거 지도 화면. 판매 중인 자재를 수거 장소별 핀으로 보여 주고,
+/// 핀을 누르면 그 장소의 자재 카드가 아래에 나온다.
+class PickupMapScreen extends StatelessWidget {
+  const PickupMapScreen({super.key, this.service});
 
-  @override
-  State<PickupMapScreen> createState() => _PickupMapScreenState();
-}
-
-class _PickupMapScreenState extends State<PickupMapScreen> {
-  final TextEditingController _searchController = TextEditingController();
-
-  late final PickupMapProvider _provider;
-
-  // 레이아웃 확인용 임시 자재 데이터
- 
+  /// 테스트에서 넣는 서비스 (없으면 기본 서비스)
+  final PickupMapService? service;
 
   @override
-void initState() {
-  super.initState();
-  _provider = PickupMapProvider();
-  _provider.addListener(_onProviderChanged);
-  _provider.load();
-}
-
-void _onProviderChanged() {
-  if (mounted) {
-    setState(() {});
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) => PickupMapProvider(service: service)..load(),
+      child: const _PickupMapView(),
+    );
   }
 }
 
-  @override
-void dispose() {
-  _provider.removeListener(_onProviderChanged);
-  _provider.dispose();
-  _searchController.dispose();
-  super.dispose();
-}
+class _PickupMapView extends StatefulWidget {
+  const _PickupMapView();
 
   @override
-Widget build(BuildContext context) {
-  final keyword = _provider.query;
-
-    final groups = _provider.groups;
-
-    final filtered = [for (final group in groups) ...group.materials];
-
-    final locations = groups.map((group) => group.location).toList();
-
-    final selected = _provider.selectedLocation;
-final selectedItems = _provider.selectedMaterials;
-
-if (_provider.isLoading && !_provider.hasLoaded) {
-  return Scaffold(
-    appBar: AppBar(
-      title: const Text(PickupMapTexts.screenTitle),
-    ),
-    body: const Center(
-      child: CircularProgressIndicator(),
-    ),
-  );
+  State<_PickupMapView> createState() => _PickupMapViewState();
 }
 
-if (_provider.error != null && !_provider.hasLoaded) {
-  return Scaffold(
-    appBar: AppBar(
-      title: const Text(PickupMapTexts.screenTitle),
-    ),
-    body: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(_provider.error!),
-          const SizedBox(height: 12),
-          ElevatedButton(
-            onPressed: _provider.load,
-            child: const Text(PickupMapTexts.retry),
-          ),
-        ],
+class _PickupMapViewState extends State<_PickupMapView> {
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// 새로고침. 실패하면 목록은 그대로 두고 안내만 띄운다.
+  Future<void> _refresh(BuildContext context) async {
+    final error = await context.read<PickupMapProvider>().refresh();
+    if (error == null || !context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+  }
+
+  void _openDetail(BuildContext context, MaterialItem item) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MaterialDetailScreen(materialId: item.materialId),
       ),
-    ),
-  );
-}
+    );
+  }
+
+  /// 앱바만 있는 안내 화면 (로딩·오류·자재 없음)
+  Widget _simplePage(Widget body) {
+    return Scaffold(
+      appBar: AppBar(title: const Text(PickupMapTexts.screenTitle)),
+      body: Center(child: body),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<PickupMapProvider>();
+
+    if (provider.isLoading && !provider.hasLoaded) {
+      return _simplePage(const CircularProgressIndicator());
+    }
+
+    if (provider.error != null && !provider.hasLoaded) {
+      return _simplePage(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(provider.error!),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: provider.load,
+              child: const Text(PickupMapTexts.retry),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (provider.items.isEmpty) {
+      return _simplePage(const Text(PickupMapTexts.emptyMaterials));
+    }
+
+    final groups = provider.groups;
+    final selected = provider.selectedLocation;
+    final selectedItems = provider.selectedMaterials;
+    final now = DateTime.now();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text(PickupMapTexts.screenTitle),
         actions: [
           IconButton(
-  tooltip: PickupMapTexts.refresh,
-  onPressed: () async {
-    final error = await _provider.refresh();
-    if (error == null) return;
-if (!context.mounted) return;
-
-ScaffoldMessenger.of(context).showSnackBar(
-  SnackBar(content: Text(error)),
-);
-  },
-  icon: const Icon(Icons.refresh),
-),
+            tooltip: PickupMapTexts.refresh,
+            onPressed: () => _refresh(context),
+            icon: const Icon(Icons.refresh),
+          ),
         ],
       ),
       body: RefreshIndicator(
-  onRefresh: () async {
-    final error = await _provider.refresh();
-    if (!mounted || error == null) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error)),
-    );
-  },
+        onRefresh: () => _refresh(context),
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
+            // 1) 수거 장소 이름 검색
             TextField(
               controller: _searchController,
-              onChanged: _provider.setQuery,
+              onChanged: provider.setQuery,
               decoration: InputDecoration(
                 hintText: PickupMapTexts.searchHint,
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon: keyword.isEmpty
+                suffixIcon: provider.query.isEmpty
                     ? null
                     : IconButton(
+                        tooltip: PickupMapTexts.clearSearch,
                         icon: const Icon(Icons.close),
                         onPressed: () {
-  _searchController.clear();
-  _provider.setQuery('');
-},
+                          _searchController.clear();
+                          provider.setQuery('');
+                        },
                       ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
               ),
             ),
             const SizedBox(height: 12),
+
+            // 2) 카테고리 칩 6개 (전체 + 5개)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
                   ChoiceChip(
                     label: const Text(PickupMapTexts.allCategories),
-                    selected: _provider.selectedCategory == null,
-onSelected: (_) {
-  _provider.setCategory(null);
-},
+                    selected: provider.selectedCategory == null,
+                    onSelected: (_) => provider.setCategory(null),
                   ),
-                  const SizedBox(width: 8),
                   for (final category in MaterialCategory.all) ...[
+                    const SizedBox(width: 8),
                     ChoiceChip(
                       label: Text(MaterialCategory.chipLabel(category)),
-                      selected: _provider.selectedCategory == category,
-onSelected: (_) {
-  _provider.setCategory(category);
-},
+                      selected: provider.selectedCategory == category,
+                      onSelected: (_) => provider.setCategory(category),
                     ),
-                    const SizedBox(width: 8),
                   ],
                 ],
               ),
             ),
             const SizedBox(height: 16),
-            Text(PickupMapTexts.locationCount(locations.length)),
+
+            // 3) 지도와 핀
+            Text(PickupMapTexts.locationCount(groups.length)),
             const SizedBox(height: 12),
             PickupMapCanvas(
-              locations: locations,
+              groups: groups,
               selectedLocation: selected,
-              items: filtered,
-              onSelect: _provider.selectLocation,
+              onSelect: provider.selectLocation,
             ),
-            const SizedBox(height: 24),
-            Text(
-              selected ?? PickupMapTexts.emptyLocations,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            for (final item in selectedItems)
-              PickupMapMaterialCard(
-                item: item,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          MaterialDetailScreen(materialId: item.materialId),
-                    ),
+
+            // 4) 고른 장소의 자재 카드 (홈과 같은 카드, 2열)
+            if (selected != null) ...[
+              const SizedBox(height: 24),
+              Text(selected, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 12),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 16,
+                  childAspectRatio: 0.65,
+                ),
+                itemCount: selectedItems.length,
+                itemBuilder: (context, index) {
+                  final item = selectedItems[index];
+                  return HomeMaterialCard(
+                    item: item,
+                    now: now,
+                    onTap: () => _openDetail(context, item),
                   );
                 },
               ),
+            ],
           ],
         ),
       ),
