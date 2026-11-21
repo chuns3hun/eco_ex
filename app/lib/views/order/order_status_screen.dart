@@ -9,6 +9,7 @@ import '../../features/order/order_status_provider.dart';
 import '../../features/order/order_status_service.dart';
 import '../../models/order_item.dart';
 import '../../models/order_status_texts.dart';
+import '../pickup/pickup_qr_screen.dart';
 import '../review/review_modal.dart';
 import 'order_status_widgets.dart';
 
@@ -69,10 +70,12 @@ class _OrderStatusContent extends StatelessWidget {
     OrderStatusProvider provider,
     OrderItem order,
   ) async {
-    // QR 수거증 화면은 아직 없다
+    // 대기·수거 중: QR 수거증 화면으로 간다
     if (order.orderStatus != OrderStatus.completed) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(OrderStatusTexts.qrComingSoon)),
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PickupQrScreen(orderId: order.orderId),
+        ),
       );
       return;
     }

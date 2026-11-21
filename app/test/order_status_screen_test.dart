@@ -5,6 +5,7 @@ import 'package:app/features/order/dummy_order_store.dart';
 import 'package:app/features/order/order_status_service.dart';
 import 'package:app/models/order_item.dart';
 import 'package:app/views/order/order_status_screen.dart';
+import 'package:app/views/pickup/pickup_qr_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -71,13 +72,14 @@ void main() {
       expect(find.text('QR 수거증 보기'), findsOneWidget);
     });
 
-    testWidgets('QR 수거증 보기를 누르면 준비 중 안내', (tester) async {
+    testWidgets('QR 수거증 보기를 누르면 그 주문의 QR 수거증 화면이 열린다', (tester) async {
       await openScreen(tester, 2);
 
       await tester.tap(find.text('QR 수거증 보기'));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.text('준비 중입니다.'), findsOneWidget);
+      final screen = tester.widget<PickupQrScreen>(find.byType(PickupQrScreen));
+      expect(screen.orderId, 2);
     });
 
     testWidgets('수거 완료 후 후기 작성 완료 상태를 표시한다', (tester) async {
