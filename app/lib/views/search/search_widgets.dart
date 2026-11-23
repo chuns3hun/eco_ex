@@ -139,7 +139,7 @@ class CategoryChipBar extends StatelessWidget {
                     fontWeight:
                         isSelected ? FontWeight.bold : FontWeight.normal,
                     color: isSelected
-                        ? Colors.white
+                        ? colorScheme.onPrimary
                         : colorScheme.onSurfaceVariant,
                   ),
                 ),
