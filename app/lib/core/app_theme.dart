@@ -9,7 +9,7 @@ class AppTheme {
   /// 메인 색: 초록
   static const Color primary = Color(0xFF10B981);
 
-  /// 글자 크기 (초안. 나중에 Figma 값으로 맞춘다)
+  /// 글자 크기 (화면에서는 textTheme으로 꺼내 쓴다)
   static const double titleSize = 22; // 제목
   static const double subtitleSize = 17; // 소제목
   static const double bodySize = 14; // 본문

@@ -195,7 +195,7 @@ class DummyMaterialStore {
       'material_id': _materials.length + 1,
       'name': request.name,
       'category': request.category,
-      'condition_grade': null, // 나중에 Vision AI가 채운다
+      'condition_grade': null, // 더미는 등급 분석 전. 실제 서버는 Vision AI가 등록 때 채운다
       'sale_type': request.saleType.serverValue,
       'quantity': request.quantity,
       'weight_kg': request.weightKg.toStringAsFixed(2), // v1처럼 글자
