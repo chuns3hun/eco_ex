@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/app_format.dart';
+import '../../core/app_theme.dart';
 import '../../models/detail_texts.dart';
 import '../../models/material.dart';
 import '../../models/seller_profile.dart';
@@ -311,7 +312,7 @@ class DetailBody extends StatelessWidget {
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
-              height: 52,
+              height: AppTheme.buttonHeight,
               child: FilledButton(
                 onPressed: canBuy
                     ? () {
