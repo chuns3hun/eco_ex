@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/models/order_item.dart';
 import 'package:app/models/order_status_texts.dart';
+import 'package:app/models/order_texts.dart';
 
 void main() {
   group('OrderStatusTexts', () {
@@ -43,12 +44,9 @@ void main() {
       );
     });
 
-    test('결제 방법 이름', () {
-      expect(OrderStatusTexts.paymentMethod(PaymentMethod.card), '신용/체크카드');
-      expect(
-        OrderStatusTexts.paymentMethod(PaymentMethod.bankTransfer),
-        '계좌이체',
-      );
+    test('결제 방법 이름은 공통 PaymentMethod.label', () {
+      expect(PaymentMethod.card.label, '신용/체크카드');
+      expect(PaymentMethod.bankTransfer.label, '계좌이체');
     });
   });
 }
