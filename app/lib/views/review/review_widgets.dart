@@ -80,7 +80,7 @@ class SellerProfileCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(AppTheme.radius),
         border: Border.all(color: colorScheme.outlineVariant),
       ),
@@ -97,9 +97,9 @@ class SellerProfileCard extends StatelessWidget {
                   color: AppTheme.primary,
                   borderRadius: BorderRadius.circular(AppTheme.radius),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.eco,
-                  color: Colors.white,
+                  color: colorScheme.onPrimary,
                   size: 30,
                 ),
               ),
@@ -233,7 +233,7 @@ class ReviewCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(AppTheme.radius),
         border: Border.all(color: colorScheme.outlineVariant),
       ),
