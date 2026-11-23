@@ -32,15 +32,6 @@ class OrderStatusTexts {
   static const String paymentAmount = '결제 금액';
   static const String paymentMethodLabel = '결제 방법';
 
-  static String paymentMethod(PaymentMethod method) {
-    switch (method) {
-      case PaymentMethod.card:
-        return '신용/체크카드';
-      case PaymentMethod.bankTransfer:
-        return '계좌이체';
-    }
-  }
-
   static String bannerTitle(OrderStatus status) {
     switch (status) {
       case OrderStatus.waiting:

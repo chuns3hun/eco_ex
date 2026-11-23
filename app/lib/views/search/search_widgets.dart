@@ -136,10 +136,11 @@ class CategoryChipBar extends StatelessWidget {
                 child: Text(
                   category,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight:
-                        isSelected ? FontWeight.bold : FontWeight.normal,
+                    fontWeight: isSelected
+                        ? FontWeight.bold
+                        : FontWeight.normal,
                     color: isSelected
-                        ? Colors.white
+                        ? colorScheme.onPrimary
                         : colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -179,15 +180,15 @@ class SearchHeaderBar extends StatelessWidget {
         children: [
           Text(
             SearchTexts.resultCount(selectedCategory, resultCount),
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
           InkWell(
             onTap: onToggleSort,
             borderRadius: BorderRadius.circular(20),
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: isDeadlineSort
                     ? AppTheme.primary.withValues(alpha: 0.12)
@@ -256,14 +257,16 @@ class EmptySearchResultWidget extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               SearchTexts.emptyTitle,
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
               SearchTexts.emptySubtitle,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

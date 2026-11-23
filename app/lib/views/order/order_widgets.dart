@@ -11,10 +11,7 @@ export 'order_slot_selector.dart';
 
 /// 주문·결제 핵심 위젯: 자재 요약 카드, 수량 조절기, 결제수단 선택기
 class OrderMaterialSummaryCard extends StatelessWidget {
-  const OrderMaterialSummaryCard({
-    super.key,
-    required this.item,
-  });
+  const OrderMaterialSummaryCard({super.key, required this.item});
 
   final MaterialItem item;
 
@@ -47,7 +44,10 @@ class OrderMaterialSummaryCard extends StatelessWidget {
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(
                     color: colors.surfaceContainerHighest,
-                    child: Icon(Icons.broken_image_outlined, color: colors.onSurfaceVariant),
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 )
               : Image.file(
@@ -55,7 +55,10 @@ class OrderMaterialSummaryCard extends StatelessWidget {
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(
                     color: colors.surfaceContainerHighest,
-                    child: Icon(Icons.broken_image_outlined, color: colors.onSurfaceVariant),
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
         ),
@@ -90,7 +93,10 @@ class OrderMaterialSummaryCard extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: colors.secondaryContainer,
                           borderRadius: BorderRadius.circular(4),
@@ -106,9 +112,13 @@ class OrderMaterialSummaryCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       if (item.conditionGrade != null)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: gradeColor(item.conditionGrade).withValues(alpha: 0.12),
+                            color: gradeColor(item.conditionGrade)
+                                .withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -124,14 +134,18 @@ class OrderMaterialSummaryCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     item.name,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${OrderTexts.pickupLocationPrefix}${item.pickupLocation}',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -179,12 +193,16 @@ class OrderQuantityStepper extends StatelessWidget {
           children: [
             Text(
               OrderTexts.quantityTitle,
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
               OrderTexts.remainQuantity(maxQuantity),
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -206,13 +224,17 @@ class OrderQuantityStepper extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   '$quantity',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               IconButton(
                 key: const Key('order_qty_plus'),
                 icon: const Icon(Icons.add),
-                onPressed: quantity < maxQuantity ? () => onChanged(quantity + 1) : null,
+                onPressed: quantity < maxQuantity
+                    ? () => onChanged(quantity + 1)
+                    : null,
                 iconSize: 20,
               ),
             ],
@@ -249,7 +271,9 @@ class PaymentMethodSelector extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(
-              color: isSelected ? colors.primaryContainer : colors.surface,
+              color: isSelected
+                  ? colors.primaryContainer
+                  : theme.scaffoldBackgroundColor,
               borderRadius: BorderRadius.circular(AppTheme.radius),
               border: Border.all(
                 color: isSelected ? colors.primary : colors.outlineVariant,
@@ -262,14 +286,20 @@ class PaymentMethodSelector extends StatelessWidget {
                 Icon(
                   icon,
                   size: 18,
-                  color: isSelected ? colors.onPrimaryContainer : colors.onSurfaceVariant,
+                  color: isSelected
+                      ? colors.onPrimaryContainer
+                      : colors.onSurfaceVariant,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   method.label,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                    color: isSelected ? colors.onPrimaryContainer : colors.onSurface,
+                    fontWeight: isSelected
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    color: isSelected
+                        ? colors.onPrimaryContainer
+                        : colors.onSurface,
                   ),
                 ),
               ],
@@ -284,7 +314,9 @@ class PaymentMethodSelector extends StatelessWidget {
       children: [
         Text(
           OrderTexts.paymentMethodTitle,
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         const SizedBox(height: 8),
         Row(

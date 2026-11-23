@@ -199,60 +199,6 @@ class EmptyOrdersWidget extends StatelessWidget {
   }
 }
 
-/// 마이페이지 오류 안내 위젯 (가운데 에러 문구 + 다시 시도 버튼).
-class MypageErrorWidget extends StatelessWidget {
-  const MypageErrorWidget({
-    super.key,
-    required this.message,
-    required this.onRetry,
-  });
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.error_outline_rounded,
-              size: 48,
-              color: colorScheme.error,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: onRetry,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.primary,
-                side: const BorderSide(color: AppTheme.primary),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppTheme.radius),
-                ),
-              ),
-              child: const Text(MypageTexts.retry),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// 로그아웃 확인 팝업 다이얼로그.
 Future<bool?> showLogoutConfirmDialog(BuildContext context) {
   return showDialog<bool>(

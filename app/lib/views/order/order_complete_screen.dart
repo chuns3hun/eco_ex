@@ -62,7 +62,11 @@ class OrderCompleteScreen extends StatelessWidget {
                           color: colors.primary.withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(Icons.check_circle, size: 56, color: colors.primary),
+                        child: Icon(
+                          Icons.check_circle,
+                          size: 56,
+                          color: colors.primary,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -83,7 +87,10 @@ class OrderCompleteScreen extends StatelessWidget {
                       // 수거증 번호 영역
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 16,
+                        ),
                         decoration: BoxDecoration(
                           color: colors.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(AppTheme.radius),
@@ -116,7 +123,7 @@ class OrderCompleteScreen extends StatelessWidget {
                         width: double.infinity,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: colors.surface,
+                          color: theme.scaffoldBackgroundColor,
                           borderRadius: BorderRadius.circular(AppTheme.radius),
                           border: Border.all(color: colors.outlineVariant),
                         ),
@@ -130,16 +137,32 @@ class OrderCompleteScreen extends StatelessWidget {
                               ),
                             ),
                             const Divider(height: 24),
-                            _summaryRow(context, OrderTexts.labelMaterialName, materialName),
-                            _summaryRow(context, OrderTexts.labelQuantity, '$quantity개'),
+                            _summaryRow(
+                              context,
+                              OrderTexts.labelMaterialName,
+                              materialName,
+                            ),
+                            _summaryRow(
+                              context,
+                              OrderTexts.labelQuantity,
+                              '$quantity개',
+                            ),
                             _summaryRow(
                               context,
                               OrderTexts.labelTotalPrice,
                               AppFormat.won(totalPrice),
                               isHighlight: true,
                             ),
-                            _summaryRow(context, OrderTexts.labelPaymentMethod, methodLabel),
-                            _summaryRow(context, OrderTexts.labelPickupLocation, pickupLocation),
+                            _summaryRow(
+                              context,
+                              OrderTexts.labelPaymentMethod,
+                              methodLabel,
+                            ),
+                            _summaryRow(
+                              context,
+                              OrderTexts.labelPickupLocation,
+                              pickupLocation,
+                            ),
                             _summaryRow(
                               context,
                               OrderTexts.labelPickupTime,
@@ -164,7 +187,7 @@ class OrderCompleteScreen extends StatelessWidget {
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
+                      minimumSize: const Size.fromHeight(AppTheme.buttonHeight),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTheme.radius),
                       ),
@@ -178,7 +201,7 @@ class OrderCompleteScreen extends StatelessWidget {
                       Navigator.of(context).popUntil((route) => route.isFirst);
                     },
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
+                      minimumSize: const Size.fromHeight(AppTheme.buttonHeight),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTheme.radius),
                       ),

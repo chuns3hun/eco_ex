@@ -20,9 +20,7 @@ class ReviewTexts {
   static const String accumulatedSales = '누적 판매';
   static const String purchaseReviews = '구매 후기';
   static const String noRating = '평가 없음';
-  static const String sortLatest = '최신순';
   static const String purchasedItemPrefix = '구매 상품';
-  static const String reviewNotice = '※ 수거를 완료한 구매자만 후기를 작성할 수 있어요.';
 
   // ---------- 빈 상태 및 안내 문구 ----------
   static const String emptyReviews = '아직 등록된 후기가 없어요';
@@ -75,9 +73,6 @@ class ReviewTexts {
   }
 
   // ---------- 오류 문구 ----------
-  static const String ratingRequired = '1에서 5 사이로 입력해 주세요.';
-  static const String contentTooLong = '500자 이하로 입력해 주세요.';
-  static const String sellerNotFound = '판매자를 찾을 수 없습니다.';
   static const String onlyCompletedCanReview = '수거가 완료된 주문만 후기를 쓸 수 있습니다.';
   static const String alreadyReviewed = '이미 후기를 쓴 주문입니다.';
 }

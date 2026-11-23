@@ -7,10 +7,7 @@ import '../sell/dummy_material_store.dart';
 
 /// 자재 상세와 수거 슬롯 묶음 결과
 class MaterialDetailData {
-  const MaterialDetailData({
-    required this.material,
-    required this.pickupSlots,
-  });
+  const MaterialDetailData({required this.material, required this.pickupSlots});
 
   final MaterialItem material;
   final List<PickupSlot> pickupSlots;
@@ -25,10 +22,10 @@ class DetailService {
     bool? useDummy,
     Duration? dummyDelay,
     DateTime Function()? now,
-  })  : _client = client ?? ApiClient(),
-        _useDummy = useDummy ?? ApiConfig.useDummy,
-        _dummyDelay = dummyDelay ?? const Duration(milliseconds: 300),
-        _now = now ?? DateTime.now;
+  }) : _client = client ?? ApiClient(),
+       _useDummy = useDummy ?? ApiConfig.useDummy,
+       _dummyDelay = dummyDelay ?? const Duration(milliseconds: 300),
+       _now = now ?? DateTime.now;
 
   final ApiClient _client;
   final bool _useDummy;

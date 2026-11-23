@@ -38,7 +38,6 @@ class MypageTexts {
   static const String logoutConfirmTitle = '로그아웃';
   static const String logoutConfirmMessage = '로그아웃 하시겠습니까?';
   static const String cancel = '취소';
-  static const String logoutSuccess = '로그아웃 되었습니다.';
 
   // ── 서식 (수량 '$quantity개' 규칙 준수) ───────────────────────────────────
   static String pieces(int quantity) => '$quantity개';

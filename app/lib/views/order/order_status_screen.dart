@@ -9,6 +9,7 @@ import '../../features/order/order_status_provider.dart';
 import '../../features/order/order_status_service.dart';
 import '../../models/order_item.dart';
 import '../../models/order_status_texts.dart';
+import '../../models/order_texts.dart';
 import '../pickup/pickup_qr_screen.dart';
 import '../review/review_modal.dart';
 import 'order_status_widgets.dart';
@@ -185,7 +186,7 @@ class _OrderStatusContent extends StatelessWidget {
                 ),
                 OrderStatusInfoRow(
                   label: OrderStatusTexts.paymentMethodLabel,
-                  value: OrderStatusTexts.paymentMethod(order.paymentMethod),
+                  value: order.paymentMethod.label,
                 ),
               ],
             ),

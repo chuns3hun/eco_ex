@@ -34,9 +34,7 @@ class OrderTexts {
   // 에러 안내 (PRD 3-g)
   static const String selectSlotError = '수거 시간을 선택해 주세요.';
   static const String invalidQuantityError = '1개 이상 남은 수량 이하로 입력해 주세요.';
-  static const String alreadyReservedError = '이미 예약된 수거 시간입니다.';
   static const String myMaterialOrderError = '내가 등록한 자재는 주문할 수 없습니다.';
-  static const String closedMaterialError = '판매가 끝난 자재입니다.';
   static const String loginRequired = '로그인 후 주문할 수 있어요.';
 
   // 완료 화면 (PRD 4-2)

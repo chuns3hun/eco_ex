@@ -9,10 +9,7 @@ import 'detail_service.dart';
 
 /// 상품 상세 상태 관리 Provider
 class DetailProvider extends ChangeNotifier {
-  DetailProvider({
-    required this.service,
-    this.auth,
-  });
+  DetailProvider({required this.service, this.auth});
 
   final DetailService service;
   final AuthProvider? auth;
@@ -84,7 +81,10 @@ class DetailProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _seller = await service.getSellerProfile(companyId, defaultName: defaultName);
+      _seller = await service.getSellerProfile(
+        companyId,
+        defaultName: defaultName,
+      );
     } catch (_) {
       _sellerError = DetailTexts.sellerError;
     } finally {

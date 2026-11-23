@@ -117,10 +117,7 @@ class ReviewItem {
 
 /// 후기 작성 요청 모델. `POST /api/v1/orders/{order_id}/review/` (#16)
 class ReviewCreateRequest {
-  const ReviewCreateRequest({
-    required this.rating,
-    this.content = '',
-  });
+  const ReviewCreateRequest({required this.rating, this.content = ''});
 
   /// 별점 (1~5 필수)
   final int rating;
@@ -140,8 +137,5 @@ class ReviewCreateRequest {
   }
 
   /// 서버 요청 JSON 모양
-  Map<String, dynamic> toJson() => {
-    'rating': rating,
-    'content': content,
-  };
+  Map<String, dynamic> toJson() => {'rating': rating, 'content': content};
 }

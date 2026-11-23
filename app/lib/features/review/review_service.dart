@@ -15,13 +15,10 @@ import '../sell/dummy_material_store.dart';
 /// - 판매자 후기 목록: GET /sellers/{id}/reviews/ (#19)
 /// - 판매자의 판매 자재: GET /materials/?seller={id} (#6)
 class ReviewService {
-  ReviewService({
-    ApiClient? client,
-    bool? useDummy,
-    Duration? dummyDelay,
-  }) : _client = client ?? ApiClient(),
-       _useDummy = useDummy ?? ApiConfig.useDummy,
-       _dummyDelay = dummyDelay ?? const Duration(milliseconds: 500);
+  ReviewService({ApiClient? client, bool? useDummy, Duration? dummyDelay})
+    : _client = client ?? ApiClient(),
+      _useDummy = useDummy ?? ApiConfig.useDummy,
+      _dummyDelay = dummyDelay ?? const Duration(milliseconds: 500);
 
   final ApiClient _client;
   final bool _useDummy;
@@ -57,10 +54,7 @@ class ReviewService {
         'content': '사진과 상태가 같고 수거 시간도 정확했어요.',
         'created_at': '2026-09-30T16:02:00+09:00',
         'material_name': 'LED 스포트라이트',
-        'seller': {
-          'company_id': 1,
-          'company_name': '(주)그린전시',
-        },
+        'seller': {'company_id': 1, 'company_name': '(주)그린전시'},
         'buyer_name': '김*코',
       },
     ],
@@ -130,7 +124,9 @@ class ReviewService {
             list.add(item);
           } else {
             final current = HomeService.currentPrice(timesale, now);
-            list.add(MaterialItem.fromJson({...json, 'current_price': current}));
+            list.add(
+              MaterialItem.fromJson({...json, 'current_price': current}),
+            );
           }
         }
       }
@@ -174,10 +170,7 @@ class ReviewService {
         );
       }
       if (order.hasReview) {
-        throw const ApiException(
-          ReviewTexts.alreadyReviewed,
-          statusCode: 400,
-        );
+        throw const ApiException(ReviewTexts.alreadyReviewed, statusCode: 400);
       }
 
       // 주문의 후기 작성 상태를 갱신
