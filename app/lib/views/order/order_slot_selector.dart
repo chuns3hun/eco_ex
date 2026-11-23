@@ -84,7 +84,7 @@ class OrderSlotSelector extends StatelessWidget {
               textColor = colors.onPrimary;
               border = BorderSide(color: colors.primary);
             } else {
-              bgColor = colors.surface;
+              bgColor = theme.scaffoldBackgroundColor;
               textColor = colors.onSurface;
               border = BorderSide(color: colors.outlineVariant);
             }

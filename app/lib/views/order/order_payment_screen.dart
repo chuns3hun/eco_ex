@@ -178,7 +178,7 @@ class _OrderPaymentView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: colors.surface,
+                color: theme.scaffoldBackgroundColor,
                 boxShadow: [
                   BoxShadow(
                     color: colors.shadow.withAlpha(10),
@@ -210,7 +210,7 @@ class _OrderPaymentView extends StatelessWidget {
                         ? null
                         : () => _handlePay(context, provider),
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
+                      minimumSize: const Size.fromHeight(AppTheme.buttonHeight),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTheme.radius),
                       ),

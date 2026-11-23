@@ -249,7 +249,7 @@ class PaymentMethodSelector extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(
-              color: isSelected ? colors.primaryContainer : colors.surface,
+              color: isSelected ? colors.primaryContainer : theme.scaffoldBackgroundColor,
               borderRadius: BorderRadius.circular(AppTheme.radius),
               border: Border.all(
                 color: isSelected ? colors.primary : colors.outlineVariant,

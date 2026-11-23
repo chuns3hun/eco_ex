@@ -116,7 +116,7 @@ class OrderCompleteScreen extends StatelessWidget {
                         width: double.infinity,
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: colors.surface,
+                          color: theme.scaffoldBackgroundColor,
                           borderRadius: BorderRadius.circular(AppTheme.radius),
                           border: Border.all(color: colors.outlineVariant),
                         ),
@@ -164,7 +164,7 @@ class OrderCompleteScreen extends StatelessWidget {
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
+                      minimumSize: const Size.fromHeight(AppTheme.buttonHeight),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTheme.radius),
                       ),
@@ -178,7 +178,7 @@ class OrderCompleteScreen extends StatelessWidget {
                       Navigator.of(context).popUntil((route) => route.isFirst);
                     },
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
+                      minimumSize: const Size.fromHeight(AppTheme.buttonHeight),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTheme.radius),
                       ),
