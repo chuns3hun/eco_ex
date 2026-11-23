@@ -39,7 +39,9 @@ class OrderSlotSelector extends StatelessWidget {
         child: Center(
           child: Text(
             OrderTexts.emptySlots,
-            style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
           ),
         ),
       );
@@ -52,7 +54,9 @@ class OrderSlotSelector extends StatelessWidget {
       children: [
         Text(
           OrderTexts.slotTitle,
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         const SizedBox(height: 8),
         GridView.builder(
@@ -109,8 +113,12 @@ class OrderSlotSelector extends StatelessWidget {
                         AppFormat.dateTime(slot.pickupTime),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: textColor,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                          decoration: isClosed ? TextDecoration.lineThrough : null,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          decoration: isClosed
+                              ? TextDecoration.lineThrough
+                              : null,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

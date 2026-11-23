@@ -26,11 +26,9 @@ class SellerProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<ReviewProvider>(
-      create: (_) => (provider ?? ReviewProvider())..loadSellerProfile(companyId),
-      child: _SellerProfileView(
-        companyId: companyId,
-        companyName: companyName,
-      ),
+      create: (_) =>
+          (provider ?? ReviewProvider())..loadSellerProfile(companyId),
+      child: _SellerProfileView(companyId: companyId, companyName: companyName),
     );
   }
 }

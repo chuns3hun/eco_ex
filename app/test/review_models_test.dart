@@ -11,10 +11,7 @@ void main() {
     'content': '사진과 상태가 같고 수거 시간도 정확했어요.',
     'created_at': '2026-09-30T16:02:00+09:00',
     'material_name': '알루미늄 트러스 300각',
-    'seller': {
-      'company_id': 1,
-      'company_name': '그린스테이지',
-    },
+    'seller': {'company_id': 1, 'company_name': '그린스테이지'},
     'buyer_name': '김민지',
   };
 
@@ -46,10 +43,7 @@ void main() {
       expect(serialized['content'], '사진과 상태가 같고 수거 시간도 정확했어요.');
       expect(serialized['material_name'], '알루미늄 트러스 300각');
       expect(serialized['buyer_name'], '김민지');
-      expect(serialized['seller'], {
-        'company_id': 1,
-        'company_name': '그린스테이지',
-      });
+      expect(serialized['seller'], {'company_id': 1, 'company_name': '그린스테이지'});
     });
 
     test('content가 null이거나 비어있어도 빈 문자열로 안전하게 처리한다', () {
@@ -61,25 +55,34 @@ void main() {
     });
 
     test('JSON 객체가 아니거나 필수 필드가 없으면 FormatException을 던진다', () {
-      expect(() => ReviewItem.fromJson('invalid'), throwsA(isA<FormatException>()));
+      expect(
+        () => ReviewItem.fromJson('invalid'),
+        throwsA(isA<FormatException>()),
+      );
 
       final noReviewId = sampleReviewJson()..remove('review_id');
-      expect(() => ReviewItem.fromJson(noReviewId), throwsA(isA<FormatException>()));
+      expect(
+        () => ReviewItem.fromJson(noReviewId),
+        throwsA(isA<FormatException>()),
+      );
 
       final noSeller = sampleReviewJson()..remove('seller');
-      expect(() => ReviewItem.fromJson(noSeller), throwsA(isA<FormatException>()));
+      expect(
+        () => ReviewItem.fromJson(noSeller),
+        throwsA(isA<FormatException>()),
+      );
 
       final badDate = sampleReviewJson()..['created_at'] = 'invalid_date';
-      expect(() => ReviewItem.fromJson(badDate), throwsA(isA<FormatException>()));
+      expect(
+        () => ReviewItem.fromJson(badDate),
+        throwsA(isA<FormatException>()),
+      );
     });
   });
 
   group('ReviewCreateRequest', () {
     test('후기 등록 요청을 올바른 JSON으로 변환한다', () {
-      const request = ReviewCreateRequest(
-        rating: 5,
-        content: '수거 위치가 정확했습니다.',
-      );
+      const request = ReviewCreateRequest(rating: 5, content: '수거 위치가 정확했습니다.');
 
       final json = request.toJson();
       expect(json['rating'], 5);

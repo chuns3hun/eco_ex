@@ -97,11 +97,7 @@ class SellerProfileCard extends StatelessWidget {
                   color: AppTheme.primary,
                   borderRadius: BorderRadius.circular(AppTheme.radius),
                 ),
-                child: Icon(
-                  Icons.eco,
-                  color: colorScheme.onPrimary,
-                  size: 30,
-                ),
+                child: Icon(Icons.eco, color: colorScheme.onPrimary, size: 30),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -260,18 +256,11 @@ class ReviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           // 2. 별점
-          RatingStarsWidget(
-            rating: rating,
-            starSize: 18,
-            readOnly: true,
-          ),
+          RatingStarsWidget(rating: rating, starSize: 18, readOnly: true),
           const SizedBox(height: 10),
           // 3. 후기 내용 (비어 있지 않을 때만)
           if (content.isNotEmpty) ...[
-            Text(
-              content,
-              style: theme.textTheme.bodyMedium,
-            ),
+            Text(content, style: theme.textTheme.bodyMedium),
             const SizedBox(height: 12),
           ],
           // 4. 구매 상품 알약 태그

@@ -33,7 +33,9 @@ class MaterialDetailScreen extends StatelessWidget {
         builder: (ctx, provider, _) {
           final theme = Theme.of(ctx);
           if (provider.isLoading && provider.material == null) {
-            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
           }
           if (provider.error != null && provider.material == null) {
             return Scaffold(
@@ -42,7 +44,11 @@ class MaterialDetailScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.wifi_off_outlined, size: 48, color: theme.colorScheme.onSurfaceVariant),
+                    Icon(
+                      Icons.wifi_off_outlined,
+                      size: 48,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                     const SizedBox(height: 12),
                     Text(provider.error!),
                     const SizedBox(height: 16),

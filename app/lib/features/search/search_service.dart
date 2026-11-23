@@ -69,8 +69,10 @@ class SearchService {
 
     if (params.isEmpty) return '/materials/';
     final query = params.entries
-        .map((e) =>
-            '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}')
+        .map(
+          (e) =>
+              '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}',
+        )
         .join('&');
     return '/materials/?$query';
   }
@@ -84,7 +86,8 @@ class SearchService {
   }) {
     final trimmedQ = q?.trim() ?? '';
     final lowerQ = trimmedQ.toLowerCase();
-    final hasCategory = category != null &&
+    final hasCategory =
+        category != null &&
         category.isNotEmpty &&
         category != SearchTexts.categoryAll;
 

@@ -14,17 +14,23 @@ void main() {
   });
 
   group('ReviewService (더미 모드)', () {
-    test('판매자 1((주)그린전시)의 정보를 성공적으로 가져온다 (판매 중 4, 수거 완료 2, 후기 1개, 별점 5.0)', () async {
-      final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
-      final profile = await service.getSellerProfile(1);
+    test(
+      '판매자 1((주)그린전시)의 정보를 성공적으로 가져온다 (판매 중 4, 수거 완료 2, 후기 1개, 별점 5.0)',
+      () async {
+        final service = ReviewService(
+          useDummy: true,
+          dummyDelay: Duration.zero,
+        );
+        final profile = await service.getSellerProfile(1);
 
-      expect(profile.companyId, 1);
-      expect(profile.companyName, '(주)그린전시');
-      expect(profile.salesCount, 2);
-      expect(profile.reviewCount, 1);
-      expect(profile.ratingAverage, 5.0);
-      expect(profile.sellingCount, 4);
-    });
+        expect(profile.companyId, 1);
+        expect(profile.companyName, '(주)그린전시');
+        expect(profile.salesCount, 2);
+        expect(profile.reviewCount, 1);
+        expect(profile.ratingAverage, 5.0);
+        expect(profile.sellingCount, 4);
+      },
+    );
 
     test('존재하지 않는 판매자 조회 시 예외를 던진다', () async {
       final service = ReviewService(useDummy: true, dummyDelay: Duration.zero);
@@ -114,7 +120,10 @@ void main() {
       expect(newReview.content, '수거 위치 안내가 정확했습니다.');
 
       // 2) DummyOrderStore.markReviewed(orderId) 확인
-      final orderJson = DummyOrderStore.find(orderId, DummyOrderStore.sampleBuyer);
+      final orderJson = DummyOrderStore.find(
+        orderId,
+        DummyOrderStore.sampleBuyer,
+      );
       expect(orderJson['has_review'], isTrue);
 
       // 3) 후기 목록에 추가되었는지 확인 (1개 -> 2개)

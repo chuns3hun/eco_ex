@@ -32,11 +32,7 @@ void main() {
     });
 
     test('fetchOrders 는 DummyOrderStore 의 더미 주문 목록을 반환한다', () async {
-      const buyer = (
-        type: MemberType.individual,
-        id: 1,
-        name: '김에코',
-      );
+      const buyer = (type: MemberType.individual, id: 1, name: '김에코');
       final orders = await svc.fetchOrders(buyer: buyer);
 
       // DummyOrderStore 에는 초기 주문 4개가 있다 (seed)

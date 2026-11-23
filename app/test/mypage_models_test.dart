@@ -95,7 +95,10 @@ void main() {
     });
 
     test('JSON 객체가 아니거나 필수 필드가 없으면 FormatException을 던진다', () {
-      expect(() => UserInfo.fromJson('invalid'), throwsA(isA<FormatException>()));
+      expect(
+        () => UserInfo.fromJson('invalid'),
+        throwsA(isA<FormatException>()),
+      );
 
       final noId = {
         'member_type': 'individual',
@@ -104,11 +107,11 @@ void main() {
       };
       expect(() => UserInfo.fromJson(noId), throwsA(isA<FormatException>()));
 
-      final unknownType = {
-        'member_type': 'unknown',
-        'individual_id': 1,
-      };
-      expect(() => UserInfo.fromJson(unknownType), throwsA(isA<FormatException>()));
+      final unknownType = {'member_type': 'unknown', 'individual_id': 1};
+      expect(
+        () => UserInfo.fromJson(unknownType),
+        throwsA(isA<FormatException>()),
+      );
     });
   });
 

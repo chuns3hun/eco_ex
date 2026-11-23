@@ -20,10 +20,7 @@ void main() {
 
   group('DetailService 테스트', () {
     test('더미 모드: 자재 상세(#7) 및 슬롯 조회 성공', () async {
-      final service = DetailService(
-        useDummy: true,
-        dummyDelay: Duration.zero,
-      );
+      final service = DetailService(useDummy: true, dummyDelay: Duration.zero);
 
       final data = await service.getMaterialDetail(1);
       expect(data.material.materialId, 1);
@@ -32,10 +29,7 @@ void main() {
     });
 
     test('더미 모드: 타임세일 자재(#4) 조회 시 current_price 계산 반영', () async {
-      final service = DetailService(
-        useDummy: true,
-        dummyDelay: Duration.zero,
-      );
+      final service = DetailService(useDummy: true, dummyDelay: Duration.zero);
 
       final data = await service.getMaterialDetail(4);
       expect(data.material.saleType, SaleType.timesale);
@@ -43,22 +37,18 @@ void main() {
     });
 
     test('더미 모드: 존재하지 않는 자재 조회 시 404 ApiException 발생', () async {
-      final service = DetailService(
-        useDummy: true,
-        dummyDelay: Duration.zero,
-      );
+      final service = DetailService(useDummy: true, dummyDelay: Duration.zero);
 
       expect(
         () => service.getMaterialDetail(9999),
-        throwsA(isA<ApiException>().having((e) => e.statusCode, 'statusCode', 404)),
+        throwsA(
+          isA<ApiException>().having((e) => e.statusCode, 'statusCode', 404),
+        ),
       );
     });
 
     test('더미 모드: 판매자 프로필(#18) 조회 성공', () async {
-      final service = DetailService(
-        useDummy: true,
-        dummyDelay: Duration.zero,
-      );
+      final service = DetailService(useDummy: true, dummyDelay: Duration.zero);
 
       final seller = await service.getSellerProfile(1, defaultName: '(주)그린전시');
       expect(seller.companyId, 1);
@@ -119,18 +109,16 @@ void main() {
       tester.view.physicalSize = const Size(400, 1800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: child,
-        ),
-      );
+      await tester.pumpWidget(MaterialApp(theme: AppTheme.light, home: child));
       await tester.pumpAndSettle();
     }
 
     testWidgets('DetailService를 통해 실제 더미 자재 상세 로드 및 렌더링', (tester) async {
       final service = DetailService(useDummy: true, dummyDelay: Duration.zero);
-      await openScreen(tester, MaterialDetailScreen(materialId: 1, service: service));
+      await openScreen(
+        tester,
+        MaterialDetailScreen(materialId: 1, service: service),
+      );
 
       expect(find.text('MDF 합판 패널'), findsOneWidget);
       expect(find.text('#목재'), findsOneWidget);
@@ -140,9 +128,15 @@ void main() {
 
     testWidgets('즉시 구매 버튼 클릭 시 OrderPaymentScreen으로 화면 이동', (tester) async {
       final service = DetailService(useDummy: true, dummyDelay: Duration.zero);
-      await openScreen(tester, MaterialDetailScreen(materialId: 1, service: service));
+      await openScreen(
+        tester,
+        MaterialDetailScreen(materialId: 1, service: service),
+      );
 
-      final buyButton = find.widgetWithText(FilledButton, DetailTexts.buyButton);
+      final buyButton = find.widgetWithText(
+        FilledButton,
+        DetailTexts.buyButton,
+      );
       expect(buyButton, findsOneWidget);
 
       await tester.tap(buyButton);
