@@ -44,7 +44,6 @@ class PickupQrTexts {
   static const String loginRequired = '로그인이 필요합니다.';
   static const String emptyQrCode = 'QR 번호를 입력해 주세요.';
   static const String sellerOnly = '판매자만 수거를 시작할 수 있습니다.';
-  static const String buyerOnly = '구매자만 수거 완료를 처리할 수 있습니다.';
   static const String loadOrderFirst = '주문 정보를 먼저 불러와 주세요.';
   static const String pickupStarted = '수거가 시작되었습니다.';
   static const String pickupCompleted = '수거가 완료되었습니다.';

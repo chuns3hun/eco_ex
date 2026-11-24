@@ -5,7 +5,6 @@ import '../../core/app_theme.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/pickup/pickup_qr_provider.dart';
 import '../../features/pickup/pickup_qr_service.dart';
-import '../../models/member_type.dart';
 import '../../models/order_item.dart';
 import '../../models/pickup_qr_texts.dart';
 import 'pickup_qr_widgets.dart';
@@ -113,8 +112,6 @@ class _PickupQrView extends StatelessWidget {
       );
     }
 
-    final isBuyer = provider.auth?.memberType == MemberType.individual;
-
     return Scaffold(
       appBar: AppBar(title: const Text(PickupQrTexts.screenTitle)),
       body: SafeArea(
@@ -209,9 +206,9 @@ class _PickupQrView extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // 구매자만, 수거 완료 전까지 보인다. 수거 중일 때만 눌린다.
-                  if (isBuyer &&
-                      order.orderStatus != OrderStatus.completed) ...[
+                  // 수거 완료 전까지 보이고, 수거 중일 때만 눌린다.
+                  // (개인·기업 구매자 모두. 구매자인지는 서버가 판단한다)
+                  if (order.orderStatus != OrderStatus.completed) ...[
                     SizedBox(
                       width: double.infinity,
                       height: AppTheme.buttonHeight,

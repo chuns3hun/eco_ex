@@ -160,16 +160,16 @@ class ApiClient {
 
   String _errorMessage(int code, dynamic json) {
     if (code == 401) return unauthorizedError;
-    if (code == 403) return forbiddenError;
     if (code == 404) return notFoundError;
     if (code >= 500) return serverError;
-    // 400 등: 서버가 보낸 안내(detail 또는 message)가 있으면 그대로 쓴다.
+    // 400·403: 서버가 보낸 안내(detail 또는 message)가 있으면 그대로 쓴다.
+    // 예: 403 "내 주문만 완료할 수 있습니다."
     if (json is Map) {
       for (final key in ['detail', 'message']) {
         final value = json[key];
         if (value is String && value.isNotEmpty) return value;
       }
     }
-    return badRequestError;
+    return code == 403 ? forbiddenError : badRequestError;
   }
 }

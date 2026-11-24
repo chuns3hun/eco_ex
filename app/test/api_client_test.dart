@@ -148,6 +148,12 @@ void main() {
         (await failWith(jsonResponse({}, 403))).message,
         ApiClient.forbiddenError,
       );
+      // 403에 서버 안내가 있으면 그대로 보여 준다
+      expect(
+        (await failWith(jsonResponse({'detail': '내 주문만 완료할 수 있습니다.'}, 403)))
+            .message,
+        '내 주문만 완료할 수 있습니다.',
+      );
       expect(
         (await failWith(jsonResponse({}, 404))).message,
         ApiClient.notFoundError,
