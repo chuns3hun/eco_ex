@@ -18,8 +18,8 @@ void main() {
   // 저장된 토큰이 없는 상태로 시작한다.
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
-  test('서버 주소와 더미 모드 기본값', () {
-    expect(ApiConfig.baseUrl, 'http://10.0.2.2:8000/api/v1');
+  test('서버 주소, 테스트에서는 더미 모드(flutter_test_config)', () {
+    expect(ApiConfig.baseUrl, 'http://34.64.156.240:8000/api/v1');
     expect(ApiConfig.useDummy, isTrue);
     expect(ApiConfig.timeout, const Duration(seconds: 15));
   });
@@ -29,7 +29,10 @@ void main() {
       final client = ApiClient(
         client: MockClient((request) async {
           if (request.method != 'GET') return http.Response('', 405);
-          expect(request.url.toString(), 'http://10.0.2.2:8000/api/v1/health/');
+          expect(
+            request.url.toString(),
+            'http://34.64.156.240:8000/api/v1/health/',
+          );
           expect(request.headers.containsKey('Authorization'), isFalse);
           return jsonResponse({'status': 'ok', 'name': '에코엑스'}, 200);
         }),
