@@ -34,6 +34,16 @@ class SignupTest(TestCase):
         member = CompanyMember.objects.get(pk=body['company_id'])
         self.assertTrue(check_password(PASSWORD, member.password_hash))  # 해시로 저장
 
+    def test_signup_ignores_old_token(self):
+        # 옛 토큰이 붙어 와도 회원가입은 된다
+        response = client_for().post(
+            '/api/v1/auth/company/signup/',
+            COMPANY,
+            HTTP_AUTHORIZATION='Bearer dummy-access-company-1',
+        )
+
+        self.assertEqual(response.status_code, 201)
+
     def test_business_number_must_be_10_digits(self):
         data = {**COMPANY, 'business_number': '123-45-67890'}
         response = client_for().post('/api/v1/auth/company/signup/', data)
@@ -85,6 +95,16 @@ class LoginTest(TestCase):
         self.assertEqual(body['name'], '(주)그린전시')
         self.assertIn('access', body)
         self.assertIn('refresh', body)
+
+    def test_login_ignores_old_token(self):
+        # 앱에 남아 있던 옛(더미) 토큰이 헤더에 붙어 와도 비밀번호로 로그인된다
+        response = client_for().post(
+            '/api/v1/auth/login/',
+            {'member_type': 'company', 'email': 'green@example.com', 'password': PASSWORD},
+            HTTP_AUTHORIZATION='Bearer dummy-access-company-1',
+        )
+
+        self.assertEqual(response.status_code, 200)
 
     def test_wrong_password(self):
         response = self.login('company', 'green@example.com', 'wrong-password')

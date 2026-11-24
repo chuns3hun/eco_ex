@@ -18,8 +18,8 @@ void main() {
   // 저장된 토큰이 없는 상태로 시작한다.
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
-  test('서버 주소와 더미 모드 기본값', () {
-    expect(ApiConfig.baseUrl, 'http://10.0.2.2:8000/api/v1');
+  test('서버 주소, 테스트에서는 더미 모드(flutter_test_config)', () {
+    expect(ApiConfig.baseUrl, 'http://34.64.156.240:8000/api/v1');
     expect(ApiConfig.useDummy, isTrue);
     expect(ApiConfig.timeout, const Duration(seconds: 15));
   });
@@ -29,7 +29,10 @@ void main() {
       final client = ApiClient(
         client: MockClient((request) async {
           if (request.method != 'GET') return http.Response('', 405);
-          expect(request.url.toString(), 'http://10.0.2.2:8000/api/v1/health/');
+          expect(
+            request.url.toString(),
+            'http://34.64.156.240:8000/api/v1/health/',
+          );
           expect(request.headers.containsKey('Authorization'), isFalse);
           return jsonResponse({'status': 'ok', 'name': '에코엑스'}, 200);
         }),
@@ -145,6 +148,12 @@ void main() {
         (await failWith(jsonResponse({}, 403))).message,
         ApiClient.forbiddenError,
       );
+      // 403에 서버 안내가 있으면 그대로 보여 준다
+      expect(
+        (await failWith(jsonResponse({'detail': '내 주문만 완료할 수 있습니다.'}, 403)))
+            .message,
+        '내 주문만 완료할 수 있습니다.',
+      );
       expect(
         (await failWith(jsonResponse({}, 404))).message,
         ApiClient.notFoundError,
@@ -239,5 +248,29 @@ void main() {
         ),
       );
     });
+  });
+
+  test('로그인 만료: 토큰을 붙인 요청의 401만 알린다 (로그인 요청·토큰 없음은 제외)', () async {
+    var calls = 0;
+    ApiClient.onSessionExpired = () => calls++;
+    addTearDown(() => ApiClient.onSessionExpired = null);
+
+    Future<void> send(String path, {String? token}) async {
+      final client = ApiClient(
+        readToken: () async => token,
+        client: MockClient((_) async => jsonResponse({}, 401)),
+      );
+      try {
+        await client.post(path);
+      } on ApiException {
+        // 401은 그대로 ApiException으로도 나온다
+      }
+    }
+
+    await send('/orders/', token: 'expired'); // 만료된 토큰 → 알림
+    expect(calls, 1);
+    await send('/auth/login/', token: 'old'); // 로그인 요청의 401(비밀번호 틀림) → 알리지 않음
+    await send('/orders/'); // 토큰 없이 401 → 알리지 않음
+    expect(calls, 1);
   });
 }

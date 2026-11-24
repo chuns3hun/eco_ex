@@ -102,6 +102,43 @@ void main() {
       expect(find.text('판매자 확인'), findsNothing);
     });
 
+    testWidgets('기업 회원도 구매자면 수거 완료 버튼이 보이고 완료할 수 있다', (tester) async {
+      // 다른 기업(2번)이 (주)그린전시 자재를 사고, 판매자가 QR을 확인해 수거 중으로
+      const companyBuyer = (type: MemberType.company, id: 2, name: '(주)다른기업');
+      final json = DummyOrderStore.create(
+        const OrderRequest(
+          materialId: 1,
+          pickupId: 2,
+          quantity: 1,
+          paymentMethod: PaymentMethod.card,
+        ),
+        companyBuyer,
+      );
+      final order = OrderItem.fromJson(json);
+      DummyOrderStore.scan(order.qrCode, (
+        type: MemberType.company,
+        id: 1,
+        name: '(주)그린전시',
+      ));
+
+      await openScreen(
+        tester,
+        PickupQrScreen(orderId: order.orderId, service: fastService()),
+        type: companyBuyer.type,
+        id: companyBuyer.id,
+        name: companyBuyer.name,
+      );
+
+      expect(completeButton(tester).onPressed, isNotNull);
+
+      await tester.tap(find.byKey(const Key('pickup_qr_complete_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(PickupQrTexts.close).last);
+      await tester.pumpAndSettle();
+
+      expect(find.text(PickupQrTexts.completed), findsOneWidget);
+    });
+
     testWidgets('수거 중: 현장 수거 완료 → 확인 창 → 수거 완료', (tester) async {
       await openReceipt(tester, 2);
 

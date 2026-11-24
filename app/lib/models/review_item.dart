@@ -80,8 +80,9 @@ class ReviewItem {
       throw const FormatException('seller.company_name이 없거나 비어 있음');
     }
 
+    // "2026-09-30T16:02:00+09:00" → 폰 시각 (자재·주문 모델과 같은 방식)
     final createdAtRaw = requireString('created_at');
-    final createdAt = DateTime.tryParse(createdAtRaw);
+    final createdAt = DateTime.tryParse(createdAtRaw)?.toLocal();
     if (createdAt == null) {
       throw FormatException('created_at 날짜 형식이 올바르지 않음: $createdAtRaw');
     }

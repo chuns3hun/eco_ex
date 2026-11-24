@@ -1,6 +1,11 @@
+import 'package:app/core/api_client.dart';
+import 'package:app/features/auth/auth_provider.dart';
 import 'package:app/main.dart';
+import 'package:app/models/login_texts.dart';
+import 'package:app/models/member_type.dart';
 import 'package:app/views/login/login_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -119,5 +124,31 @@ void main() {
       const Offset(0, -100),
     );
     expect(find.text('회원가입'), findsOneWidget);
+  });
+
+  testWidgets('로그인 만료(401)면 토큰을 지우고 로그인 화면으로, 안내는 한 번만', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final auth = AuthProvider()
+      ..setMember(memberType: MemberType.individual, memberId: 1, name: '김에코');
+    await tester.pumpWidget(EcoExApp(authProvider: auth));
+    await tester.pumpAndSettle();
+
+    // 로그인 화면 위로 다른 화면이 열려 있는 상태
+    Navigator.of(tester.element(find.byType(LoginScreen))).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('다른 화면')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 여러 요청이 동시에 401이어도
+    ApiClient.onSessionExpired!();
+    ApiClient.onSessionExpired!();
+    await tester.pumpAndSettle();
+
+    expect(auth.isLoggedIn, isFalse);
+    expect(find.text('다른 화면'), findsNothing);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.text(LoginTexts.sessionExpired), findsOneWidget);
   });
 }

@@ -122,12 +122,7 @@ class PickupQrProvider extends ChangeNotifier {
       return null;
     }
 
-    if (member.type != MemberType.individual) {
-      _error = PickupQrTexts.buyerOnly;
-      notifyListeners();
-      return null;
-    }
-
+    // 구매자인지(개인·기업 모두 가능)는 서버가 판단한다. 아니면 403 문구가 그대로 나온다.
     if (currentOrder.orderStatus != OrderStatus.pickingUp) {
       _error = PickupQrTexts.pickupStartRequired;
       notifyListeners();

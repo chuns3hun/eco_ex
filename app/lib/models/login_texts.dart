@@ -21,6 +21,9 @@ class LoginTexts {
   static const String emptyFields = '이메일과 비밀번호를 입력해 주세요';
   static const String wrongCredentials = '이메일 또는 비밀번호가 올바르지 않습니다';
 
+  /// 로그인한 뒤 토큰이 만료되어 로그인 화면으로 돌아왔을 때
+  static const String sessionExpired = '로그인이 만료되었습니다. 다시 로그인해 주세요.';
+
   /// 토큰 저장 실패처럼 예상하지 못한 오류
   static const String unknownError = '로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.';
 }
