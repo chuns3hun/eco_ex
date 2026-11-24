@@ -28,7 +28,10 @@ void main() {
       expect(item.sellerCompanyId, 1);
       expect(item.sellerCompanyName, '그린스테이지');
       expect(item.buyerName, '김민지');
-      expect(item.createdAt, DateTime.parse('2026-09-30T16:02:00+09:00'));
+      expect(
+        item.createdAt,
+        DateTime.parse('2026-09-30T16:02:00+09:00').toLocal(),
+      );
       expect(item.createdAtFormatted, '2026.09.30');
     });
 
