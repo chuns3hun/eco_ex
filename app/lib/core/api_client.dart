@@ -53,6 +53,10 @@ class ApiClient {
   /// 저장된 access 토큰을 읽는 함수. 기본은 token_storage에서 읽는다.
   final Future<String?> Function() readToken;
 
+  /// 로그인한 뒤 401(토큰 만료·잘못된 토큰)이 오면 부른다.
+  /// 앱 시작(main.dart)에서 "토큰 지우고 로그인 화면으로"를 넣는다. 화면마다 처리하지 않는다.
+  static void Function()? onSessionExpired;
+
   static const String connectionError = '서버에 연결할 수 없습니다.';
   static const String timeoutError = '서버 응답이 늦어요. 잠시 후 다시 시도해 주세요.';
   static const String unauthorizedError = '로그인이 필요합니다.';
@@ -124,6 +128,11 @@ class ApiClient {
     final dynamic json = _decode(response);
     final code = response.statusCode;
     if (code >= 200 && code < 300) return json;
+    // 토큰을 붙인 요청이 401이면 로그인이 만료된 것. 로그인 요청 자체의 401(비밀번호 틀림)은 빼고.
+    final isLogin = request.url.path.endsWith('/auth/login/');
+    if (code == 401 && token != null && token.isNotEmpty && !isLogin) {
+      onSessionExpired?.call();
+    }
     throw ApiException(
       _errorMessage(code, json),
       statusCode: code,

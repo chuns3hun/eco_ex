@@ -249,4 +249,28 @@ void main() {
       );
     });
   });
+
+  test('로그인 만료: 토큰을 붙인 요청의 401만 알린다 (로그인 요청·토큰 없음은 제외)', () async {
+    var calls = 0;
+    ApiClient.onSessionExpired = () => calls++;
+    addTearDown(() => ApiClient.onSessionExpired = null);
+
+    Future<void> send(String path, {String? token}) async {
+      final client = ApiClient(
+        readToken: () async => token,
+        client: MockClient((_) async => jsonResponse({}, 401)),
+      );
+      try {
+        await client.post(path);
+      } on ApiException {
+        // 401은 그대로 ApiException으로도 나온다
+      }
+    }
+
+    await send('/orders/', token: 'expired'); // 만료된 토큰 → 알림
+    expect(calls, 1);
+    await send('/auth/login/', token: 'old'); // 로그인 요청의 401(비밀번호 틀림) → 알리지 않음
+    await send('/orders/'); // 토큰 없이 401 → 알리지 않음
+    expect(calls, 1);
+  });
 }
