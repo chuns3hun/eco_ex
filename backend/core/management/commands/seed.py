@@ -62,19 +62,22 @@ class Command(BaseCommand):
         ))
 
     def make_accounts(self):
-        """예시 계정 2개. 이미 있으면 그대로 쓴다."""
+        """예시 계정 2개. 이미 있으면 그대로 쓰되, 비밀번호는 늘 test1234로 다시 맞춘다.
+        (예전에 다른 비밀번호로 만든 계정이 있어도 발표 계정으로 로그인되게)"""
         person, _ = IndividualMember.objects.get_or_create(
             email='personal@ecoex.com',
-            defaults={'name': '김에코', 'password_hash': make_password(PASSWORD)},
+            defaults={'name': '김에코'},
         )
         company, _ = CompanyMember.objects.get_or_create(
             email='company@ecoex.com',
             defaults={
                 'company_name': '(주)그린전시', 'business_number': '1234567890',
                 'manager_name': '박대표', 'industry': '공간 · 인테리어 전시',
-                'password_hash': make_password(PASSWORD),
             },
         )
+        for member in (person, company):
+            member.password_hash = make_password(PASSWORD)
+            member.save(update_fields=['password_hash'])
         return person, company
 
     def delete_old(self, person, company):

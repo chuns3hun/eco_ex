@@ -2,7 +2,7 @@
 import io
 import re
 
-from django.contrib.auth.hashers import check_password
+from django.contrib.auth.hashers import check_password, make_password
 from django.core.management import call_command
 from django.test import TestCase
 
@@ -43,6 +43,16 @@ class SeedTest(TestCase):
         for order in orders:
             self.assertRegex(order.qr_code, rf'^EX-\d{{6}}-{order.order_id:04d}$')
             self.assertEqual(order.payment.payment_amount, order.order_price)
+
+    def test_password_is_reset(self):
+        # 예시 계정 비밀번호가 바뀌어 있어도 seed를 다시 하면 test1234로 돌아온다
+        self.person.password_hash = make_password('other-password')
+        self.person.save()
+
+        seed()
+
+        self.person.refresh_from_db()
+        self.assertTrue(check_password('test1234', self.person.password_hash))
 
     def test_run_again(self):
         other = make_company(email='other@example.com', number='1111111111')
