@@ -2,7 +2,7 @@ from django.contrib.auth.hashers import check_password
 from django.db import connection
 from django.http import JsonResponse
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -53,6 +53,7 @@ def health_db(request):
 
 
 @api_view(['POST'])
+@authentication_classes([])  # 남아 있는 옛 토큰이 붙어 와도 검사하지 않는다
 @permission_classes([AllowAny])
 def company_signup(request):
     serializer = CompanySignupSerializer(data=request.data)
@@ -62,6 +63,7 @@ def company_signup(request):
 
 
 @api_view(['POST'])
+@authentication_classes([])  # 남아 있는 옛 토큰이 붙어 와도 검사하지 않는다
 @permission_classes([AllowAny])
 def individual_signup(request):
     serializer = IndividualSignupSerializer(data=request.data)
@@ -71,6 +73,7 @@ def individual_signup(request):
 
 
 @api_view(['POST'])
+@authentication_classes([])  # 남아 있는 옛 토큰이 붙어 와도 검사하지 않는다
 @permission_classes([AllowAny])
 def login(request):
     serializer = LoginSerializer(data=request.data)
