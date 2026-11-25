@@ -23,17 +23,17 @@ class OrderStatusBadge extends StatelessWidget {
 
     switch (status) {
       case OrderStatus.waiting:
-        text = MypageTexts.statusWaiting;
+        text = OrderStatus.waiting.label;
         bgColor = Colors.transparent;
         textColor = AppTheme.primary;
         border = Border.all(color: AppTheme.primary);
       case OrderStatus.pickingUp:
-        text = MypageTexts.statusPickingUp;
+        text = OrderStatus.pickingUp.label;
         bgColor = AppTheme.primary;
         textColor = colorScheme.onPrimary;
         border = null;
       case OrderStatus.completed:
-        text = MypageTexts.statusCompleted;
+        text = OrderStatus.completed.label;
         bgColor = colorScheme.surfaceContainerHighest;
         textColor = colorScheme.onSurfaceVariant;
         border = null;

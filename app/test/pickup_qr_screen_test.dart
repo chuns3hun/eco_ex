@@ -96,7 +96,7 @@ void main() {
 
       expect(find.byType(QrImageView), findsOneWidget);
       expect(find.text(qrOf(1)), findsOneWidget);
-      expect(find.text(PickupQrTexts.waiting), findsOneWidget);
+      expect(find.text(OrderStatus.waiting.label), findsOneWidget);
       expect(find.text(PickupQrTexts.completePickup), findsOneWidget);
       expect(completeButton(tester).onPressed, isNull);
       // 앱바에 판매자 버튼이 없다
@@ -137,13 +137,13 @@ void main() {
       await tester.tap(find.text(PickupQrTexts.close).last);
       await tester.pumpAndSettle();
 
-      expect(find.text(PickupQrTexts.completed), findsOneWidget);
+      expect(find.text(OrderStatus.completed.label), findsOneWidget);
     });
 
     testWidgets('수거 중: 현장 수거 완료 → 확인 창 → 수거 완료', (tester) async {
       await openReceipt(tester, 2);
 
-      expect(find.text(PickupQrTexts.pickingUp), findsOneWidget);
+      expect(find.text(OrderStatus.pickingUp.label), findsOneWidget);
       expect(completeButton(tester).onPressed, isNotNull);
 
       await tester.tap(find.byKey(const Key('pickup_qr_complete_btn')));
@@ -153,7 +153,7 @@ void main() {
       await tester.tap(find.text(PickupQrTexts.close).last); // 확인 창의 "확인"
       await tester.pumpAndSettle();
 
-      expect(find.text(PickupQrTexts.completed), findsOneWidget);
+      expect(find.text(OrderStatus.completed.label), findsOneWidget);
       expect(find.byKey(const Key('pickup_qr_complete_btn')), findsNothing);
       expect(statusOf(2), OrderStatus.completed.serverValue);
     });
@@ -161,7 +161,7 @@ void main() {
     testWidgets('수거 완료: 현장 수거 완료 버튼이 없다', (tester) async {
       await openReceipt(tester, 3);
 
-      expect(find.text(PickupQrTexts.completed), findsOneWidget);
+      expect(find.text(OrderStatus.completed.label), findsOneWidget);
       expect(find.byKey(const Key('pickup_qr_complete_btn')), findsNothing);
     });
 

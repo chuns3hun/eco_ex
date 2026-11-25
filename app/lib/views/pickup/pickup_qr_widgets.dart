@@ -87,17 +87,17 @@ class PickupQrStatusBadge extends StatelessWidget {
 
     final (label, background, foreground) = switch (status) {
       OrderStatus.waiting => (
-        PickupQrTexts.waiting,
+        OrderStatus.waiting.label,
         colors.secondaryContainer,
         colors.onSecondaryContainer,
       ),
       OrderStatus.pickingUp => (
-        PickupQrTexts.pickingUp,
+        OrderStatus.pickingUp.label,
         colors.primaryContainer,
         colors.onPrimaryContainer,
       ),
       OrderStatus.completed => (
-        PickupQrTexts.completed,
+        OrderStatus.completed.label,
         colors.tertiaryContainer,
         colors.onTertiaryContainer,
       ),
