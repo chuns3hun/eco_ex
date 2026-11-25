@@ -38,7 +38,6 @@ class PickupQrTexts {
   static const String completePickup = '현장 수거 완료';
   static const String close = '확인';
   static const String cancel = '취소';
-  static const String retry = '다시 시도';
 
   // 메시지
   static const String loginRequired = '로그인이 필요합니다.';

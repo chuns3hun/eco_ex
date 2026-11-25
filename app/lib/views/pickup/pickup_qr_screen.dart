@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/pickup/pickup_qr_provider.dart';
 import '../../features/pickup/pickup_qr_service.dart';
+import '../../models/common_texts.dart';
 import '../../models/order_item.dart';
 import '../../models/pickup_qr_texts.dart';
 import 'pickup_qr_widgets.dart';
@@ -104,7 +105,7 @@ class _PickupQrView extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => provider.load(orderId),
-                child: const Text(PickupQrTexts.retry),
+                child: const Text(CommonTexts.retry),
               ),
             ],
           ],

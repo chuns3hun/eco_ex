@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../features/review/review_provider.dart';
+import '../../models/common_texts.dart';
 import '../../models/review_texts.dart';
 import 'review_widgets.dart';
 import 'seller_materials_screen.dart';
@@ -134,7 +135,7 @@ class _SellerProfileView extends StatelessWidget {
             const SizedBox(height: 12),
             OutlinedButton(
               onPressed: () => provider.loadSellerProfile(companyId),
-              child: const Text(ReviewTexts.retryButton),
+              child: const Text(CommonTexts.retry),
             ),
           ],
         ),

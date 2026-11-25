@@ -7,6 +7,7 @@ import '../../features/auth/auth_provider.dart';
 import '../../features/order/dummy_order_store.dart';
 import '../../features/order/order_status_provider.dart';
 import '../../features/order/order_status_service.dart';
+import '../../models/common_texts.dart';
 import '../../models/order_item.dart';
 import '../../models/order_status_texts.dart';
 import '../../models/order_texts.dart';
@@ -123,7 +124,7 @@ class _OrderStatusContent extends StatelessWidget {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () => provider.loadOrder(orderId, member: member!),
-              child: const Text(OrderStatusTexts.retry),
+              child: const Text(CommonTexts.retry),
             ),
           ],
         ),

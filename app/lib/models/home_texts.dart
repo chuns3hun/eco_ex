@@ -20,7 +20,6 @@ class HomeTexts {
   static const String emptyAll = '아직 판매 중인 자재가 없어요';
   static const String emptyFixed = '판매 중인 전시 자재가 없어요';
   static const String emptyTimesale = '진행 중인 타임세일이 없어요';
-  static const String retryButton = '다시 시도';
 
   /// 예상하지 못한 오류
   static const String unknownError = '목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';

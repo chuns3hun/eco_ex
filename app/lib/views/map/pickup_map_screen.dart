@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../features/map/pickup_map_provider.dart';
 import '../../features/map/pickup_map_service.dart';
+import '../../models/common_texts.dart';
 import '../../models/material.dart';
 import '../../models/pickup_map_texts.dart';
 import '../detail/material_detail_screen.dart';
@@ -83,7 +84,7 @@ class _PickupMapViewState extends State<_PickupMapView> {
             const SizedBox(height: 12),
             FilledButton(
               onPressed: provider.load,
-              child: const Text(PickupMapTexts.retry),
+              child: const Text(CommonTexts.retry),
             ),
           ],
         ),

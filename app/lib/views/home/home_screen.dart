@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../features/home/home_provider.dart';
 import '../../features/home/home_service.dart';
+import '../../models/common_texts.dart';
 import '../../models/home_texts.dart';
 import '../../models/material.dart';
 import '../../models/search_texts.dart';
@@ -142,7 +143,7 @@ class _HomeViewState extends State<_HomeView> {
           key: const Key('home_error'),
           icon: Icons.wifi_off_outlined,
           text: error,
-          buttonText: HomeTexts.retryButton,
+          buttonText: CommonTexts.retry,
           onButton: provider.load,
         ),
       ];

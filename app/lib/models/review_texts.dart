@@ -14,7 +14,6 @@ class ReviewTexts {
 
   // ---------- 버튼 문구 ----------
   static const String submitReviewButton = '후기 등록하기';
-  static const String retryButton = '다시 시도';
 
   // ---------- 프로필 및 통계 라벨 ----------
   static const String accumulatedSales = '누적 판매';

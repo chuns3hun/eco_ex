@@ -30,9 +30,6 @@ class MypageTexts {
   static const String emptyOrdersTitle = '아직 주문 내역이 없어요';
   static const String emptyOrdersSubtitle = '자재를 구매하면 이곳에서 주문 내역을 확인할 수 있어요';
 
-  // ── 오류 및 재시도 ─────────────────────────────────────────────────────────
-  static const String retry = '다시 시도';
-
   // ── 로그아웃 ───────────────────────────────────────────────────────────────
   static const String logout = '로그아웃';
   static const String logoutConfirmTitle = '로그아웃';

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/mypage/mypage_provider.dart';
+import '../../models/common_texts.dart';
 import '../../models/member_type.dart';
 import '../../models/mypage_texts.dart';
 import '../../models/order_item.dart';
@@ -256,7 +257,7 @@ class _ErrorView extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text(MypageTexts.retry),
+              label: const Text(CommonTexts.retry),
             ),
           ],
         ),

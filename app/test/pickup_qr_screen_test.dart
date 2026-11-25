@@ -4,6 +4,7 @@ import 'package:app/features/auth/auth_provider.dart';
 import 'package:app/features/order/dummy_order_store.dart';
 import 'package:app/features/pickup/pickup_qr_service.dart';
 import 'package:app/features/sell/dummy_material_store.dart';
+import 'package:app/models/common_texts.dart';
 import 'package:app/models/member_type.dart';
 import 'package:app/models/order_item.dart';
 import 'package:app/models/pickup_qr_texts.dart';
@@ -168,7 +169,7 @@ void main() {
       await openReceipt(tester, 999);
 
       expect(find.text(ApiClient.notFoundError), findsOneWidget);
-      expect(find.text(PickupQrTexts.retry), findsOneWidget);
+      expect(find.text(CommonTexts.retry), findsOneWidget);
     });
   });
 
