@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/simple_page.dart';
 import '../../features/map/pickup_map_provider.dart';
 import '../../features/map/pickup_map_service.dart';
 import '../../models/common_texts.dart';
@@ -59,25 +60,21 @@ class _PickupMapViewState extends State<_PickupMapView> {
     );
   }
 
-  /// 앱바만 있는 안내 화면 (로딩·오류·자재 없음)
-  Widget _simplePage(Widget body) {
-    return Scaffold(
-      appBar: AppBar(title: const Text(PickupMapTexts.screenTitle)),
-      body: Center(child: body),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PickupMapProvider>();
 
     if (provider.isLoading && !provider.hasLoaded) {
-      return _simplePage(const CircularProgressIndicator());
+      return SimplePage(
+        title: PickupMapTexts.screenTitle,
+        child: const CircularProgressIndicator(),
+      );
     }
 
     if (provider.error != null && !provider.hasLoaded) {
-      return _simplePage(
-        Column(
+      return SimplePage(
+        title: PickupMapTexts.screenTitle,
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(provider.error!),
@@ -92,7 +89,10 @@ class _PickupMapViewState extends State<_PickupMapView> {
     }
 
     if (provider.items.isEmpty) {
-      return _simplePage(const Text(PickupMapTexts.emptyMaterials));
+      return SimplePage(
+        title: PickupMapTexts.screenTitle,
+        child: const Text(PickupMapTexts.emptyMaterials),
+      );
     }
 
     final groups = provider.groups;

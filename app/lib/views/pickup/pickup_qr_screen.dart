@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/simple_page.dart';
 import '../../core/app_theme.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/pickup/pickup_qr_provider.dart';
@@ -74,14 +75,6 @@ class _PickupQrView extends StatelessWidget {
     );
   }
 
-  /// 앱바만 있는 안내 화면 (로딩·오류·로그인 안 됨)
-  Widget _simplePage(Widget body) {
-    return Scaffold(
-      appBar: AppBar(title: const Text(PickupQrTexts.screenTitle)),
-      body: Center(child: body),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -90,14 +83,18 @@ class _PickupQrView extends StatelessWidget {
     final order = provider.order;
 
     if (provider.isLoading && order == null) {
-      return _simplePage(const CircularProgressIndicator());
+      return SimplePage(
+        title: PickupQrTexts.screenTitle,
+        child: const CircularProgressIndicator(),
+      );
     }
 
     if (order == null) {
       // 로그인 안 됨이면 다시 시도 버튼 없이 안내만
       final loggedIn = provider.auth?.memberType != null;
-      return _simplePage(
-        Column(
+      return SimplePage(
+        title: PickupQrTexts.screenTitle,
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(provider.error ?? PickupQrTexts.loadOrderFirst),

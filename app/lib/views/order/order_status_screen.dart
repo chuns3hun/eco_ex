@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/simple_page.dart';
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../features/auth/auth_provider.dart';
@@ -91,33 +92,32 @@ class _OrderStatusContent extends StatelessWidget {
     }
   }
 
-  /// 앱바만 있는 안내 화면 (로딩·오류·빈 화면)
-  Widget _simplePage(Widget body) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(OrderStatusTexts.title),
-        centerTitle: true,
-      ),
-      body: Center(child: body),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<OrderStatusProvider>();
     final order = provider.order;
 
     if (member == null) {
-      return _simplePage(const Text(OrderStatusTexts.loginRequired));
+      return SimplePage(
+        title: OrderStatusTexts.title,
+        centerTitle: true,
+        child: const Text(OrderStatusTexts.loginRequired),
+      );
     }
 
     if (provider.isLoading && order == null) {
-      return _simplePage(const CircularProgressIndicator());
+      return SimplePage(
+        title: OrderStatusTexts.title,
+        centerTitle: true,
+        child: const CircularProgressIndicator(),
+      );
     }
 
     if (provider.error != null && order == null) {
-      return _simplePage(
-        Column(
+      return SimplePage(
+        title: OrderStatusTexts.title,
+        centerTitle: true,
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(provider.error!),
@@ -132,7 +132,11 @@ class _OrderStatusContent extends StatelessWidget {
     }
 
     if (order == null) {
-      return _simplePage(const Text(OrderStatusTexts.empty));
+      return SimplePage(
+        title: OrderStatusTexts.title,
+        centerTitle: true,
+        child: const Text(OrderStatusTexts.empty),
+      );
     }
 
     final status = order.orderStatus;
