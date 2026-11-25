@@ -1,8 +1,11 @@
 """seed 명령과 새 응답 모양 테스트: 예시 데이터로 주문·후기·판매자 응답을 확인한다."""
 import io
 import re
+from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.files.storage import default_storage
 from django.core.management import call_command
 from django.test import TestCase
 
@@ -12,8 +15,17 @@ from core.order_serializers import OrderSerializer, ReviewSerializer, hide_name,
 from . import client_for, make_company, make_material
 
 
+SEED_PHOTOS = [f'seed-{key}.png' for key in ('mdf', 'truss', 'fridge', 'led', 'pallet', 'chair')]
+
+
 def seed():
     call_command('seed', stdout=io.StringIO())
+
+
+def tearDownModule():
+    # 테스트 업로드 폴더(media/test)에 복사한 예시 사진 6장만 지운다
+    for name in SEED_PHOTOS:
+        default_storage.delete(f'materials/{name}')
 
 
 class SeedTest(TestCase):
@@ -54,6 +66,23 @@ class SeedTest(TestCase):
         self.person.refresh_from_db()
         self.assertTrue(check_password('test1234', self.person.password_hash))
 
+    def test_photos(self):
+        # 예시 자재 6개에 seed_photos의 사진이 정해진 이름으로 붙는다
+        photos = dict(Material.objects.values_list('name', 'photo'))
+        self.assertEqual(photos['MDF 합판 패널'], 'materials/seed-mdf.png')
+        self.assertEqual(photos['전시 부스 의자'], 'materials/seed-chair.png')
+        self.assertTrue(all(default_storage.exists(path) for path in photos.values()))
+
+        # 다시 돌려도 같은 이름에 덮어써서 사진 파일이 쌓이지 않는다
+        seed()
+        _, files = default_storage.listdir('materials')
+        self.assertEqual(sorted(f for f in files if f.startswith('seed-')), sorted(SEED_PHOTOS))
+
+        # 사진 파일이 없으면 사진 없이 만든다
+        with patch('core.management.commands.seed.PHOTO_DIR', settings.BASE_DIR / 'no-such-dir'):
+            seed()
+        self.assertEqual(set(Material.objects.values_list('photo', flat=True)), {''})
+
     def test_run_again(self):
         other = make_company(email='other@example.com', number='1111111111')
         make_material(other, name='팀원 자재')
@@ -79,7 +108,7 @@ class ResponseShapeTest(TestCase):
             'order_price', 'material', 'seller', 'pickup', 'payment', 'has_review',
         ])
         self.assertEqual(data['material']['name'], 'LED 스포트라이트')
-        self.assertIsNone(data['material']['photo_url'])  # 예시 자재는 사진 없음
+        self.assertEqual(data['material']['photo_url'], '/media/materials/seed-led.png')
         self.assertEqual(data['seller']['company_name'], '(주)그린전시')
         self.assertTrue(re.search(r'T14:00:00\+09:00$', data['pickup']['pickup_time']))
         self.assertEqual(data['payment']['payment_method'], 'CARD')
