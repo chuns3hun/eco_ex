@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../common/show_message.dart';
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../models/material.dart';
@@ -30,14 +31,7 @@ class SellCompleteScreen extends StatelessWidget {
 
   /// 등록 자재 확인: 자재 상세 화면이 아직 없어 안내만 (PRD 10-10)
   void _onDetailPressed(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(SellTexts.comingSoon),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    showMessage(context, SellTexts.comingSoon);
   }
 
   @override

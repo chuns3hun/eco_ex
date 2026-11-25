@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../models/common_texts.dart';
 import '../../models/search_texts.dart';
 
 /// 상단 검색바 위젯. (뒤로가기 + 둥근 검색창 + 돋보기 + 지우기 X)
@@ -320,7 +321,7 @@ class SearchErrorWidget extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppTheme.radius),
                 ),
               ),
-              child: const Text(SearchTexts.retry),
+              child: const Text(CommonTexts.retry),
             ),
           ],
         ),

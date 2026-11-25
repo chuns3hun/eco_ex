@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
 import '../../core/app_theme.dart';
 import '../../features/home/home_provider.dart';
 import '../../features/home/home_service.dart';
+import '../../models/common_texts.dart';
 import '../../models/home_texts.dart';
 import '../../models/material.dart';
 import '../../models/search_texts.dart';
@@ -68,19 +70,10 @@ class _HomeViewState extends State<_HomeView> {
     super.dispose();
   }
 
-  /// 새로고침 실패 등 안내 문구를 아래에 잠깐 띄운다
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
-  }
-
   /// 당겨서 새로고침. 실패하면 목록은 그대로 두고 안내만 (PRD 3-e, 3-i)
   Future<void> _onRefresh() async {
     final error = await context.read<HomeProvider>().refresh();
-    if (error != null && mounted) _showMessage(error);
+    if (error != null && mounted) showMessage(context, error);
   }
 
   void _openDetail(int materialId) {
@@ -142,7 +135,7 @@ class _HomeViewState extends State<_HomeView> {
           key: const Key('home_error'),
           icon: Icons.wifi_off_outlined,
           text: error,
-          buttonText: HomeTexts.retryButton,
+          buttonText: CommonTexts.retry,
           onButton: provider.load,
         ),
       ];

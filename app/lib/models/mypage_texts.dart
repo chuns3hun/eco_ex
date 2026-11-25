@@ -21,17 +21,9 @@ class MypageTexts {
   static const String ordersHeader = '내 주문 내역';
   static String orderCount(int count) => '총 $count건';
 
-  // ── 주문 상태 배지 ─────────────────────────────────────────────────────────
-  static const String statusWaiting = '수거 대기';
-  static const String statusPickingUp = '수거 진행 중';
-  static const String statusCompleted = '수거 완료';
-
   // ── 빈 상태 ────────────────────────────────────────────────────────────────
   static const String emptyOrdersTitle = '아직 주문 내역이 없어요';
   static const String emptyOrdersSubtitle = '자재를 구매하면 이곳에서 주문 내역을 확인할 수 있어요';
-
-  // ── 오류 및 재시도 ─────────────────────────────────────────────────────────
-  static const String retry = '다시 시도';
 
   // ── 로그아웃 ───────────────────────────────────────────────────────────────
   static const String logout = '로그아웃';

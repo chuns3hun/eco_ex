@@ -6,13 +6,16 @@ import 'material.dart';
 
 /// 주문 상태: 대기 → 수거 중 → 수거 완료 (한 칸씩만 앞으로)
 enum OrderStatus {
-  waiting('WAITING'), // 대기 (결제 직후)
-  pickingUp('PICKING_UP'), // 수거 중 (판매자가 QR 확인)
-  completed('COMPLETED'); // 수거 완료 (구매자가 "현장 수거 완료")
+  waiting('WAITING', '수거 대기'), // 결제 직후
+  pickingUp('PICKING_UP', '수거 진행 중'), // 판매자가 QR 확인
+  completed('COMPLETED', '수거 완료'); // 구매자가 "현장 수거 완료"
 
-  const OrderStatus(this.serverValue);
+  const OrderStatus(this.serverValue, this.label);
 
   final String serverValue;
+
+  /// 화면에 보여 줄 상태 이름 (마이페이지 배지, QR 수거증 배지가 같이 쓴다)
+  final String label;
 
   static OrderStatus fromServer(Object? value) => values.firstWhere(
     (status) => status.serverValue == value,

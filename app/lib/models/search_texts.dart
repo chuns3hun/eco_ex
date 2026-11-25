@@ -25,7 +25,6 @@ class SearchTexts {
   // ── 빈 결과 및 오류 ───────────────────────────────────────────────────────
   static const String emptyTitle = '검색 결과가 없어요';
   static const String emptySubtitle = '다른 검색어나 필터를 선택해 보세요';
-  static const String retry = '다시 시도';
 
   // ── 수량 (AppFormat.pieces 사용 금지) ─────────────────────────────────────
   static String pieces(int quantity) => '$quantity개';

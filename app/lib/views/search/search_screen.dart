@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
 import '../../core/app_theme.dart';
 import '../../features/search/search_provider.dart';
 import '../../features/search/search_service.dart';
@@ -73,11 +74,7 @@ class _SearchViewState extends State<_SearchView> {
     final provider = context.read<SearchProvider>();
     final error = await provider.refresh();
     if (error != null && context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(error), behavior: SnackBarBehavior.floating),
-        );
+      showMessage(context, error);
     }
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
 import '../../features/auth/auth_provider.dart';
 import '../home/home_screen.dart';
 import '../map/pickup_map_screen.dart';
@@ -60,7 +61,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
     ),
   ];
 
+  /// 지금 고른 탭 (0 홈, 1 지도, 2 등록, 3 마이페이지)
   int _index = 0;
+
+  // ── 버전 숫자: 화면을 "새로 불러오게" 하는 스위치 ──
+  // 탭 화면들은 IndexedStack에 계속 살아 있어서 그냥 두면 처음 불러온 데이터가 남는다.
+  // 숫자를 1 올리면 그 화면의 key가 바뀌고, Flutter가 화면을 새로 만들면서 서버에서 다시 불러온다.
 
   /// 판매 등록을 마칠 때마다 1씩 올린다. 키가 바뀌면 홈 화면을 새로 만들어
   /// 목록을 다시 불러온다. (앱 홈 PRD 3-f)
@@ -91,14 +97,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
   Future<void> _openSellScreen() async {
     final isCompany = context.read<AuthProvider>().isCompany;
     if (!isCompany) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(MainTabScreen.companyOnlyMessage),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      showMessage(context, MainTabScreen.companyOnlyMessage);
       return;
     }
     // 판매 등록 화면은 등록에 성공하면 true를 돌려준다 (완료 화면으로 바뀔 때)

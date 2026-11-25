@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
 import '../../core/app_theme.dart';
 import '../../core/api_client.dart';
 import '../../features/auth/auth_provider.dart';
@@ -92,30 +93,18 @@ class _ReviewModalState extends State<ReviewModal> {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(ReviewTexts.reviewSubmitted),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showMessage(context, ReviewTexts.reviewSubmitted);
       Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message), behavior: SnackBarBehavior.floating),
-      );
+      showMessage(context, e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(ApiClient.connectionError),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showMessage(context, ApiClient.connectionError);
     }
   }
 

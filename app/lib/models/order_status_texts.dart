@@ -7,7 +7,6 @@ class OrderStatusTexts {
   // 앱바와 안내
   static const String title = '주문 상태';
   static const String loginRequired = '로그인 후 이용할 수 있습니다.';
-  static const String retry = '다시 시도';
   static const String empty = '주문 정보가 없습니다.';
 
   // 오류 (ApiException이 아닌 오류일 때)

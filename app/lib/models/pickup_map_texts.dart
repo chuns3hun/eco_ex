@@ -26,5 +26,4 @@ class PickupMapTexts {
   // 오류
   static const String loadError = '수거 장소를 불러오지 못했습니다';
   static const String refreshError = '수거 장소를 새로고침하지 못했습니다';
-  static const String retry = '다시 시도';
 }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/detail/detail_provider.dart';
 import '../../features/detail/detail_service.dart';
+import '../../models/common_texts.dart';
 import '../../models/detail_texts.dart';
 import 'detail_body.dart';
 
@@ -54,7 +55,7 @@ class MaterialDetailScreen extends StatelessWidget {
                     const SizedBox(height: 16),
                     OutlinedButton(
                       onPressed: () => provider.load(materialId),
-                      child: const Text(DetailTexts.retryButton),
+                      child: const Text(CommonTexts.retry),
                     ),
                   ],
                 ),

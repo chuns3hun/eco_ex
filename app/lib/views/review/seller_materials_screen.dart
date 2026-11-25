@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/app_theme.dart';
 import '../../features/review/review_service.dart';
+import '../../models/common_texts.dart';
 import '../../models/material.dart';
 import '../../models/review_texts.dart';
 import '../detail/material_detail_screen.dart';
@@ -117,7 +118,7 @@ class _SellerMaterialsScreenState extends State<SellerMaterialsScreen> {
             const SizedBox(height: 12),
             OutlinedButton(
               onPressed: _loadMaterials,
-              child: const Text(ReviewTexts.retryButton),
+              child: const Text(CommonTexts.retry),
             ),
           ],
         ),

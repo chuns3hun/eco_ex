@@ -6,11 +6,6 @@ class PickupQrTexts {
   static const String screenTitle = 'QR 수거증';
   static const String scanScreenTitle = '판매자 QR 확인';
 
-  // 수거 상태 배지
-  static const String waiting = '수거 대기';
-  static const String pickingUp = '수거 진행 중';
-  static const String completed = '수거 완료';
-
   // 수거증 화면
   static const String headline = '수거증을 준비했어요';
   static const String subHeadline = '수거 장소에서 판매자에게 QR 수거증을 보여 주세요.';
@@ -38,7 +33,6 @@ class PickupQrTexts {
   static const String completePickup = '현장 수거 완료';
   static const String close = '확인';
   static const String cancel = '취소';
-  static const String retry = '다시 시도';
 
   // 메시지
   static const String loginRequired = '로그인이 필요합니다.';

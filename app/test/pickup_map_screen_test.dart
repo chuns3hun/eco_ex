@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app/core/api_client.dart';
 import 'package:app/core/app_theme.dart';
 import 'package:app/features/map/pickup_map_service.dart';
+import 'package:app/models/common_texts.dart';
 import 'package:app/models/material.dart';
 import 'package:app/models/pickup_map_texts.dart';
 import 'package:app/views/detail/material_detail_screen.dart';
@@ -90,7 +91,7 @@ void main() {
     await openMap(tester, _FakeMapService(fail: true));
 
     expect(find.text('서버 오류'), findsOneWidget);
-    expect(find.text(PickupMapTexts.retry), findsOneWidget);
+    expect(find.text(CommonTexts.retry), findsOneWidget);
   });
 
   testWidgets('판매 중인 자재가 없으면 안내', (tester) async {

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
+import '../common/simple_page.dart';
 import '../../features/map/pickup_map_provider.dart';
 import '../../features/map/pickup_map_service.dart';
+import '../../models/common_texts.dart';
 import '../../models/material.dart';
 import '../../models/pickup_map_texts.dart';
 import '../detail/material_detail_screen.dart';
@@ -47,7 +50,7 @@ class _PickupMapViewState extends State<_PickupMapView> {
     final error = await context.read<PickupMapProvider>().refresh();
     if (error == null || !context.mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    showMessage(context, error);
   }
 
   void _openDetail(BuildContext context, MaterialItem item) {
@@ -58,32 +61,28 @@ class _PickupMapViewState extends State<_PickupMapView> {
     );
   }
 
-  /// 앱바만 있는 안내 화면 (로딩·오류·자재 없음)
-  Widget _simplePage(Widget body) {
-    return Scaffold(
-      appBar: AppBar(title: const Text(PickupMapTexts.screenTitle)),
-      body: Center(child: body),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PickupMapProvider>();
 
     if (provider.isLoading && !provider.hasLoaded) {
-      return _simplePage(const CircularProgressIndicator());
+      return SimplePage(
+        title: PickupMapTexts.screenTitle,
+        child: const CircularProgressIndicator(),
+      );
     }
 
     if (provider.error != null && !provider.hasLoaded) {
-      return _simplePage(
-        Column(
+      return SimplePage(
+        title: PickupMapTexts.screenTitle,
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(provider.error!),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: provider.load,
-              child: const Text(PickupMapTexts.retry),
+              child: const Text(CommonTexts.retry),
             ),
           ],
         ),
@@ -91,7 +90,10 @@ class _PickupMapViewState extends State<_PickupMapView> {
     }
 
     if (provider.items.isEmpty) {
-      return _simplePage(const Text(PickupMapTexts.emptyMaterials));
+      return SimplePage(
+        title: PickupMapTexts.screenTitle,
+        child: const Text(PickupMapTexts.emptyMaterials),
+      );
     }
 
     final groups = provider.groups;

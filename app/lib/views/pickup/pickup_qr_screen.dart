@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
+import '../common/simple_page.dart';
 import '../../core/app_theme.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/pickup/pickup_qr_provider.dart';
 import '../../features/pickup/pickup_qr_service.dart';
+import '../../models/common_texts.dart';
 import '../../models/order_item.dart';
 import '../../models/pickup_qr_texts.dart';
 import 'pickup_qr_widgets.dart';
@@ -62,22 +65,11 @@ class _PickupQrView extends StatelessWidget {
     final result = await provider.completePickup();
     if (!context.mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result != null
-              ? PickupQrTexts.pickupCompleted
-              : provider.error ?? PickupQrTexts.pickupStartRequired,
-        ),
-      ),
-    );
-  }
-
-  /// 앱바만 있는 안내 화면 (로딩·오류·로그인 안 됨)
-  Widget _simplePage(Widget body) {
-    return Scaffold(
-      appBar: AppBar(title: const Text(PickupQrTexts.screenTitle)),
-      body: Center(child: body),
+    showMessage(
+      context,
+      result != null
+          ? PickupQrTexts.pickupCompleted
+          : provider.error ?? PickupQrTexts.pickupStartRequired,
     );
   }
 
@@ -89,14 +81,18 @@ class _PickupQrView extends StatelessWidget {
     final order = provider.order;
 
     if (provider.isLoading && order == null) {
-      return _simplePage(const CircularProgressIndicator());
+      return SimplePage(
+        title: PickupQrTexts.screenTitle,
+        child: const CircularProgressIndicator(),
+      );
     }
 
     if (order == null) {
       // 로그인 안 됨이면 다시 시도 버튼 없이 안내만
       final loggedIn = provider.auth?.memberType != null;
-      return _simplePage(
-        Column(
+      return SimplePage(
+        title: PickupQrTexts.screenTitle,
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(provider.error ?? PickupQrTexts.loadOrderFirst),
@@ -104,7 +100,7 @@ class _PickupQrView extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => provider.load(orderId),
-                child: const Text(PickupQrTexts.retry),
+                child: const Text(CommonTexts.retry),
               ),
             ],
           ],

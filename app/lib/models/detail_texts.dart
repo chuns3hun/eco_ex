@@ -8,7 +8,6 @@ class DetailTexts {
   static const String appBarTitle = '상품 상세';
   static const String brandName = 'EcoEx';
   static const String notFound = '자재를 찾을 수 없습니다.';
-  static const String retryButton = '다시 시도';
 
   // ---------- 자재 정보 배지 및 라벨 ----------
   static const String fixedBadge = '고정가 자재';

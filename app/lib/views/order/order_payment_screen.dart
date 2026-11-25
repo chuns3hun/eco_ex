@@ -6,6 +6,7 @@ import '../../core/app_theme.dart';
 import '../../features/auth/auth_provider.dart';
 import '../../features/order/order_provider.dart';
 import '../../features/order/order_service.dart';
+import '../../models/common_texts.dart';
 import '../../models/order_texts.dart';
 import 'order_complete_screen.dart';
 import 'order_widgets.dart';
@@ -95,7 +96,7 @@ class _OrderPaymentView extends StatelessWidget {
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: () => provider.load(materialId),
-                child: const Text('다시 시도'),
+                child: const Text(CommonTexts.retry),
               ),
             ],
           ),
