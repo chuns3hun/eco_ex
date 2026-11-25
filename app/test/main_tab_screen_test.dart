@@ -31,14 +31,14 @@ void main() {
     matching: find.text(label),
   );
 
-  testWidgets('아래 탭 5개가 순서대로 보인다', (tester) async {
+  testWidgets('아래 탭 4개가 순서대로 보인다 (에코봇 없음)', (tester) async {
     await openApp(tester);
 
     final labels = tester
         .widgetList<NavigationDestination>(find.byType(NavigationDestination))
         .map((d) => d.label)
         .toList();
-    expect(labels, ['홈', '지도', '등록', '에코봇', '마이페이지']);
+    expect(labels, ['홈', '지도', '등록', '마이페이지']);
   });
 
   testWidgets('처음에는 홈 탭의 앱 홈 화면이 보인다', (tester) async {
@@ -46,15 +46,6 @@ void main() {
 
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('준비 중'), findsNothing);
-  });
-
-  testWidgets('에코봇 탭을 누르면 준비 중 화면이 보인다', (tester) async {
-    await openApp(tester);
-
-    await tester.tap(tab('에코봇'));
-    await tester.pumpAndSettle();
-    expect(find.text('에코봇 화면을 만들고 있어요.'), findsOneWidget);
-    expect(find.text('준비 중'), findsOneWidget);
   });
 
   testWidgets('지도 탭을 누르면 수거 지도 화면이 보이고, 누를 때마다 새로 만든다', (tester) async {

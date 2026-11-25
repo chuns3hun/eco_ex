@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../features/auth/auth_provider.dart';
-import '../common/coming_soon_view.dart';
 import '../home/home_screen.dart';
 import '../map/pickup_map_screen.dart';
 import '../mypage/mypage_screen.dart';
@@ -14,17 +13,15 @@ class _Tab {
     required this.label,
     required this.icon,
     required this.selectedIcon,
-    required this.screen,
   });
 
   final String label;
   final IconData icon;
   final IconData selectedIcon;
-  final Widget screen;
 }
 
-/// 아래 탭 5개: 홈 / 지도 / 등록 / 에코봇 / 마이페이지. (PRD 3-b)
-/// 팀원이 화면을 만들면 [_tabs]에서 해당 탭의 screen만 바꿔 끼운다.
+/// 아래 탭 4개: 홈 / 지도 / 등록 / 마이페이지. (PRD 3-b, 에코봇은 범위에서 뺌)
+/// 탭 화면은 build에서 탭 순서대로 만든다.
 class MainTabScreen extends StatefulWidget {
   const MainTabScreen({super.key});
 
@@ -38,7 +35,7 @@ class MainTabScreen extends StatefulWidget {
   static const int sellTabIndex = 2;
 
   /// 마이페이지 탭 위치
-  static const int mypageTabIndex = 4;
+  static const int mypageTabIndex = 3;
 
   /// 기업 회원이 아닐 때 보여 줄 안내
   static const String companyOnlyMessage = '판매 등록은 기업 회원만 할 수 있어요';
@@ -49,40 +46,17 @@ class MainTabScreen extends StatefulWidget {
 
 class _MainTabScreenState extends State<MainTabScreen> {
   static const List<_Tab> _tabs = [
-    // 홈: 판매 등록 뒤 새로 불러오도록 build에서 키를 붙여 만든다. (_homeVersion)
-    _Tab(
-      label: '홈',
-      icon: Icons.home_outlined,
-      selectedIcon: Icons.home,
-      screen: SizedBox.shrink(),
-    ),
-    // 지도: 탭을 누를 때마다 새로 불러오도록 build에서 키를 붙여 만든다. (_mapVersion)
-    _Tab(
-      label: '지도',
-      icon: Icons.map_outlined,
-      selectedIcon: Icons.map,
-      screen: SizedBox.shrink(),
-    ),
-    // 등록: 탭 화면을 바꾸지 않고 위로 판매 등록 화면을 연다. (_openSellScreen)
-    // 이 탭은 아래 화면 자리를 쓰지 않으므로 빈 위젯을 둔다.
+    _Tab(label: '홈', icon: Icons.home_outlined, selectedIcon: Icons.home),
+    _Tab(label: '지도', icon: Icons.map_outlined, selectedIcon: Icons.map),
     _Tab(
       label: '등록',
       icon: Icons.add_box_outlined,
       selectedIcon: Icons.add_box,
-      screen: SizedBox.shrink(),
     ),
-    _Tab(
-      label: '에코봇',
-      icon: Icons.smart_toy_outlined,
-      selectedIcon: Icons.smart_toy,
-      screen: ComingSoonView(title: '에코봇'),
-    ),
-    // 마이페이지: 탭을 누를 때마다 새로 불러오도록 build에서 키를 붙여 만든다. (_mypageVersion)
     _Tab(
       label: '마이페이지',
       icon: Icons.person_outline,
       selectedIcon: Icons.person,
-      screen: SizedBox.shrink(),
     ),
   ];
 
@@ -145,15 +119,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
         child: IndexedStack(
           index: _index,
           children: [
-            HomeScreen(key: ValueKey(_homeVersion)),
-            PickupMapScreen(key: ValueKey(_mapVersion)),
-            // 등록, 에코봇
-            for (final tab in _tabs.sublist(
-              MainTabScreen.sellTabIndex,
-              MainTabScreen.mypageTabIndex,
-            ))
-              tab.screen,
-            MypageScreen(key: ValueKey(_mypageVersion)),
+            // 탭 순서와 같다. 키가 바뀌면 그 화면을 새로 만들어 다시 불러온다.
+            HomeScreen(key: ValueKey(_homeVersion)), // 판매 등록 뒤
+            PickupMapScreen(key: ValueKey(_mapVersion)), // 지도 탭을 누를 때
+            // 등록: 위로 판매 등록 화면을 열므로(_openSellScreen) 이 자리는 비워 둔다.
+            const SizedBox.shrink(),
+            MypageScreen(key: ValueKey(_mypageVersion)), // 마이페이지 탭을 누를 때
           ],
         ),
       ),
