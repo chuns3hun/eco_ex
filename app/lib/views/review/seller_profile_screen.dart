@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
 import '../../core/app_theme.dart';
 import '../../features/review/review_provider.dart';
 import '../../models/common_texts.dart';
@@ -150,9 +151,7 @@ class _SellerProfileView extends StatelessWidget {
       onRefresh: () async {
         final error = await provider.refresh(companyId);
         if (error != null && context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(error), behavior: SnackBarBehavior.floating),
-          );
+          showMessage(context, error);
         }
       },
       child: SingleChildScrollView(

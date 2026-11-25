@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
 import '../../features/auth/auth_provider.dart';
 import '../home/home_screen.dart';
 import '../map/pickup_map_screen.dart';
@@ -91,14 +92,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
   Future<void> _openSellScreen() async {
     final isCompany = context.read<AuthProvider>().isCompany;
     if (!isCompany) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(MainTabScreen.companyOnlyMessage),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      showMessage(context, MainTabScreen.companyOnlyMessage);
       return;
     }
     // 판매 등록 화면은 등록에 성공하면 true를 돌려준다 (완료 화면으로 바뀔 때)

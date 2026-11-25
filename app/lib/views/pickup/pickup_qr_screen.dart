@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
 import '../common/simple_page.dart';
 import '../../core/app_theme.dart';
 import '../../features/auth/auth_provider.dart';
@@ -64,14 +65,11 @@ class _PickupQrView extends StatelessWidget {
     final result = await provider.completePickup();
     if (!context.mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result != null
-              ? PickupQrTexts.pickupCompleted
-              : provider.error ?? PickupQrTexts.pickupStartRequired,
-        ),
-      ),
+    showMessage(
+      context,
+      result != null
+          ? PickupQrTexts.pickupCompleted
+          : provider.error ?? PickupQrTexts.pickupStartRequired,
     );
   }
 

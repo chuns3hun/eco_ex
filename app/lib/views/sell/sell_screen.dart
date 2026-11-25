@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
 import '../../features/auth/auth_provider.dart';
@@ -172,14 +173,7 @@ class _SellViewState extends State<_SellView> {
       if (path != null) _provider.setPhoto(path);
     } on PhotoPickException {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(SellTexts.photoFailed),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      showMessage(context, SellTexts.photoFailed);
     }
   }
 

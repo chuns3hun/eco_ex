@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
 import '../common/simple_page.dart';
 import '../../core/app_format.dart';
 import '../../core/app_theme.dart';
@@ -63,8 +64,7 @@ class _OrderStatusContent extends StatelessWidget {
     final error = await provider.refresh(orderId: orderId, member: member!);
 
     if (error != null && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error)));
+      showMessage(context, error);
     }
   }
 

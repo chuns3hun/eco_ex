@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../common/show_message.dart';
 import '../common/simple_page.dart';
 import '../../features/map/pickup_map_provider.dart';
 import '../../features/map/pickup_map_service.dart';
@@ -49,7 +50,7 @@ class _PickupMapViewState extends State<_PickupMapView> {
     final error = await context.read<PickupMapProvider>().refresh();
     if (error == null || !context.mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    showMessage(context, error);
   }
 
   void _openDetail(BuildContext context, MaterialItem item) {
