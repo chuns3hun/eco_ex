@@ -30,7 +30,8 @@ copy .env.example .env
 | DJANGO_SECRET_KEY | 아무 긴 글자 (JWT 서명에 쓴다) |
 | DJANGO_DEBUG | 개발 중에는 True (오류 화면이 자세히 나온다). 서버는 False |
 | DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT | 내 PC의 MariaDB 정보 |
-| OPENAI_API_KEY | Vision AI 등급 판정용. 비워 두면 등급 없이 등록된다 |
+| GEMINI_API_KEY | Vision AI 등급 판정용(Google Gemini). 비워 두면 등급 없이 등록된다 |
+| GEMINI_MODEL | Gemini 모델 이름. 비워 두면 gemini-3.5-flash-lite |
 
 MariaDB에 `eco_ex` 데이터베이스를 만든 뒤 표를 만든다.
 
@@ -160,7 +161,8 @@ curl http://127.0.0.1:8000/api/v1/health/db/   # 표 목록
    | DB_NAME, DB_USER | eco_ex, ecoex |
    | DB_PASSWORD | 2번에서 정한 비밀번호 |
    | DB_HOST, DB_PORT | 127.0.0.1, 3306 |
-   | OPENAI_API_KEY | Vision AI 키 (비워 두면 등급 없이 등록) |
+   | GEMINI_API_KEY | Vision AI 키 (Google Gemini, 비워 두면 등급 없이 등록) |
+   | GEMINI_MODEL | Gemini 모델 (비워 두면 gemini-3.5-flash-lite) |
 
 5. 표 만들기와 예시 데이터
 
