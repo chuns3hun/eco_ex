@@ -461,7 +461,7 @@ class _SellViewState extends State<_SellView> {
     );
   }
 
-  /// Vision AI 상자: 사진 상자 + 분석 결과 자리("분석 준비 중") (PRD 3-f)
+  /// Vision AI 상자: 사진 상자 + 등록 시 분석 안내("등록 시 분석") (PRD 3-f)
   Widget _visionCard(ThemeData theme, SellProvider provider) {
     final colors = theme.colorScheme;
     final muted = theme.textTheme.bodySmall?.copyWith(

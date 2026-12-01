@@ -34,8 +34,9 @@ class SellTexts {
   };
 
   static const String visionTitle = 'Vision AI 이미지 업로드';
-  static const String visionBadge = '분석 준비 중';
-  static const String visionDescription = '사진 분석은 준비 중이에요.\n카테고리를 직접 골라 주세요.';
+  static const String visionBadge = '등록 시 분석';
+  static const String visionDescription =
+      '등록하면 AI가 사진을 보고 상태 등급(A·B·C)을 매겨요.\n카테고리는 직접 골라 주세요.';
 
   /// 사진 상자 아래 "0 / 1" (1장만 받는다. 고르면 미리보기로 바뀐다)
   static const String photoCount = '0 / 1';
