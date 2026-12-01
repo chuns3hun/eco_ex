@@ -42,7 +42,7 @@ void main() {
       await openSell(tester);
 
       expect(find.text('판매 상품 등록'), findsOneWidget);
-      expect(find.text('분석 준비 중'), findsOneWidget);
+      expect(find.text('등록 시 분석'), findsOneWidget);
       expect(key('sell_price'), findsNothing);
       expect(key('sell_originPrice'), findsOneWidget);
       expect(tester.widget<Switch>(key('sell_timesale_switch')).value, isTrue);
